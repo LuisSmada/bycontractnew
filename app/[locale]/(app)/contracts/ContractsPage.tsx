@@ -8,13 +8,6 @@ import {
   FileSignature,
   Send,
 } from "lucide-react";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { EContractStatus, TTableDocumentType } from "@/src/model/entities";
 import { IListContractResponse } from "@/src/types/apiResponseType";
 import {
@@ -24,9 +17,12 @@ import {
 } from "@/src/store/api/contractsSlice";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import {
+  canBeDeleted,
+  canBeSentForSignature,
   isContractEnded,
   isContractLocked,
   sanitizeDocumentStatus,
+  traductContractStatus,
 } from "@/src/utils/documentsUtils";
 import { isContractAtRisk } from "@/src/helpers/deadlines";
 import { sanitizeDate } from "@/src/helpers/generic";
@@ -42,14 +38,9 @@ import { getDefaultSigner } from "@/src/helpers/signature";
 import {
   DocumentsListView,
   IDocumentRowAction,
+  IInspectDetail,
 } from "./components/DocumentsListView";
 import { downloadContractPdf } from "./downloadContractPdf";
-
-const SENDABLE_STATUSES: EContractStatus[] = [
-  EContractStatus.DRAFT,
-  EContractStatus.IN_REVIEW,
-  EContractStatus.AWAITING_SIGNATURE,
-];
 
 const displayTier = (contract: IListContractResponse): string => {
   if (contract.company) {
@@ -104,7 +95,6 @@ export const ContractsPage = () => {
     [contracts],
   );
 
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [isTemplateModalOpened, setIsTemplateModalOpened] = useState(false);
   const [contractToSign, setContractToSign] =
     useState<TTableDocumentType | null>(null);
@@ -115,8 +105,6 @@ export const ContractsPage = () => {
   const [contractToTerminate, setContractToTerminate] =
     useState<TTableDocumentType | null>(null);
   const [isTerminateModalOpened, setIsTerminateModalOpened] = useState(false);
-
-  const inspectedContract = documents.find((d) => d.id === inspectedId);
 
   // La liste ne donne que l'email du particulier; pour une entreprise, le back
   // retrouve lui-même le contact principal quand aucun signataire n'est précisé.
@@ -153,6 +141,61 @@ export const ContractsPage = () => {
     }
   };
 
+  const currencyFormatter = new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+  });
+
+  const getInspectDetails = (
+    document: TTableDocumentType,
+  ): IInspectDetail[] => {
+    const contract = contracts?.find((c) => c.id === document.id);
+    if (!contract) {
+      return [];
+    }
+
+    const details: IInspectDetail[] = [
+      { label: "Type", value: contract.type },
+      { label: "Tiers", value: document.tier },
+      { label: "Valeur", value: currencyFormatter.format(contract.value ?? 0) },
+      {
+        label: "Échéance",
+        value: contract.expirationDate
+          ? sanitizeDate(contract.expirationDate)
+          : "Sans échéance",
+      },
+      {
+        label: "Reconduction tacite",
+        value: contract.autoRenew ? "Oui" : "Non",
+      },
+    ];
+
+    if (contract.noticePeriodDays) {
+      details.push({
+        label: "Préavis",
+        value: `${contract.noticePeriodDays} jour(s)`,
+      });
+    }
+
+    details.push(
+      {
+        label: "Auteur",
+        value: `${contract.author.firstName} ${contract.author.lastName}`,
+      },
+      { label: "Créé le", value: sanitizeDate(contract.createdAt) },
+      { label: "Modifié le", value: sanitizeDate(contract.modifiedAt) },
+    );
+
+    if (contract.archived) {
+      details.push({
+        label: "Archivage",
+        value: `Archivé (${traductContractStatus(contract.status)})`,
+      });
+    }
+
+    return details;
+  };
+
   const getExtraActions = (
     contract: TTableDocumentType,
   ): IDocumentRowAction[] => {
@@ -164,10 +207,7 @@ export const ContractsPage = () => {
 
     // Seul cet envoi déclenche une vraie demande de signature (un simple
     // changement de statut vers AWAITING_SIGNATURE n'avertit personne).
-    if (
-      !contract.archived &&
-      SENDABLE_STATUSES.includes(contract.status as EContractStatus)
-    ) {
+    if (!contract.archived && canBeSentForSignature(contract.status)) {
       actions.push({
         key: "send-for-signature",
         icon: Send,
@@ -244,12 +284,13 @@ export const ContractsPage = () => {
           isForTemplate={false}
         />
       }
-      canEdit={(contract) => !isContractLocked(contract.status)}
-      canDelete={(contract) =>
-        contract.status !== EContractStatus.SIGNED &&
-        contract.status !== EContractStatus.ACTIVE
+      canEdit={(contract) =>
+        !contract.archived && !isContractLocked(contract.status)
       }
-      onInspect={(contract) => setInspectedId(contract.id)}
+      canDelete={(contract) =>
+        !contract.archived && canBeDeleted(contract.status)
+      }
+      getInspectDetails={getInspectDetails}
       getExtraActions={getExtraActions}
       onDownload={(contract) =>
         isContractLocked(contract.status)
@@ -260,27 +301,6 @@ export const ContractsPage = () => {
         <GroupedContractsActions selectedIds={selectedIds} />
       )}
     >
-      <Drawer
-        direction="right"
-        open={!!inspectedId}
-        onOpenChange={(open) => {
-          if (!open) {
-            setInspectedId(null);
-          }
-        }}
-      >
-        <DrawerContent className="w-125 h-full ml-auto rounded-l-2xl">
-          <DrawerHeader>
-            <DrawerTitle>Inspecteur : {inspectedContract?.name}</DrawerTitle>
-            <DrawerDescription>
-              Détails et actions pour ce contrat.
-            </DrawerDescription>
-          </DrawerHeader>
-
-          <div className="p-4">{/* Tes infos de contrat ici */}</div>
-        </DrawerContent>
-      </Drawer>
-
       <TemplateSelectionDialog
         isTemplateModalOpened={isTemplateModalOpened}
         setIsTemplateModalOpened={setIsTemplateModalOpened}

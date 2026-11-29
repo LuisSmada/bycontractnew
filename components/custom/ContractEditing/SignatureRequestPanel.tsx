@@ -1,17 +1,9 @@
 "use client";
 
 import { FC, useState } from "react";
-import {
-  CheckCircle2,
-  Clock,
-  FileSignature,
-  Send,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Clock, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { SendForSignatureDialog } from "@/app/[locale]/(app)/contracts/components/SendForSignatureDialog";
 import {
   useCurrentSignatureRequest,
   useLazyGetCurrentSignatureRequestQuery,
@@ -21,7 +13,6 @@ import { EContractStatus } from "@/src/model/entities";
 import {
   ESignatureRequestStatus,
   ESignerStatus,
-  ISigner,
 } from "@/src/types/apiResponseType";
 import { sanitizeDate } from "@/src/helpers/generic";
 import { operationInfo, operationWarning } from "@/src/utils/operationsToasts";
@@ -29,19 +20,8 @@ import { responseErrorApi } from "@/src/utils/responseErrorApi";
 
 interface ISignatureRequestPanel {
   contractId: string;
-  contractName: string;
-  contractStatus: EContractStatus;
-  archived: boolean;
-  defaultSigner: ISigner | null;
-  hasUnsavedChanges: boolean;
   isSubscriptionReadOnly: boolean;
 }
-
-const SENDABLE_STATUSES: EContractStatus[] = [
-  EContractStatus.DRAFT,
-  EContractStatus.IN_REVIEW,
-  EContractStatus.AWAITING_SIGNATURE,
-];
 
 const REQUEST_LABELS: Record<
   ESignatureRequestStatus,
@@ -81,11 +61,6 @@ const SignerIcon: FC<{ status: ESignerStatus }> = ({ status }) => {
 
 export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
   contractId,
-  contractName,
-  contractStatus,
-  archived,
-  defaultSigner,
-  hasUnsavedChanges,
   isSubscriptionReadOnly,
 }) => {
   const { data: request, isLoading } = useCurrentSignatureRequest(contractId);
@@ -93,19 +68,11 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
     useUpdateContractMutation();
   const [fetchAuditLog, { isFetching: isFetchingAuditLog }] =
     useLazyGetCurrentSignatureRequestQuery();
-
-  const [isSendDialogOpen, setIsSendDialogOpen] = useState(false);
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
 
   const isPending = request?.status === ESignatureRequestStatus.PENDING;
-  const canSend =
-    !isSubscriptionReadOnly &&
-    !archived &&
-    !isPending &&
-    SENDABLE_STATUSES.includes(contractStatus);
-
-  // Rien à montrer: jamais de demande et le contrat n'est pas envoyable
-  if (isLoading || (!request && !canSend)) {
+  // Rien à montrer tant qu'aucune demande n'a été envoyée
+  if (isLoading || !request) {
     return null;
   }
 
@@ -258,37 +225,6 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
             </Button>
           )}
         </div>
-      )}
-
-      {canSend && (
-        <>
-          <Button
-            onClick={() => setIsSendDialogOpen(true)}
-            disabled={hasUnsavedChanges}
-            className="w-full bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold flex items-center gap-2"
-          >
-            {request ? (
-              <Send className="w-3.5 h-3.5" />
-            ) : (
-              <FileSignature className="w-3.5 h-3.5" />
-            )}
-            {request ? "Renvoyer en signature" : "Envoyer en signature"}
-          </Button>
-          {hasUnsavedChanges && (
-            <p className="text-[10px] text-amber-700">
-              Enregistrez vos modifications avant l&apos;envoi : c&apos;est la
-              version enregistrée qui sera signée.
-            </p>
-          )}
-
-          <SendForSignatureDialog
-            isOpen={isSendDialogOpen}
-            onClose={() => setIsSendDialogOpen(false)}
-            contractId={contractId}
-            contractName={contractName}
-            defaultSigner={defaultSigner}
-          />
-        </>
       )}
     </div>
   );

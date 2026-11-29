@@ -180,7 +180,7 @@ export const selectAllContracts = createSelector(
 //       docStatus,
 //   ],
 //   (contracts, idStakeholder, docStatus) => {
-//     // 👇 Adapte "contract.stakeholderId" et "contract.status" avec tes vrais noms de variables
+//     // Adapte "contract.stakeholderId" et "contract.status" avec tes vrais noms de variables
 //     return contracts.filter(
 //       (contract) =>
 //         contract.company.id === idStakeholder && contract.status === docStatus,

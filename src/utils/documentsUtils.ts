@@ -36,6 +36,16 @@ export const isContractLocked = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED ||
   status === EContractStatus.TERMINATED;
 
+// Seuls ces statuts permettent d'envoyer le contrat en signature électronique
+export const canBeSentForSignature = (status: TDocumentStatus): boolean =>
+  status === EContractStatus.DRAFT ||
+  status === EContractStatus.IN_REVIEW ||
+  status === EContractStatus.AWAITING_SIGNATURE;
+
+// La suppression n'est possible que tant que le contrat n'a pas été signé
+export const canBeDeleted = (status: TDocumentStatus): boolean =>
+  canBeSentForSignature(status);
+
 export const isContractEnded = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED || status === EContractStatus.TERMINATED;
 

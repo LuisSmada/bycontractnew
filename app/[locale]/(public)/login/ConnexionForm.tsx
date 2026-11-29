@@ -47,8 +47,8 @@ export const ConnexionForm = () => {
   // On "observe" le champ en temps réel
   // const isRememberMeChecked = watch("rememberMe")
   // En résumé :
-  // Tu veux afficher/cacher un élément HTML selon une valeur ? ➔ Utilise watch("nomDuChamp").
-  // Tu veux juste faire un if(...) dans une fonction Javascript ? ➔ Utilise getValues("nomDuChamp").
+  // Tu veux afficher/cacher un élément HTML selon une valeur ? : utilise watch("nomDuChamp").
+  // Tu veux juste faire un if(...) dans une fonction Javascript ? : utilise getValues("nomDuChamp").
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
@@ -149,7 +149,7 @@ export const ConnexionForm = () => {
           />
           <div className="w-full flex justify-end mt-2">
             <Link
-              href="/fr/forgot-password" // 👈 Adapte la route si besoin
+              href="/fr/forgot-password" // Adapte la route si besoin
               className="text-xs font-bold text-ui-brand hover:underline transition-all"
             >
               Mot de passe oublié ?

@@ -20,6 +20,7 @@ import {
   Bell,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import { motion } from "motion/react";
 import { Button } from "../ui/button";
 import {
@@ -39,6 +40,7 @@ import { EUserRole } from "@/src/model/entities";
 
 export const Topbar = () => {
   const router = useRouter();
+  const guardedRouter = useGuardedRouter();
   const currentUser = useAppSelector(currentUserSelector);
   assertsNonNullable(currentUser);
   const subscriptionStatusData = useAppSelector(subscriptionStatusDataSelector);
@@ -185,7 +187,7 @@ export const Topbar = () => {
             >
               <DropdownMenuGroup>
                 {/* <DropdownMenuItem
-                  onClick={() => router.push("/fr/profile")}
+                  onClick={() => guardedRouter.push("/fr/profile")}
                   className={
                     "text-xs gap-3 font-semibold text-slate-700 px-3 py-2 hover:bg-slate-50 Rounded-lg  cursor-pointer"
                   }
@@ -194,7 +196,7 @@ export const Topbar = () => {
                   Profile
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => router.push("/fr/billing")}
+                  onClick={() => guardedRouter.push("/fr/billing")}
                   className={
                     "text-xs gap-3 font-semibold text-slate-700 px-3 py-2 hover:bg-slate-50 Rounded-lg  cursor-pointer"
                   }
@@ -203,7 +205,7 @@ export const Topbar = () => {
                   Billing
                 </DropdownMenuItem> */}
                 <DropdownMenuItem
-                  onClick={() => router.push("/fr/settings")}
+                  onClick={() => guardedRouter.push("/fr/settings")}
                   className={
                     "text-xs gap-3 font-semibold text-slate-700 px-3 py-2 hover:bg-slate-50 Rounded-lg  cursor-pointer"
                   }

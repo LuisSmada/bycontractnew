@@ -1,10 +1,19 @@
 import React, { FC, SetStateAction } from "react";
 import { Button } from "../ui/button";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, FileSignature, Save } from "lucide-react";
 import { Input } from "../ui/input";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import { downloadContractPdf } from "@/app/[locale]/(app)/contracts/downloadContractPdf";
 import { TContractEditorDocument } from "@/src/types/apiResponseType";
+
+export interface ISignatureAction {
+  label: string;
+  disabled: boolean;
+  // Explique pourquoi l'action est désactivée
+  title?: string;
+  onClick: () => void;
+}
 
 interface IContractEditorContextBar {
   workingDocument: TContractEditorDocument | null;
@@ -15,10 +24,11 @@ interface IContractEditorContextBar {
   ) => void;
   cannotSave: boolean | null;
   setIsSaveModalOpened: (value: SetStateAction<boolean>) => void;
-  setIsUnsavedModalOpened: (value: SetStateAction<boolean>) => void;
   isProcessing: boolean;
   // Abonnement en lecture seule ou signature en cours: plus de modification
   isLocked: boolean;
+  // Null quand l'envoi en signature n'est pas possible pour ce document
+  signatureAction: ISignatureAction | null;
 }
 
 export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
@@ -26,29 +36,21 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
   isDocumentModified,
   updateField,
   setIsSaveModalOpened,
-  setIsUnsavedModalOpened,
   cannotSave,
   isProcessing,
   isLocked,
+  signatureAction,
 }) => {
-  const router = useRouter();
+  const router = useGuardedRouter();
 
   const path = usePathname();
   const isNewDocument = path.includes("new");
-
-  const handleGoBack = () => {
-    if (isDocumentModified) {
-      setIsUnsavedModalOpened(true);
-    } else {
-      router.back();
-    }
-  };
 
   return (
     <div className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
       <div className="flex items-center gap-4">
         <Button
-          onClick={handleGoBack}
+          onClick={() => router.back()}
           className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer bg-transparent hover:bg-transparent"
           title="Retour aux contrats"
         >
@@ -65,38 +67,36 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
           readOnly={isLocked}
           className="text-lg font-bold font-sans text-slate-900 bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-slate-50"
         />
-        {/* <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md ml-2 border border-slate-200">
-            Brouillon
-          </span>
-          <span className="text-[10px] text-slate-400 italic hidden sm:inline">
-            Enregistré à l instant
-          </span> */}
       </div>
 
       <div className="flex items-center gap-3">
         {!isNewDocument && (
-          <>
-            <Button className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-transparent hover:bg-slate-100 rounded-lg transition-colors border border-transparent hover:border-slate-200 cursor-pointer hidden sm:block">
-              Partager
-            </Button>
-            <Button
-              className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-transparent hover:bg-slate-100 rounded-lg transition-colors border border-transparent hover:border-slate-200 cursor-pointer hidden sm:block"
-              onClick={() =>
-                downloadContractPdf(
-                  workingDocument?.id ?? "",
-                  workingDocument?.isTemplate ?? false,
-                )
-              }
-            >
-              {"Télécharger"}
-            </Button>
-          </>
+          <Button
+            className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-transparent hover:bg-slate-100 rounded-lg transition-colors border border-transparent hover:border-slate-200 cursor-pointer hidden sm:block"
+            onClick={() =>
+              downloadContractPdf(
+                workingDocument?.id ?? "",
+                workingDocument?.isTemplate ?? false,
+              )
+            }
+          >
+            {"Télécharger"}
+          </Button>
         )}
-        {/* <Button className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2">
-            <Send className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Finaliser & Signer</span>
-            <span className="sm:hidden">Signer</span>
-          </Button> */}
+
+        {signatureAction && (
+          <Button
+            variant="outline"
+            onClick={signatureAction.onClick}
+            disabled={signatureAction.disabled}
+            title={signatureAction.title}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer"
+          >
+            <FileSignature className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{signatureAction.label}</span>
+          </Button>
+        )}
+
         {!isLocked && (
           <Button
             className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2"
@@ -109,7 +109,6 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
             <span className="hidden sm:inline">
               {isNewDocument ? "Sauvegarder" : "Mettre à jour"}
             </span>
-            {/* <span className="sm:hidden">Sauvegarder</span> */}
           </Button>
         )}
       </div>

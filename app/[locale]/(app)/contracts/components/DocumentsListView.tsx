@@ -9,11 +9,21 @@ import {
   Download,
   Eye,
   FileBadge2,
+  Info,
   LucideIcon,
   PenTool,
   Trash2,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -33,6 +43,11 @@ import {
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { ActionBtn } from "./ActionBtn";
 import { CustomContractsTableTabs } from "./CustomContractsTableTabs";
+import {
+  applyDocumentFilters,
+  EMPTY_FILTERS,
+  IDocumentFilters,
+} from "./DocumentsFilterPopover";
 import { downloadContractPdf } from "../downloadContractPdf";
 
 const ITEMS_PER_PAGE = 5;
@@ -46,6 +61,11 @@ export interface IDocumentRowAction {
   title: string;
   onClick: () => void;
   isNeutral?: boolean;
+}
+
+export interface IInspectDetail {
+  label: string;
+  value: string;
 }
 
 interface IDocumentsListView {
@@ -63,7 +83,8 @@ interface IDocumentsListView {
   canEdit?: (document: TTableDocumentType) => boolean;
   // Masque la suppression (le back répond 409 pour un contrat signé ou actif)
   canDelete?: (document: TTableDocumentType) => boolean;
-  onInspect?: (document: TTableDocumentType) => void;
+  // Informations essentielles affichées dans le tiroir "Inspecter"
+  getInspectDetails?: (document: TTableDocumentType) => IInspectDetail[];
   // Actions propres à la page, insérées avant le téléchargement
   getExtraActions?: (document: TTableDocumentType) => IDocumentRowAction[];
   // Remplace le téléchargement PDF par défaut
@@ -86,7 +107,7 @@ export const DocumentsListView = ({
   headerAction,
   canEdit,
   canDelete,
-  onInspect,
+  getInspectDetails,
   getExtraActions,
   onDownload,
   renderSelectionBar,
@@ -107,6 +128,10 @@ export const DocumentsListView = ({
   const [documentToDelete, setDocumentToDelete] =
     useState<TTableDocumentType | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [filters, setFilters] = useState<IDocumentFilters>(EMPTY_FILTERS);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+
+  const inspectedDocument = documents.find((d) => d.id === inspectedId);
 
   // Ignore les lignes sélectionnées qui ont disparu (suppression, refetch)
   const selectedIds = useMemo(() => {
@@ -119,6 +144,7 @@ export const DocumentsListView = ({
 
     return documents
       .filter((d) => matchesDocumentTab(d, activeTab))
+      .filter((d) => applyDocumentFilters(d, filters))
       .filter(
         (d) =>
           query === "" ||
@@ -130,7 +156,7 @@ export const DocumentsListView = ({
           new Date(b.createdAt ?? 0).getTime() -
           new Date(a.createdAt ?? 0).getTime(),
       );
-  }, [documents, activeTab, searchQuery, isTemplates]);
+  }, [documents, activeTab, searchQuery, isTemplates, filters]);
 
   const totalPages = Math.max(
     1,
@@ -202,6 +228,8 @@ export const DocumentsListView = ({
           setSelectedIds={setSelection}
           setCurrentPage={setCurrentPage}
           isForTemplates={isTemplates}
+          filters={filters}
+          onFiltersChange={setFilters}
         />
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -243,7 +271,8 @@ export const DocumentsListView = ({
                   const iconClass = isTemplates
                     ? "bg-indigo-100 text-indigo-600 group-hover:bg-indigo-200"
                     : "bg-slate-100 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600";
-                  const canEditDocument = canEdit ? canEdit(document) : true;
+                  const canEditDocument =
+                    !isReadOnly && (canEdit ? canEdit(document) : true);
 
                   return (
                     <TableRow
@@ -298,29 +327,27 @@ export const DocumentsListView = ({
                         {/* Boutons d'action : visibles uniquement au survol de la ligne */}
                         <div className="flex items-center justify-end">
                           <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200 shadow-sm">
-                            {(canEditDocument || isReadOnly) && (
-                              <ActionBtn
-                                icon={isReadOnly ? Eye : PenTool}
-                                title={
-                                  isReadOnly
-                                    ? "Consulter"
-                                    : isTemplates
-                                      ? "Éditer le modèle"
-                                      : "Éditer le contrat"
-                                }
-                                onClick={() =>
-                                  router.push(
-                                    `/fr/contracts/${kind}/${document.id}`,
-                                  )
-                                }
-                              />
-                            )}
+                            <ActionBtn
+                              icon={canEditDocument ? PenTool : Eye}
+                              title={
+                                canEditDocument
+                                  ? isTemplates
+                                    ? "Éditer le modèle"
+                                    : "Éditer le contrat"
+                                  : "Consulter"
+                              }
+                              onClick={() =>
+                                router.push(
+                                  `/fr/contracts/${kind}/${document.id}`,
+                                )
+                              }
+                            />
 
-                            {onInspect && (
+                            {getInspectDetails && (
                               <ActionBtn
-                                icon={Eye}
+                                icon={Info}
                                 title="Inspecter"
-                                onClick={() => onInspect(document)}
+                                onClick={() => setInspectedId(document.id)}
                               />
                             )}
 
@@ -429,6 +456,68 @@ export const DocumentsListView = ({
         idDocumentToDelete={documentToDelete?.id ?? ""}
         isTemplate={isTemplates}
       />
+
+      <Drawer
+        direction="right"
+        open={!!inspectedDocument}
+        onOpenChange={(open) => {
+          if (!open) {
+            setInspectedId(null);
+          }
+        }}
+      >
+        <DrawerContent className="w-125 h-full ml-auto rounded-l-2xl">
+          <DrawerHeader>
+            <DrawerTitle className="text-lg font-bold">
+              {inspectedDocument?.name}
+            </DrawerTitle>
+            <DrawerDescription>
+              {isTemplates
+                ? "Informations essentielles du modèle."
+                : "Informations essentielles du contrat."}
+            </DrawerDescription>
+          </DrawerHeader>
+
+          {inspectedDocument && getInspectDetails && (
+            <dl className="px-4 divide-y divide-slate-100 overflow-y-auto">
+              <div className="flex items-center justify-between py-3 text-sm">
+                <dt className="text-slate-500">Statut</dt>
+                <dd>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${inspectedDocument.color}`}
+                  >
+                    {traductContractStatus(inspectedDocument.status)}
+                  </span>
+                </dd>
+              </div>
+              {getInspectDetails(inspectedDocument).map((detail) => (
+                <div
+                  key={detail.label}
+                  className="flex items-start justify-between gap-6 py-3 text-sm"
+                >
+                  <dt className="text-slate-500 shrink-0">{detail.label}</dt>
+                  <dd className="font-medium text-slate-900 text-right">
+                    {detail.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <DrawerFooter>
+            <Button
+              onClick={() => {
+                if (inspectedDocument) {
+                  router.push(`/fr/contracts/${kind}/${inspectedDocument.id}`);
+                }
+              }}
+              className="bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold"
+            >
+              Ouvrir
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
 
       {children}
     </>

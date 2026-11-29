@@ -8,7 +8,6 @@ import { ContractModality } from "./ContractEditing/ContractModality";
 import { ContractSystemInformations } from "./ContractEditing/ContractSystemInformations";
 import { ContractClassification } from "./ContractEditing/ContractClassification";
 import { SignatureRequestPanel } from "./ContractEditing/SignatureRequestPanel";
-import { getDefaultSigner } from "@/src/helpers/signature";
 import {
   IParticularStakeholder,
   TCompanyInfos,
@@ -24,7 +23,6 @@ interface IContractEditorSide {
   templateName?: string;
   isSubscriptionReadOnly: boolean;
   isSignaturePending: boolean;
-  hasUnsavedChanges: boolean;
   updateField: <K extends keyof TContractEditorDocument>(
     field: K,
     value: TContractEditorDocument[K],
@@ -37,7 +35,6 @@ export const ContractEditorSide = ({
   templateName,
   isSubscriptionReadOnly,
   isSignaturePending,
-  hasUnsavedChanges,
 }: IContractEditorSide) => {
   const { data: currentUser } = useGetCurrentUserQuery();
   assertsNonNullable(currentUser);
@@ -139,14 +136,6 @@ export const ContractEditorSide = ({
           {isDocumentContract && document.id && (
             <SignatureRequestPanel
               contractId={document.id}
-              contractName={document.name}
-              contractStatus={document.status}
-              archived={!!document.archived}
-              defaultSigner={getDefaultSigner(
-                document.company,
-                document.particularStakeholder,
-              )}
-              hasUnsavedChanges={hasUnsavedChanges}
               isSubscriptionReadOnly={isSubscriptionReadOnly}
             />
           )}

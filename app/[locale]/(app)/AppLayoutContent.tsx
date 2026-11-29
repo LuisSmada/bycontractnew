@@ -11,6 +11,7 @@ import { setCurrentUser } from "@/src/store/slices/applicationSlice/applicationS
 import { useRouter } from "next/navigation";
 import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
+import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
 
 interface IAppLayoutContent {
   children: ReactNode;
@@ -49,17 +50,19 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
 
   if (user) {
     return (
-      <div className="min-h-screen flex bg-gray-50 flex-col relative overflow-x-hidden">
-        <Topbar />
-        <Sidebar />
+      <NavigationGuardProvider>
+        <div className="min-h-screen flex bg-gray-50 flex-col relative overflow-x-hidden">
+          <Topbar />
+          <Sidebar />
 
-        <div className="flex flex-1 flex-col w-full md:pl-20 pt-14">
-          {!isSuperAdmin && subscriptionData && (
-            <BillingBanner subscriptionData={subscriptionData} />
-          )}
-          <main className="flex-1 w-full">{children}</main>
+          <div className="flex flex-1 flex-col w-full md:pl-20 pt-14">
+            {!isSuperAdmin && subscriptionData && (
+              <BillingBanner subscriptionData={subscriptionData} />
+            )}
+            <main className="flex-1 w-full">{children}</main>
+          </div>
         </div>
-      </div>
+      </NavigationGuardProvider>
     );
   }
 
