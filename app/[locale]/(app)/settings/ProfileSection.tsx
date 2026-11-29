@@ -13,6 +13,7 @@ import { FC, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { useUpdateUserMutation } from "@/src/store/api/usersApiSlice";
 import { IUpdateUserRequest } from "@/src/types/apiResponseType";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
@@ -36,6 +37,7 @@ export const ProfileSection: FC<IProfileSection> = ({ currentUser }) => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
 
   const {
     register: registerProfile,
@@ -240,6 +242,34 @@ export const ProfileSection: FC<IProfileSection> = ({ currentUser }) => {
           </div>
         )}
       </form>
+
+      {/* ---------------------------------------------------- */}
+      {/* ZONE DE DANGER : SUPPRESSION DU COMPTE               */}
+      {/* ---------------------------------------------------- */}
+      <div className="mt-10 pt-6 border-t border-slate-100 flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-bold text-rose-700">
+            Supprimer mon compte
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            Supprime définitivement votre compte et toutes vos données
+            (contrats, parties, modèles, fichiers).
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => setIsDeleteAccountOpen(true)}
+          className="text-xs font-semibold text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 shrink-0"
+        >
+          Supprimer mon compte
+        </Button>
+      </div>
+
+      <DeleteAccountDialog
+        isOpen={isDeleteAccountOpen}
+        onClose={() => setIsDeleteAccountOpen(false)}
+        userId={currentUser.id}
+      />
 
       {/* ---------------------------------------------------- */}
       {/* MODALE CHANGEMENT DE MOT DE PASSE                    */}

@@ -14,6 +14,7 @@ import { Superscript } from "@tiptap/extension-superscript";
 import { SaveContractDialog } from "@/app/[locale]/(app)/contracts/components/SaveContractDialog";
 import {
   useCreateContractMutation,
+  useCurrentSignatureRequest,
   useUpdateContractMutation,
 } from "@/src/store/api/contractsSlice";
 import { ContractEditorSide } from "./ContractEditorSide";
@@ -24,6 +25,7 @@ import {
   replaceBlobUrls,
 } from "@/src/helpers/generic";
 import {
+  ESignatureRequestStatus,
   ICreateContractRequest,
   ICreateTemplateRequest,
   IUpdateContractRequest,
@@ -32,7 +34,14 @@ import {
 } from "@/src/types/apiResponseType";
 import { ContractEditorContextBar } from "./ContractEditorContextBar";
 import { UnsavedChangesDialog } from "@/app/[locale]/(app)/contracts/components/UnsavedChangesDialog";
-import { EContractStatus, TToastType } from "@/src/model/entities";
+import {
+  EContractStatus,
+  ETemplateStatus,
+  TDocumentStatus,
+  TToastType,
+} from "@/src/model/entities";
+import { isContractLocked } from "@/src/utils/documentsUtils";
+import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import {
   operationInfo,
@@ -47,6 +56,7 @@ import {
 import { LoadingScreen } from "./LoadingScreen";
 import { Indent } from "../editor/extensions/Indent";
 import { PageBreak } from "../editor/extensions/PageBreak";
+import { TableWithBorders } from "../editor/extensions/TableWithBorders";
 import { useUploadMediaMutation } from "@/src/store/api/mediaApiSlice";
 
 interface IContractEditorWrapper {
@@ -184,10 +194,25 @@ const ContractEditor = (props: IContractEditor) => {
     return JSON.stringify(initialDocument) !== JSON.stringify(workingDocument);
   }, [initialDocument, workingDocument]);
 
+  const { isReadOnly: isSubscriptionReadOnly } = useSubscriptionAccess();
+
+  // Tant qu'une demande de signature est en cours, le contenu est verrouillé
+  // (le back refuse aussi toute modification avec un 409).
+  const signatureContractId =
+    !isNewDocument && workingDocument && !workingDocument.isTemplate
+      ? (workingDocument.id ?? null)
+      : null;
+  const { data: signatureRequest } =
+    useCurrentSignatureRequest(signatureContractId);
+  const isSignaturePending =
+    signatureRequest?.status === ESignatureRequestStatus.PENDING;
+
   const isNotEditable =
-    !workingDocument?.isTemplate &&
-    (workingDocument?.status === EContractStatus.SIGNED ||
-      workingDocument?.status === EContractStatus.ACTIVE);
+    isSubscriptionReadOnly ||
+    isSignaturePending ||
+    (!workingDocument?.isTemplate &&
+      !!workingDocument?.status &&
+      isContractLocked(workingDocument.status));
 
   const insertLocalImage = (
     currentEditor: Editor,
@@ -229,9 +254,8 @@ const ContractEditor = (props: IContractEditor) => {
           levels: [1, 2, 3],
         },
       }),
-      TableKit.configure({
-        table: { resizable: true },
-      }),
+      TableKit.configure({ table: false }),
+      TableWithBorders.configure({ resizable: true }),
       FileHandler.configure({
         allowedMimeTypes: [
           "image/png",
@@ -279,6 +303,10 @@ const ContractEditor = (props: IContractEditor) => {
       return editor.isEmpty;
     },
   });
+
+  useEffect(() => {
+    editor?.setEditable(!isNotEditable);
+  }, [editor, isNotEditable]);
 
   const resolvePendingImages = async (bodyJson: unknown): Promise<unknown> => {
     const activeBlobUrls = new Set<string>();
@@ -336,7 +364,7 @@ const ContractEditor = (props: IContractEditor) => {
   console.log("initialDocument", initialDocument ? true : false);
 
   const handleSaveContract = async (
-    status: EContractStatus,
+    status: TDocumentStatus,
     message: string,
     toastType: TToastType = "info",
   ) => {
@@ -358,7 +386,7 @@ const ContractEditor = (props: IContractEditor) => {
           console.log("Enter in create template");
           const createTemplatePayload: ICreateTemplateRequest = {
             name: workingDocument.name,
-            status: status,
+            status: status as ETemplateStatus,
             body: resolvedBody as object,
           };
           await createTemplate(createTemplatePayload).unwrap();
@@ -366,7 +394,7 @@ const ContractEditor = (props: IContractEditor) => {
           console.log("Enter in update template");
           const updateTemplatePayload: Partial<IUpdateTemplateRequest> = {
             name: workingDocument.name,
-            status: status,
+            status: status as ETemplateStatus,
             body: resolvedBody as object,
           };
           await updateTemplate({
@@ -379,9 +407,8 @@ const ContractEditor = (props: IContractEditor) => {
           autoRenew: workingDocument.autoRenew ?? false,
           contractType: workingDocument.contractType,
           effectiveDate: workingDocument.effectiveDate,
-          expirationDate: workingDocument.autoRenew
-            ? null
-            : workingDocument.expirationDate,
+          expirationDate: workingDocument.expirationDate,
+          noticePeriodDays: workingDocument.noticePeriodDays ?? null,
           name: workingDocument.name,
           value: workingDocument?.value,
           idCompany: workingDocument.company
@@ -392,7 +419,7 @@ const ContractEditor = (props: IContractEditor) => {
             : null,
           bodyJson: resolvedBody as object,
           bodyText: editor?.getText() ?? "",
-          status: status,
+          status: status as EContractStatus,
         };
 
         if (!initialDocument) {
@@ -437,32 +464,39 @@ const ContractEditor = (props: IContractEditor) => {
     };
   }, []);
 
+  // Hauteur = écran moins la Topbar (h-14): l'éditeur défile en interne, jamais la page.
   return (
     <>
-      <ContractEditorContextBar
-        workingDocument={workingDocument}
-        isDocumentModified={isDocumentModified}
-        setIsSaveModalOpened={setIsSaveModalOpened}
-        setIsUnsavedModalOpened={setIsUnsavedModalOpened}
-        updateField={updateField}
-        cannotSave={cannotSave}
-        isProcessing={isProcessing}
-      />
-
-      <div className="flex-1 flex overflow-hidden">
-        <ContractActor
-          editor={editor}
-          onInsertImage={(file) => {
-            if (editor) {
-              insertLocalImage(editor, file);
-            }
-          }}
-        />
-        <ContractEditorSide
-          document={workingDocument}
+      <div className="flex flex-col h-[calc(100dvh-3.5rem)] overflow-hidden">
+        <ContractEditorContextBar
+          workingDocument={workingDocument}
+          isDocumentModified={isDocumentModified}
+          setIsSaveModalOpened={setIsSaveModalOpened}
+          setIsUnsavedModalOpened={setIsUnsavedModalOpened}
           updateField={updateField}
-          templateName={props.templateData?.name}
+          cannotSave={cannotSave}
+          isProcessing={isProcessing}
+          isLocked={isSubscriptionReadOnly || isSignaturePending}
         />
+
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          <ContractActor
+            editor={editor}
+            onInsertImage={(file) => {
+              if (editor) {
+                insertLocalImage(editor, file);
+              }
+            }}
+          />
+          <ContractEditorSide
+            document={workingDocument}
+            updateField={updateField}
+            templateName={props.templateData?.name}
+            isSubscriptionReadOnly={isSubscriptionReadOnly}
+            isSignaturePending={isSignaturePending}
+            hasUnsavedChanges={isDocumentModified}
+          />
+        </div>
       </div>
 
       <SaveContractDialog

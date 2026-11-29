@@ -55,48 +55,34 @@ export enum EContractType {
   SERVICE = "SERVICE",
 }
 
+// Statut juridique d'un contrat. L'archivage est un booléen séparé (`archived`).
 export enum EContractStatus {
-  //TEMPLATE USE ONLY THE FIRSTS
   DRAFT = "DRAFT",
-  ACTIVE = "ACTIVE",
-
-  PENDING = "PENDING",
+  IN_REVIEW = "IN_REVIEW",
+  AWAITING_SIGNATURE = "AWAITING_SIGNATURE",
   SIGNED = "SIGNED",
-  RISKED = "RISKED",
+  ACTIVE = "ACTIVE",
   EXPIRED = "EXPIRED",
   TERMINATED = "TERMINATED",
 }
 
-// export enum ETemplateStatus {
-//   DRAFT = "DRAFT",
-//   ACTIVE = "ACTIVE",
-// }
+export enum ETemplateStatus {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  ARCHIVED = "ARCHIVED",
+}
 
-// export type TContractStatus =
-//   | "DRAFT"
-//   | "PENDING"
-//   | "SIGNED"
-//   | "ACTIVE"
-//   | "RISKED"
-//   | "ËXPIRED"
-//   | "TERMINATED";
-// DRAFT
-// IN_REVIEW
-// AWAITING_SIGNATURE
-// SIGNED
-// ACTIVE
-// EXPIRED
-// TERMINATED
-
-// ARCHIVED: archived = true when is expired
+export type TDocumentStatus = EContractStatus | ETemplateStatus;
 
 export enum EContractsListTabs {
   ALL = "ALL",
   ACTIVE = "ACTIVE",
-  PENDING = "PENDING",
+  AWAITING_SIGNATURE = "AWAITING_SIGNATURE",
   RISK = "RISK",
   TEMPLATE = "TEMPLATE",
   DRAFT = "DRAFT",
+  // Contrats arrivés à terme ou résiliés mais pas encore archivés
+  ENDED = "ENDED",
   ARCHIVED = "ARCHIVED",
 }
 
@@ -116,7 +102,10 @@ export type TTableDocumentType = {
   name: string;
   type: string;
   tier: string;
-  status: EContractStatus;
+  status: TDocumentStatus;
+  archived: boolean;
+  // Une échéance (expiration, préavis) est dépassée ou à moins de 30 jours
+  isAtRisk: boolean;
   class: EContractsListTabs;
   date: string;
   color: string;

@@ -45,7 +45,7 @@ export const StakeholderCard = ({
     return allContracts.filter(
       (contract) =>
         contract.company?.id === stakeholder.id &&
-        contract.status === EContractStatus.PENDING,
+        contract.status === EContractStatus.AWAITING_SIGNATURE,
     ).length;
   }, [allContracts, stakeholder.id]);
 

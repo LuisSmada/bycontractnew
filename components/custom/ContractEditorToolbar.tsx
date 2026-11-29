@@ -33,6 +33,7 @@ import {
   ArrowRightToLine,
   Trash2,
   TableIcon,
+  SquareDashed,
   ChevronDown,
   SeparatorHorizontal,
 } from "lucide-react";
@@ -81,6 +82,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
           isSuperscript: false,
           isSubscript: false,
           isTable: false,
+          tableHasBorders: true,
           isUnderline: false,
         };
       }
@@ -97,6 +99,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         isBulletList: editor.isActive("bulletList"),
         isOrderedList: editor.isActive("orderedLits"),
         isTable: editor.isActive("table"),
+        tableHasBorders: editor.getAttributes("table").borders !== false,
         isHeading: editor.isActive("heading"),
         isPageBreak: editor.isActive("pageBreak"),
 
@@ -333,22 +336,62 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
           >
             {/* VUE 1 : On n'est pas dans un tableau -> Création */}
             {!editorState?.isTable ? (
-              <DropdownMenuItem
-                onClick={() =>
-                  editor
-                    .chain()
-                    .focus()
-                    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                    .run()
-                }
-                className="text-xs font-semibold text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
-              >
-                <Grid3X3 className="w-4 h-4 mr-2 text-slate-400" /> Insérer un
-                tableau (3x3)
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem
+                  onClick={() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                      .run()
+                  }
+                  className="text-xs font-semibold text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                >
+                  <Grid3X3 className="w-4 h-4 mr-2 text-slate-400" /> Insérer un
+                  tableau (3x3)
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                      .updateAttributes("table", { borders: false })
+                      .run()
+                  }
+                  className="text-xs font-semibold text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                >
+                  <SquareDashed className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  Insérer un tableau sans bordures
+                </DropdownMenuItem>
+              </>
             ) : (
               /* VUE 2 : On est DANS un tableau -> Manipulation */
               <>
+                <DropdownMenuItem
+                  onClick={() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .updateAttributes("table", {
+                        borders: !editorState.tableHasBorders,
+                      })
+                      .run()
+                  }
+                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                >
+                  {editorState.tableHasBorders ? (
+                    <SquareDashed className="w-4 h-4 mr-2 text-slate-400" />
+                  ) : (
+                    <Grid3X3 className="w-4 h-4 mr-2 text-slate-400" />
+                  )}{" "}
+                  {editorState.tableHasBorders
+                    ? "Masquer les bordures"
+                    : "Afficher les bordures"}
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="my-1 bg-slate-100" />
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().addRowBefore().run()}
                   className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"

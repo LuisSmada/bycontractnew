@@ -1,9 +1,14 @@
 "use client";
 
 import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
-import { EContractStatus, TToastType } from "@/src/model/entities";
+import {
+  EContractStatus,
+  ETemplateStatus,
+  TDocumentStatus,
+  TToastType,
+} from "@/src/model/entities";
 import { Button } from "@base-ui/react";
-import { CheckCircle2, Download, EditIcon } from "lucide-react";
+import { CheckCircle2, Download, EditIcon, Eye } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SetStateAction } from "react";
 
@@ -11,7 +16,7 @@ interface ISaveContractDialog {
   isSaveModalOpened: boolean;
   setIsSaveModalOpened: (value: SetStateAction<boolean>) => void;
   onContractSave: (
-    status: EContractStatus,
+    status: TDocumentStatus,
     message: string,
     toastType?: TToastType,
   ) => void;
@@ -55,7 +60,7 @@ export const SaveContractDialog = ({
               onClick={() => {
                 setIsSaveModalOpened(false);
                 onContractSave(
-                  EContractStatus.DRAFT,
+                  isTemplate ? ETemplateStatus.DRAFT : EContractStatus.DRAFT,
                   "Enregistré comme brouillon.",
                   "info",
                 );
@@ -76,11 +81,40 @@ export const SaveContractDialog = ({
               </div>
             </div>
 
+            {!isTemplate && (
+              <div
+                onClick={() => {
+                  setIsSaveModalOpened(false);
+                  onContractSave(
+                    EContractStatus.IN_REVIEW,
+                    "Contrat envoyé en relecture.",
+                    "info",
+                  );
+                }}
+                className="w-full group flex items-start gap-4 p-4 rounded-2xl border-2 border-slate-100 bg-white hover:border-violet-500 hover:bg-violet-50/30 transition-all text-left cursor-pointer shadow-sm hover:shadow-md"
+              >
+                <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform border border-violet-100">
+                  <Eye className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
+                    En relecture
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                    Le contrat est en cours de vérification avant d être
+                    finalisé. Il reste modifiable.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div
               onClick={() => {
                 setIsSaveModalOpened(false);
                 onContractSave(
-                  isTemplate ? EContractStatus.ACTIVE : EContractStatus.PENDING,
+                  isTemplate
+                    ? ETemplateStatus.ACTIVE
+                    : EContractStatus.AWAITING_SIGNATURE,
                   isTemplate
                     ? "Modèle activé."
                     : "Document figé, prêt à être signé.",
@@ -97,8 +131,9 @@ export const SaveContractDialog = ({
                   Version Finale (Prêt)
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                  Fige le contenu du document. Requis pour lancer le circuit de
-                  validation et de signature légale.
+                  Fige le contenu du document et le marque « À signer ». Vous
+                  pourrez ensuite l&apos;envoyer en signature électronique
+                  depuis le contrat ou la liste.
                 </p>
               </div>
             </div>

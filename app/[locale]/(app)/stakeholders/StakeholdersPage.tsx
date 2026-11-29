@@ -11,6 +11,7 @@ import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { StakeholderForm } from "./StakeholderForm";
 import { useGetAllParticularStakeholdersQuery } from "@/src/store/api/particularStakeholdersApiSlice";
 import { ICompany, IParticularStakeholder } from "@/src/types/apiResponseType";
+import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 
 export type TStakeholder = ICompany | IParticularStakeholder;
 
@@ -18,8 +19,9 @@ export const StakeholdersPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
   const [sthToModify, setSthToModify] = useState<TStakeholder | null>(null);
+  const { isReadOnly } = useSubscriptionAccess();
 
-  const openSthFormSheet = isCreateSheetOpen || !!sthToModify;
+  const openSthFormSheet = !isReadOnly && (isCreateSheetOpen || !!sthToModify);
 
   const {
     data: companies,
@@ -100,20 +102,22 @@ export const StakeholdersPage = () => {
           </div>
 
           {/* INTEGRATION DU SHEET SHADCN ICI */}
-          <Sheet open={openSthFormSheet} onOpenChange={handleSheetOpenChange}>
-            <SheetTrigger className="bg-ui-brand text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 hover:bg-ui-brandHover transition-colors cursor-pointer">
-              <Plus className="w-4 h-4" />
-              Ajouter un tiers
-            </SheetTrigger>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-slate-200 p-0">
-              {/* On passe la fonction de fermeture au formulaire pour le fermer après la sauvegarde */}
-              <StakeholderForm
-                sthToModify={sthToModify}
-                setIsCreateSheetOpen={setIsCreateSheetOpen}
-                setSthToModify={setSthToModify}
-              />
-            </SheetContent>
-          </Sheet>
+          {!isReadOnly && (
+            <Sheet open={openSthFormSheet} onOpenChange={handleSheetOpenChange}>
+              <SheetTrigger className="bg-ui-brand text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 hover:bg-ui-brandHover transition-colors cursor-pointer">
+                <Plus className="w-4 h-4" />
+                Ajouter un tiers
+              </SheetTrigger>
+              <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-slate-200 p-0">
+                {/* On passe la fonction de fermeture au formulaire pour le fermer après la sauvegarde */}
+                <StakeholderForm
+                  sthToModify={sthToModify}
+                  setIsCreateSheetOpen={setIsCreateSheetOpen}
+                  setSthToModify={setSthToModify}
+                />
+              </SheetContent>
+            </Sheet>
+          )}
         </div>
 
         <div className="relative max-w-md">

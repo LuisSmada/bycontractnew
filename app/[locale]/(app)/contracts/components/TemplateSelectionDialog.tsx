@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { sanitizeDate } from "@/src/helpers/generic";
-import { EContractStatus } from "@/src/model/entities";
+import { ETemplateStatus } from "@/src/model/entities";
 import { useGetAllTemplatesQuery } from "@/src/store/api/templatesApiSlice";
 import {
   ChevronRight,
@@ -47,7 +47,7 @@ export const TemplateSelectionDialog = ({
   // Filtrage dynamique
   const filteredTemplates = useMemo(() => {
     const templates =
-      data?.filter((t) => t.status === EContractStatus.ACTIVE) ?? [];
+      data?.filter((t) => t.status === ETemplateStatus.ACTIVE) ?? [];
     if (!searchQuery.trim()) {
       return templates;
     }

@@ -2,10 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   EContractsListTabs,
-  EContractStatus,
   ETemplateListTabs,
   TTableDocumentType,
 } from "@/src/model/entities";
+import { matchesDocumentTab } from "@/src/utils/documentsUtils";
 import { Search, Filter } from "lucide-react";
 import { motion } from "motion/react";
 import React, { useMemo } from "react";
@@ -34,48 +34,20 @@ export const CustomContractsTableTabs = ({
   isForTemplates,
 }: ICustomContractsTableTabs) => {
   const counts = useMemo(() => {
-    if (!isForTemplates) {
-      return {
-        [EContractsListTabs.ALL]: documents.length,
-        [EContractsListTabs.ACTIVE]: documents.filter(
-          (c) =>
-            c.status === EContractStatus.ACTIVE ||
-            c.status === EContractStatus.SIGNED,
-        ).length,
-        [EContractsListTabs.PENDING]: documents.filter(
-          (c) => c.status === EContractStatus.PENDING,
-        ).length,
-        [EContractsListTabs.RISK]: documents.filter(
-          (c) => c.status === EContractStatus.RISKED,
-        ).length,
-        // [EContractsListTabs.TEMPLATE]: documents.filter(
-        //   (c) => c.class === EContractsListTabs.TEMPLATE,
-        // ).length,
-        [EContractsListTabs.DRAFT]: documents.filter(
-          (c) => c.status === EContractStatus.DRAFT,
-        ).length,
-        [EContractsListTabs.ARCHIVED]: documents.filter(
-          (c) =>
-            c.status === EContractStatus.EXPIRED ||
-            c.status === EContractStatus.TERMINATED,
-        ).length,
-      };
-    } else {
-      //FOR TEMPLATES
-      return {
-        [EContractsListTabs.ALL]: documents.length,
-        [EContractsListTabs.ACTIVE]: documents.filter(
-          (c) => c.status === EContractStatus.ACTIVE,
-        ).length,
-        [EContractsListTabs.DRAFT]: documents.filter(
-          (c) => c.status === EContractStatus.DRAFT,
-        ).length,
-        [EContractsListTabs.ARCHIVED]: documents.filter(
-          (c) => c.status === "EXPIRED" || c.status === "TERMINATED",
-        ).length,
-      };
-    }
-  }, [documents, isForTemplates]);
+    const countFor = (tab: EContractsListTabs) =>
+      documents.filter((d) => matchesDocumentTab(d, tab)).length;
+
+    return {
+      [EContractsListTabs.ALL]: countFor(EContractsListTabs.ALL),
+      [EContractsListTabs.ACTIVE]: countFor(EContractsListTabs.ACTIVE),
+      [EContractsListTabs.AWAITING_SIGNATURE]: countFor(
+        EContractsListTabs.AWAITING_SIGNATURE,
+      ),
+      [EContractsListTabs.RISK]: countFor(EContractsListTabs.RISK),
+      [EContractsListTabs.DRAFT]: countFor(EContractsListTabs.DRAFT),
+      [EContractsListTabs.ARCHIVED]: countFor(EContractsListTabs.ARCHIVED),
+    };
+  }, [documents]);
 
   const CONTRACTS_TABS = [
     {
@@ -93,15 +65,15 @@ export const CustomContractsTableTabs = ({
       badgeClass: "bg-emerald-100 text-emerald-700",
     },
     {
-      id: EContractsListTabs.PENDING,
-      label: "En attente",
-      count: counts[EContractsListTabs.PENDING],
+      id: EContractsListTabs.AWAITING_SIGNATURE,
+      label: "À signer",
+      count: counts[EContractsListTabs.AWAITING_SIGNATURE],
       color: "text-amber-700",
       badgeClass: "bg-amber-100 text-amber-700",
     },
     {
       id: EContractsListTabs.RISK,
-      label: "Risques",
+      label: "À surveiller",
       count: counts[EContractsListTabs.RISK],
       color: "text-rose-700",
       badgeClass: "bg-rose-100 text-rose-700",

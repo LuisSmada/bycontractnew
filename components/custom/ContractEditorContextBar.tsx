@@ -17,6 +17,8 @@ interface IContractEditorContextBar {
   setIsSaveModalOpened: (value: SetStateAction<boolean>) => void;
   setIsUnsavedModalOpened: (value: SetStateAction<boolean>) => void;
   isProcessing: boolean;
+  // Abonnement en lecture seule ou signature en cours: plus de modification
+  isLocked: boolean;
 }
 
 export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
@@ -27,6 +29,7 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
   setIsUnsavedModalOpened,
   cannotSave,
   isProcessing,
+  isLocked,
 }) => {
   const router = useRouter();
 
@@ -59,6 +62,7 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
           value={workingDocument?.name || ""}
           placeholder="Nouveau document sans titre"
           onChange={(e) => updateField("name", e.target.value)}
+          readOnly={isLocked}
           className="text-lg font-bold font-sans text-slate-900 bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-slate-50"
         />
         {/* <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md ml-2 border border-slate-200">
@@ -93,19 +97,21 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
             <span className="hidden sm:inline">Finaliser & Signer</span>
             <span className="sm:hidden">Signer</span>
           </Button> */}
-        <Button
-          className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2"
-          onClick={() => setIsSaveModalOpened(true)}
-          disabled={
-            (cannotSave || !isDocumentModified || isProcessing) ?? false
-          }
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">
-            {isNewDocument ? "Sauvegarder" : "Mettre à jour"}
-          </span>
-          {/* <span className="sm:hidden">Sauvegarder</span> */}
-        </Button>
+        {!isLocked && (
+          <Button
+            className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2"
+            onClick={() => setIsSaveModalOpened(true)}
+            disabled={
+              (cannotSave || !isDocumentModified || isProcessing) ?? false
+            }
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {isNewDocument ? "Sauvegarder" : "Mettre à jour"}
+            </span>
+            {/* <span className="sm:hidden">Sauvegarder</span> */}
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -26,9 +26,20 @@ export const userApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["User"],
     }),
+    // Suppression définitive du compte et de toutes ses données (réponse 200 vide).
+    // Pas d'invalidation: l'appelant réinitialise tout le cache et déconnecte.
+    deleteUser: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/users/${id}`,
+        method: "DELETE",
+      }),
+    }),
   }),
   overrideExisting: true,
 });
 
-export const { useUpdateUserMutation, useChangePasswordMutation } =
-  userApiSlice;
+export const {
+  useUpdateUserMutation,
+  useChangePasswordMutation,
+  useDeleteUserMutation,
+} = userApiSlice;

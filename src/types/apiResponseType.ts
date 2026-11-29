@@ -1,6 +1,7 @@
 import {
   EContractStatus,
   EContractType,
+  ETemplateStatus,
   IMainContactCompany,
   TAuthorInfos,
   UniqueID,
@@ -20,7 +21,7 @@ export interface PageResponse<T> {
 
 export interface ICreateTemplateRequest {
   name: string;
-  status: EContractStatus;
+  status: ETemplateStatus;
   body: object;
 }
 
@@ -28,7 +29,7 @@ export interface ITemplateResponse {
   id: UniqueID;
   name: string;
   author: TAuthorInfos;
-  status: EContractStatus;
+  status: ETemplateStatus;
   createdAt: string;
   modifiedAt: string;
 }
@@ -40,7 +41,7 @@ export interface IFindTemplate extends ITemplateResponse {
 
 export interface IUpdateTemplateRequest {
   name: string;
-  status: EContractStatus;
+  status: ETemplateStatus;
   body: object;
   variablesDefinition: string;
 }
@@ -70,7 +71,10 @@ interface IContractGeneric {
   autoRenew: boolean;
   contractType: EContractType;
   effectiveDate: string;
+  // Fin de la période en cours (fin du contrat ou prochaine reconduction)
   expirationDate: string | null;
+  // Préavis en jours à respecter avant expirationDate
+  noticePeriodDays: number | null;
   id: UniqueID | null;
   name: string;
   value: string;
@@ -103,7 +107,10 @@ export interface IListContractResponse {
   } | null;
   createdAt: string;
   modifiedAt: string;
+  archived: boolean;
+  autoRenew: boolean;
   expirationDate: string | null;
+  noticePeriodDays: number | null;
   idTemplate: string | null;
   value: number;
 }
@@ -126,11 +133,13 @@ export interface IFindContractResponse extends IContractGeneric {
   content: {
     bodyJson: object;
     plaintext: string;
+    // Clé S3 (pas une URL): pour télécharger, utiliser GET /contracts/{id}/signature-url
     signedPdfUrl: string;
     modifiedAt: string;
   };
   createdAt: string;
   modifiedAt: string;
+  archived: boolean;
   version: number;
 }
 
@@ -141,8 +150,10 @@ export interface IUpdateContractRequest {
   bodyJson: object;
   effectiveDate: string;
   expirationDate: string | null;
+  noticePeriodDays: number | null;
   contractType: EContractType;
   status: EContractStatus;
+  archived: boolean;
   value: string;
   autoRenew: boolean;
 }
@@ -150,6 +161,63 @@ export interface IUpdateContractRequest {
 export interface IUploadSignedContractRequest {
   id: string;
   file: File;
+  // Date réelle de signature (YYYY-MM-DD, au plus aujourd'hui). Absente = aujourd'hui.
+  signedAt?: string;
+}
+
+// ------------------SIGNATURE (DocuSeal) ------------------------//
+
+export enum ESignatureRequestStatus {
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  DECLINED = "DECLINED",
+  EXPIRED = "EXPIRED",
+  CANCELED = "CANCELED",
+}
+
+export enum ESignerStatus {
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  DECLINED = "DECLINED",
+}
+
+export interface ISigner {
+  name: string;
+  email: string;
+}
+
+// Corps facultatif: absent, le cocontractant du contrat signe.
+export interface ISendSignatureRequestBody {
+  signers?: ISigner[];
+  signAsAuthor?: boolean;
+}
+
+export interface ISignerStatusResponse extends ISigner {
+  status: ESignerStatus;
+  completedAt: string | null;
+}
+
+export interface ISignatureRequestResponse {
+  id: string;
+  idContract: string;
+  status: ESignatureRequestStatus;
+  signers: ISignerStatusResponse[];
+  createdAt: string;
+  expiresAt: string | null;
+  completedAt: string | null;
+  documentHash: string | null;
+  signedDocumentHash: string | null;
+  // Lien valable 15 minutes: à demander au clic, ne jamais le stocker
+  auditLogUrl: string | null;
+  declineReason: string | null;
+}
+
+// Format de toutes les erreurs du back
+export interface IApiErrorBody {
+  status: number;
+  error: string;
+  message?: string;
+  timestamp: string;
 }
 
 //****************** */
@@ -210,6 +278,14 @@ export interface IOpenCustomerPortalRequest {
   returnUrl: string;
 }
 
+export interface ISetupIntentResponse {
+  clientSecret: string;
+}
+
+export interface ISetDefaultPaymentMethodRequest {
+  paymentMethodId: string;
+}
+
 export enum ESubscriptionStatus {
   ACTIVE = "active",
   TRIALING = "trialing",
@@ -227,6 +303,8 @@ export interface ISubscriptionStatusResponse {
   planName: string;
   planPrice: string;
   currentPeriodEnd: string;
+  // Calculé par le back: l'écriture est refusée (402) quand c'est vrai
+  readOnly: boolean;
 }
 
 export enum EInvoiceStatus {

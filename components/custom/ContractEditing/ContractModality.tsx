@@ -2,7 +2,13 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatForDateInput } from "@/src/helpers/generic";
 import { TContractEditorContract } from "@/src/types/apiResponseType";
-import { CalendarDays, DollarSign, Euro, RefreshCw } from "lucide-react";
+import {
+  BellRing,
+  CalendarDays,
+  DollarSign,
+  Euro,
+  RefreshCw,
+} from "lucide-react";
 import React, { FC, useState } from "react";
 
 interface IContractModality {
@@ -12,6 +18,7 @@ interface IContractModality {
   onContractEffectiveDateChange: (val: string) => void;
   onContractExpirationDateChange: (val: string) => void;
   onContractAutoRenewChange: (val: boolean) => void;
+  onContractNoticePeriodChange: (val: number | null) => void;
 }
 
 export const ContractModality: FC<IContractModality> = ({
@@ -21,6 +28,7 @@ export const ContractModality: FC<IContractModality> = ({
   onContractEffectiveDateChange,
   onContractExpirationDateChange,
   onContractAutoRenewChange,
+  onContractNoticePeriodChange,
 }) => {
   const [currency, setCurrency] = useState<string>("EUR");
 
@@ -82,16 +90,43 @@ export const ContractModality: FC<IContractModality> = ({
         <div className="space-y-1.5">
           <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
             <CalendarDays className="w-3 h-3 text-slate-400" />
-            Échéance
+            {document?.autoRenew ? "Prochaine reconduction" : "Échéance"}
           </label>
           <input
             type="date"
             onChange={(e) => onContractExpirationDateChange(e.target.value)}
-            disabled={isReadOnly || document?.autoRenew}
+            disabled={isReadOnly}
             value={formatForDateInput(document?.expirationDate ?? "")}
             className="w-full text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none transition-all disabled:opacity-60 text-slate-700"
           />
         </div>
+      </div>
+
+      {/* Préavis */}
+      <div className="space-y-1.5">
+        <label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
+          <BellRing className="w-3 h-3 text-slate-400" />
+          Préavis (jours)
+        </label>
+        <Input
+          type="number"
+          min={0}
+          value={document?.noticePeriodDays ?? ""}
+          onChange={(e) =>
+            onContractNoticePeriodChange(
+              e.target.value === ""
+                ? null
+                : Math.max(0, Number(e.target.value)),
+            )
+          }
+          placeholder="Ex : 90"
+          disabled={isReadOnly}
+          className="w-full text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60"
+        />
+        <p className="text-[9px] text-slate-500">
+          Vous serez alerté avant la date limite pour résilier ou s opposer à la
+          reconduction.
+        </p>
       </div>
 
       {/* Renouvellement Tacite (Toggle) */}

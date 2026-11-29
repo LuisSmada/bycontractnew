@@ -10,6 +10,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   UploadCloud,
   FileText,
@@ -17,10 +18,11 @@ import {
   CheckCircle2,
   Loader2,
   AlertCircle,
+  CalendarDays,
 } from "lucide-react";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
-import { formatFileSize } from "@/src/helpers/generic";
+import { formatFileSize, getTodayDateInputValue } from "@/src/helpers/generic";
 import { useUploadSignedContractMutation } from "@/src/store/api/contractsSlice";
 
 interface IMarkAsSignedDialogProps {
@@ -40,8 +42,15 @@ export const MarkAsSignedDialog = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDeferredSignature, setIsDeferredSignature] = useState(false);
+  const [signatureDate, setSignatureDate] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const today = getTodayDateInputValue();
+  // Comparaison de chaînes YYYY-MM-DD: valide sans conversion de fuseau
+  const isSignatureDateValid =
+    !isDeferredSignature || (signatureDate !== "" && signatureDate <= today);
 
   const [uploadSignedDocument, { isLoading }] =
     useUploadSignedContractMutation();
@@ -104,7 +113,7 @@ export const MarkAsSignedDialog = ({
   };
 
   const handleConfirm = async () => {
-    if (!selectedFile) {
+    if (!selectedFile || !isSignatureDateValid) {
       return;
     }
 
@@ -113,6 +122,7 @@ export const MarkAsSignedDialog = ({
       await uploadSignedDocument({
         id: idContract,
         file: selectedFile,
+        signedAt: isDeferredSignature ? signatureDate : undefined,
       }).unwrap();
       operationSuccess("Le contrat a bien été marqué comme signé.");
       handleClose();
@@ -131,6 +141,8 @@ export const MarkAsSignedDialog = ({
     setSelectedFile(null);
     setError(null);
     setIsDragging(false);
+    setIsDeferredSignature(false);
+    setSignatureDate("");
     onClose();
   };
 
@@ -229,11 +241,61 @@ export const MarkAsSignedDialog = ({
             </div>
           )}
 
+          <div className="bg-slate-50 rounded-xl p-3 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <Checkbox
+                checked={isDeferredSignature}
+                onCheckedChange={(value) => {
+                  setIsDeferredSignature(value);
+                  setSignatureDate(value ? today : "");
+                }}
+                disabled={isUploading}
+                className="mt-0.5 w-4 h-4 cursor-pointer data-checked:bg-ui-brand"
+              />
+              <span>
+                <span className="block text-xs font-semibold text-ui-text">
+                  Signature effectuée à une autre date
+                </span>
+                <span className="block text-[10px] text-ui-textSubtle mt-0.5">
+                  Par défaut, la signature est datée d&apos;aujourd&apos;hui.
+                  Cochez pour indiquer la date réelle (au plus
+                  aujourd&apos;hui).
+                </span>
+              </span>
+            </label>
+
+            {isDeferredSignature && (
+              <div className="space-y-1.5 pl-7">
+                <label
+                  htmlFor="signature-date"
+                  className="text-[11px] font-semibold text-slate-700 flex items-center gap-1"
+                >
+                  <CalendarDays className="w-3 h-3 text-slate-400" />
+                  Date de signature
+                </label>
+                <input
+                  id="signature-date"
+                  type="date"
+                  value={signatureDate}
+                  max={today}
+                  disabled={isUploading}
+                  onChange={(e) => setSignatureDate(e.target.value)}
+                  className="w-full text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-white focus:border-indigo-500 outline-none text-slate-700"
+                />
+                {!isSignatureDateValid && (
+                  <p className="text-[10px] text-rose-600 font-medium">
+                    Choisissez une date valide, au plus aujourd&apos;hui.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="bg-slate-50 rounded-xl p-3 flex gap-2">
             <AlertCircle className="w-4 h-4 text-ui-textSubtle shrink-0 mt-0.5" />
             <p className="text-[10px] text-ui-textSubtle leading-relaxed">
-              En important ce document, il deviendra la version de référence
-              juridique. Le statut du contrat passera à{" "}
+              En important ce document, il deviendra la version de référence du
+              contrat. Le statut du contrat passera à{" "}
               <strong className="text-ui-text">Signé</strong>{" "}
               {`(et basculera en `}
               <strong className="text-ui-text">Actif</strong>{" "}
@@ -254,9 +316,9 @@ export const MarkAsSignedDialog = ({
 
           <Button
             onClick={handleConfirm}
-            disabled={!selectedFile || isUploading}
+            disabled={!selectedFile || !isSignatureDateValid || isUploading}
             className={`text-xs font-bold px-6 shadow-md transition-all ${
-              !selectedFile
+              !selectedFile || !isSignatureDateValid
                 ? "bg-slate-100 text-ui-textSubtle hover:bg-slate-100"
                 : "bg-ui-brand hover:bg-ui-brandHover text-white shadow-indigo-600/20"
             }`}

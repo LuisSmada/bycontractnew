@@ -24,7 +24,7 @@ export const DashboardStatusChart = ({
   risk,
 }: IContractStatusChartProps) => {
   const data: ChartData<"doughnut"> = {
-    labels: ["Signés", "En attente", "À risque"],
+    labels: ["Actifs", "À signer", "À surveiller"],
     datasets: [
       {
         data: [signed, pending, risk],

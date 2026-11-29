@@ -1,12 +1,17 @@
 import {
+  ESubscriptionStatus,
   ICheckoutPaymentRequest,
   IFacturationInformations,
   IOpenCustomerPortalRequest,
+  ISetDefaultPaymentMethodRequest,
+  ISetupIntentResponse,
   ISubscriptionInvoiceResponse,
   ISubscriptionStatusResponse,
 } from "@/src/types/apiResponseType";
 import { apiSlice } from "./apiSlice";
 import { createSelector } from "@reduxjs/toolkit";
+import { EUserRole } from "@/src/model/entities";
+import { useGetCurrentUserQuery } from "./authApiSlice";
 
 export const subscriptionsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -37,6 +42,26 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
     getSubscriptionStatus: builder.query<ISubscriptionStatusResponse, void>({
       query: () => "/subscriptions/status",
       providesTags: ["Subscription", "User"],
+    }),
+
+    // Le clientSecret est à usage unique: aucun cache ni invalidation
+    createSetupIntent: builder.mutation<ISetupIntentResponse, void>({
+      query: () => ({
+        url: "/subscriptions/setup-intent",
+        method: "POST",
+      }),
+    }),
+
+    setDefaultPaymentMethod: builder.mutation<
+      void,
+      ISetDefaultPaymentMethodRequest
+    >({
+      query: (body) => ({
+        url: "/subscriptions/payment-method",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["Subscription", "User"],
     }),
 
     getInvoices: builder.query<ISubscriptionInvoiceResponse[], void>({
@@ -83,6 +108,8 @@ export const {
   useGetInvoicesQuery,
   useGetSubscriptionStatusQuery,
   useCreateCustomerPortalMutation,
+  useCreateSetupIntentMutation,
+  useSetDefaultPaymentMethodMutation,
   useCancelSubscriptionMutation,
   useReactivateSubscriptionMutation,
   useGetFacturationInformationsQuery,
@@ -96,3 +123,24 @@ export const subscriptionStatusDataSelector = createSelector(
   selectSubscriptionStatusResult,
   (subscriptionStatusData) => subscriptionStatusData.data,
 );
+
+// Le back calcule `readOnly` (ex: essai terminé); à défaut on le déduit du statut.
+export const isSubscriptionReadOnly = (
+  status: ESubscriptionStatus,
+  readOnly?: boolean,
+): boolean =>
+  readOnly ??
+  (status === ESubscriptionStatus.CANCELED ||
+    status === ESubscriptionStatus.PAST_DUE ||
+    status === ESubscriptionStatus.INACTIVE);
+
+// Tant que le statut est inconnu on n'empêche rien: le backend reste l'autorité.
+export const useSubscriptionAccess = (): { isReadOnly: boolean } => {
+  const { data } = useGetSubscriptionStatusQuery();
+  const { data: user } = useGetCurrentUserQuery();
+
+  if (user?.role === EUserRole.SUPER_ADMIN || !data) {
+    return { isReadOnly: false };
+  }
+  return { isReadOnly: isSubscriptionReadOnly(data.status, data.readOnly) };
+};

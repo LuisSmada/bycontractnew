@@ -7,18 +7,24 @@ import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
 import { ContractModality } from "./ContractEditing/ContractModality";
 import { ContractSystemInformations } from "./ContractEditing/ContractSystemInformations";
 import { ContractClassification } from "./ContractEditing/ContractClassification";
+import { SignatureRequestPanel } from "./ContractEditing/SignatureRequestPanel";
+import { getDefaultSigner } from "@/src/helpers/signature";
 import {
   IParticularStakeholder,
   TCompanyInfos,
   TContractEditorContract,
   TContractEditorDocument,
 } from "@/src/types/apiResponseType";
-import { EContractStatus, EContractType } from "@/src/model/entities";
+import { EContractType } from "@/src/model/entities";
+import { isContractLocked } from "@/src/utils/documentsUtils";
 import { usePathname } from "next/navigation";
 
 interface IContractEditorSide {
   document: TContractEditorDocument | null;
   templateName?: string;
+  isSubscriptionReadOnly: boolean;
+  isSignaturePending: boolean;
+  hasUnsavedChanges: boolean;
   updateField: <K extends keyof TContractEditorDocument>(
     field: K,
     value: TContractEditorDocument[K],
@@ -29,6 +35,9 @@ export const ContractEditorSide = ({
   document,
   updateField,
   templateName,
+  isSubscriptionReadOnly,
+  isSignaturePending,
+  hasUnsavedChanges,
 }: IContractEditorSide) => {
   const { data: currentUser } = useGetCurrentUserQuery();
   assertsNonNullable(currentUser);
@@ -53,14 +62,12 @@ export const ContractEditorSide = ({
   const isDocumentTemplate = document.isTemplate;
 
   const isReadOnly =
-    isDocumentContract &&
-    (document.status === EContractStatus.SIGNED ||
-      document.status === EContractStatus.ACTIVE);
-
-  console.log(document.author);
+    isSubscriptionReadOnly ||
+    isSignaturePending ||
+    (isDocumentContract && isContractLocked(document.status));
 
   return (
-    <div className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] md:flex h-screen">
+    <div className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] md:flex h-full min-h-0">
       {/* ONGLETS DU PANNEAU */}
       <div className="flex border-b border-slate-100 shrink-0 h-12.5">
         <button
@@ -120,11 +127,32 @@ export const ContractEditorSide = ({
               onContractAutoRenewChange={(value: boolean) =>
                 updateContractField("autoRenew", value)
               }
+              onContractNoticePeriodChange={(value: number | null) =>
+                updateContractField("noticePeriodDays", value)
+              }
             />
           )}
 
           {}
-          {/* BLOC 3 : MÉTA-INFORMATIONS SYSTÈME */}
+          {/* BLOC 3 : SIGNATURE ÉLECTRONIQUE (contrats déjà enregistrés) */}
+
+          {isDocumentContract && document.id && (
+            <SignatureRequestPanel
+              contractId={document.id}
+              contractName={document.name}
+              contractStatus={document.status}
+              archived={!!document.archived}
+              defaultSigner={getDefaultSigner(
+                document.company,
+                document.particularStakeholder,
+              )}
+              hasUnsavedChanges={hasUnsavedChanges}
+              isSubscriptionReadOnly={isSubscriptionReadOnly}
+            />
+          )}
+
+          {}
+          {/* BLOC 4 : MÉTA-INFORMATIONS SYSTÈME */}
 
           {document?.author && (
             <ContractSystemInformations

@@ -89,10 +89,11 @@ export default function ContractUnit() {
     isTemplate: false,
   };
 
-  console.log(document);
-
+  // Remonté quand le statut change (ex: signé par le client): l'éditeur
+  // repart alors de l'état du contrat à jour.
   return (
     <ContractEditorWrapper
+      key={document.status}
       document={document}
       idTemplate={document.idTemplate}
     />

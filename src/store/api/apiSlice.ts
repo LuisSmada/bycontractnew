@@ -1,11 +1,38 @@
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import {
+  BaseQueryFn,
+  FetchArgs,
+  fetchBaseQuery,
+  FetchBaseQueryError,
+} from "@reduxjs/toolkit/query";
+import { createApi } from "@reduxjs/toolkit/query/react";
+
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: process.env.NEXT_PUBLIC_API_URL,
+  credentials: "include", //To send the cookie httpOnly
+});
+
+// Un 402 signifie "abonnement requis" (lecture seule): on relit l'état de
+// l'abonnement pour que bandeau et boutons d'écriture se mettent à jour.
+const baseQuery: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const result = await rawBaseQuery(args, api, extraOptions);
+
+  if (result.error?.status === 402) {
+    api.dispatch({
+      type: "api/invalidateTags",
+      payload: ["Subscription"],
+    });
+  }
+
+  return result;
+};
 
 export const apiSlice = createApi({
   reducerPath: "api",
-  baseQuery: fetchBaseQuery({
-    baseUrl: process.env.NEXT_PUBLIC_API_URL,
-    credentials: "include", //To send the cookie httpOnly
-  }),
+  baseQuery,
   refetchOnFocus: true, // 🚨 Recharge les données quand l'utilisateur revient sur la page
   refetchOnReconnect: true, // Recharge si l'utilisateur perd et retrouve internet
 
@@ -15,6 +42,7 @@ export const apiSlice = createApi({
     "Template",
     "Company",
     "Contract",
+    "SignatureRequest",
     "ParticularStakeholder",
     "Subscription",
   ],

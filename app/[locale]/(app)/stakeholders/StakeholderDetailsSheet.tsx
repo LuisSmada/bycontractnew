@@ -19,6 +19,7 @@ import { useDeleteCompanyMutation } from "@/src/store/api/companiesApiSlice";
 import { Spinner } from "@/components/ui/spinner";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { operationSuccess } from "@/src/utils/operationsToasts";
+import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 
 interface IStakeholderDetailsSheetProps {
   stakeholder: TStakeholder;
@@ -31,6 +32,7 @@ export const StakeholderDetailsSheet = ({
 }: IStakeholderDetailsSheetProps) => {
   const [deleteParticularSth, { isLoading: isDeletingParticularSth }] =
     useDeleteParticularStakeholderMutation();
+  const { isReadOnly } = useSubscriptionAccess();
   const [deleteCompany, { isLoading: isDeletingCompany }] =
     useDeleteCompanyMutation();
 
@@ -149,28 +151,30 @@ export const StakeholderDetailsSheet = ({
       </div>
 
       {/* ACTIONS RAPIDES (Footer) */}
-      <div className="p-6 bg-white border-t border-slate-100 flex justify-between gap-3 shrink-0">
-        <Button
-          variant="outline"
-          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-transparent"
-          onClick={handleDeleting}
-          disabled={isDeleting}
-        >
-          {isDeleting ? (
-            <Spinner className="size-4 text-rose-600" />
-          ) : (
-            <Trash2 className="w-4 h-4 mr-2" />
-          )}{" "}
-          Supprimer
-        </Button>
-        <Button
-          className="bg-slate-900 hover:bg-slate-800 text-white"
-          disabled={isDeleting}
-          onClick={() => setSthToModify(stakeholder)}
-        >
-          <Edit className="w-4 h-4 mr-2" /> Modifier
-        </Button>
-      </div>
+      {!isReadOnly && (
+        <div className="p-6 bg-white border-t border-slate-100 flex justify-between gap-3 shrink-0">
+          <Button
+            variant="outline"
+            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-transparent"
+            onClick={handleDeleting}
+            disabled={isDeleting}
+          >
+            {isDeleting ? (
+              <Spinner className="size-4 text-rose-600" />
+            ) : (
+              <Trash2 className="w-4 h-4 mr-2" />
+            )}{" "}
+            Supprimer
+          </Button>
+          <Button
+            className="bg-slate-900 hover:bg-slate-800 text-white"
+            disabled={isDeleting}
+            onClick={() => setSthToModify(stakeholder)}
+          >
+            <Edit className="w-4 h-4 mr-2" /> Modifier
+          </Button>
+        </div>
+      )}
     </>
   );
 };

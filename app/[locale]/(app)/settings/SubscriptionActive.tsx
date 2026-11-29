@@ -2,9 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { AlertTriangle, ExternalLink, RotateCcw } from "lucide-react";
+import { AlertTriangle, CreditCard, RotateCcw } from "lucide-react";
 import { FC, useState } from "react";
 import { CancelSubscriptionDialog } from "./CancelSubscriptionDialog";
+import { UpdatePaymentMethodDialog } from "./UpdatePaymentMethodDialog";
 
 export interface ISubscriptionActive {
   planName: string;
@@ -13,8 +14,6 @@ export interface ISubscriptionActive {
   cardBrand?: string;
   cardLast4?: string;
   cancelAtPeriodEnd: boolean;
-  handleManageSubscription: () => void;
-  isCreatingCustomerPortal: boolean;
   handleCancelSubscription: () => Promise<void>;
   isCancelingSubscription: boolean;
   handleReactivateSubscription: () => Promise<void>;
@@ -28,14 +27,13 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
   cardBrand,
   cardLast4,
   cancelAtPeriodEnd,
-  handleManageSubscription,
-  isCreatingCustomerPortal,
   handleCancelSubscription,
   isCancelingSubscription,
   handleReactivateSubscription,
   isReactivatingSubscription,
 }) => {
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
 
   const onConfirmCancel = async (e: React.MouseEvent) => {
     e.preventDefault(); // Garde la modale ouverte pendant le chargement
@@ -106,9 +104,22 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
                 </p>
               </div>
             </div>
+            <Button
+              variant="outline"
+              onClick={() => setIsCardDialogOpen(true)}
+              className="text-xs font-bold flex items-center gap-2"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Modifier
+            </Button>
           </div>
         </div>
       </div>
+
+      <UpdatePaymentMethodDialog
+        isOpen={isCardDialogOpen}
+        onClose={() => setIsCardDialogOpen(false)}
+      />
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
@@ -145,19 +156,6 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
             />
           </>
         )}
-
-        <Button
-          onClick={handleManageSubscription}
-          disabled={isCreatingCustomerPortal}
-          className="bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-lg shadow-sm hover:bg-slate-50 flex items-center gap-2"
-        >
-          {isCreatingCustomerPortal ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <ExternalLink className="w-3.5 h-3.5" />
-          )}
-          Gérer mon abonnement
-        </Button>
       </div>
     </>
   );

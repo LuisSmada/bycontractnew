@@ -26,6 +26,14 @@ export const sanitizeDate = (dateString: string) => {
   });
 };
 
+// Date du jour (fuseau local) au format YYYY-MM-DD d'un <input type="date">
+export const getTodayDateInputValue = (): string => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+};
+
 export const formatForDateInput = (dateString: string): string => {
   if (!dateString) return "";
 

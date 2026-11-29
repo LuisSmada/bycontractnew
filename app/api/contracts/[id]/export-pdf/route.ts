@@ -9,6 +9,7 @@ import { TableKit } from "@tiptap/extension-table";
 import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import { ResizableImageBase } from "@/components/custom/ResizableImageBase";
+import { TableWithBorders } from "@/components/editor/extensions/TableWithBorders";
 import { createPdfHtml } from "@/src/utils/generatePdfUtils";
 import { JSONContent } from "@tiptap/react";
 
@@ -72,7 +73,8 @@ export async function POST(
       }),
       Subscript,
       Superscript,
-      TableKit,
+      TableKit.configure({ table: false }),
+      TableWithBorders,
       TextStyle, // Obligatoire pour utiliser FontFamily
       FontFamily,
     ]);

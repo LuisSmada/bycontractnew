@@ -1,38 +1,64 @@
-import { EContractsListTabs, EContractStatus } from "../model/entities";
+import {
+  EContractsListTabs,
+  EContractStatus,
+  ETemplateStatus,
+  TDocumentStatus,
+  TTableDocumentType,
+} from "../model/entities";
 
-export const traductContractStatus = (status: EContractStatus): string => {
+export const traductContractStatus = (status: TDocumentStatus): string => {
   switch (status) {
     case EContractStatus.DRAFT:
       return "Brouillon";
-    case EContractStatus.PENDING:
-      return "En attente";
+    case EContractStatus.IN_REVIEW:
+      return "En relecture";
+    case EContractStatus.AWAITING_SIGNATURE:
+      return "À signer";
+    case EContractStatus.SIGNED:
+      return "Signé";
     case EContractStatus.ACTIVE:
       return "Actif";
-    case EContractStatus.SIGNED:
-      return "Signé (À venir)";
-    case EContractStatus.RISKED:
-      return "Risque";
     case EContractStatus.TERMINATED:
-      return "Terminé";
+      return "Résilié";
     case EContractStatus.EXPIRED:
       return "Expiré";
+    case ETemplateStatus.ARCHIVED:
+      return "Archivé";
     default:
       return "Brouillon";
   }
 };
 
+// Un contrat signé (ou arrivé à terme) ne doit plus jamais être modifié.
+export const isContractLocked = (status: TDocumentStatus): boolean =>
+  status === EContractStatus.SIGNED ||
+  status === EContractStatus.ACTIVE ||
+  status === EContractStatus.EXPIRED ||
+  status === EContractStatus.TERMINATED;
+
+export const isContractEnded = (status: TDocumentStatus): boolean =>
+  status === EContractStatus.EXPIRED || status === EContractStatus.TERMINATED;
+
 export const sanitizeDocumentStatus = (
-  status: EContractStatus,
+  status: TDocumentStatus,
+  archived = false,
 ): { tabClass: EContractsListTabs; color: string } => {
+  if (archived || status === ETemplateStatus.ARCHIVED) {
+    return {
+      tabClass: EContractsListTabs.ARCHIVED,
+      color: "bg-slate-200 text-slate-700",
+    };
+  }
+
   switch (status) {
-    case EContractStatus.DRAFT:
+    case EContractStatus.IN_REVIEW:
       return {
         tabClass: EContractsListTabs.DRAFT,
-        color: "bg-indigo-100 text-indigo-700",
+        color: "bg-violet-100 text-violet-700",
       };
-    case EContractStatus.PENDING:
+    case EContractStatus.AWAITING_SIGNATURE:
       return {
-        tabClass: EContractsListTabs.PENDING,
+        tabClass: EContractsListTabs.AWAITING_SIGNATURE,
         color: "bg-amber-100 text-amber-700",
       };
     case EContractStatus.ACTIVE:
@@ -45,20 +71,32 @@ export const sanitizeDocumentStatus = (
         tabClass: EContractsListTabs.ACTIVE,
         color: "bg-blue-100 text-blue-700",
       };
-    case EContractStatus.RISKED:
+    case EContractStatus.TERMINATED:
+    case EContractStatus.EXPIRED:
       return {
-        tabClass: EContractsListTabs.RISK,
-        color: "bg-rose-100 text-rose-700",
-      };
-    case (EContractStatus.TERMINATED, EContractStatus.EXPIRED):
-      return {
-        tabClass: EContractsListTabs.ARCHIVED,
+        tabClass: EContractsListTabs.ENDED,
         color: "bg-slate-200 text-slate-700",
       };
+    case EContractStatus.DRAFT:
     default:
       return {
         tabClass: EContractsListTabs.DRAFT,
         color: "bg-indigo-100 text-indigo-700",
       };
+  }
+};
+
+// "Tous" exclut les archivés; "À surveiller" est calculé à partir des échéances.
+export const matchesDocumentTab = (
+  document: TTableDocumentType,
+  tab: EContractsListTabs | string,
+): boolean => {
+  switch (tab) {
+    case EContractsListTabs.ALL:
+      return document.class !== EContractsListTabs.ARCHIVED;
+    case EContractsListTabs.RISK:
+      return document.isAtRisk;
+    default:
+      return document.class === tab;
   }
 };

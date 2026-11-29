@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FC, useState } from "react";
+import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 
 interface ICreateDocumentDropdown {
   setIsTemplateModalOpened: (value: boolean) => void;
@@ -30,12 +31,21 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
   isForTemplate,
 }) => {
   const router = useRouter();
+  const { isReadOnly } = useSubscriptionAccess();
   const [isDropdownOpened, setIsDropdownOpened] = useState(false);
   return (
     <DropdownMenu onOpenChange={(open) => setIsDropdownOpened(open)}>
       {/* style button */}
       {/* shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/25 */}
-      <DropdownMenuTrigger className="bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all-custom flex items-center gap-2 cursor-pointer">
+      <DropdownMenuTrigger
+        disabled={isReadOnly}
+        title={
+          isReadOnly
+            ? "Votre abonnement n'est plus actif : création désactivée."
+            : undefined
+        }
+        className="bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all-custom flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      >
         <Plus className="w-4 h-4 text-white" />
         Nouveau
         {isDropdownOpened ? (

@@ -92,6 +92,11 @@ const PDF_PRINT_CSS = `
     text-align: left;
   }
 
+  .tiptap [data-borders="false"] th,
+  .tiptap [data-borders="false"] td {
+    border-color: transparent;
+  }
+
   /* Images Tiptap redimensionnables */
 
   .tiptap img {

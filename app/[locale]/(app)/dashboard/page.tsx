@@ -2,20 +2,43 @@
 
 import { useAppSelector } from "@/src/store/reduxHooks";
 import { CircleCheck, Euro, Pencil, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { DashboardCard } from "./DashboardCard";
 import { DashboardTask } from "./DashboardTask";
 import { DashboardStatusChart } from "./DashboardStatusChart";
-import { useGetAllContractsQuery } from "@/src/store/api/contractsSlice";
+import { DashboardRecentActivity } from "./DashboardRecentActivity";
+import { buildRecentActivity } from "@/src/helpers/recentActivity";
+import {
+  useGetAllContractsQuery,
+  useUpdateContractMutation,
+} from "@/src/store/api/contractsSlice";
+import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
-import { EContractStatus, EContractType } from "@/src/model/entities";
+import { EContractStatus } from "@/src/model/entities";
 import { currentUserSelector } from "@/src/store/api/authApiSlice";
 import { assertsNonNullable } from "@/src/helpers/generic";
+import {
+  deriveDeadlines,
+  isContractAtRisk,
+  isDeadlineCritical,
+} from "@/src/helpers/deadlines";
+import {
+  buildDashboardTasks,
+  IDashboardTaskItem,
+} from "@/src/helpers/dashboardTasks";
+import { operationSuccess } from "@/src/utils/operationsToasts";
+import { responseErrorApi } from "@/src/utils/responseErrorApi";
+
+const MAX_DISPLAYED_TASKS = 6;
 
 export default function DashboardPage() {
+  const router = useRouter();
   const currentUser = useAppSelector(currentUserSelector);
   assertsNonNullable(currentUser);
   const { data, isLoading, isError, refetch } = useGetAllContractsQuery();
+  const [updateContract] = useUpdateContractMutation();
+  const { isReadOnly } = useSubscriptionAccess();
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -31,34 +54,69 @@ export default function DashboardPage() {
     );
   }
 
-  const contracts = data ?? [];
+  const contracts = (data ?? []).filter((c) => !c.archived);
 
-  const activeContractsCount = contracts?.filter(
+  const activeContracts = contracts.filter(
     (c) =>
       c.status === EContractStatus.ACTIVE ||
       c.status === EContractStatus.SIGNED,
+  );
+  const activeContractsCount = activeContracts.length;
+  const pendingContractsCount = contracts.filter(
+    (c) => c.status === EContractStatus.AWAITING_SIGNATURE,
   ).length;
-  const pendingContractsCount = contracts?.filter(
-    (c) => c.status === EContractStatus.PENDING,
+  const atRiskContractsCount = activeContracts.filter((c) =>
+    isContractAtRisk(c),
   ).length;
-  const riskedContractsCount = contracts?.filter(
-    (c) => c.status === EContractStatus.RISKED,
-  ).length;
+  const criticalDeadlinesCount =
+    deriveDeadlines(contracts).filter(isDeadlineCritical).length;
+
+  // L'activité inclut aussi les contrats archivés
+  const recentActivities = buildRecentActivity(data ?? []);
+
+  // En lecture seule, seules les tâches de consultation restent proposées.
+  const tasks = buildDashboardTasks(contracts).filter(
+    (task) =>
+      !isReadOnly || task.kind === "DEADLINE" || task.kind === "SIGNATURE",
+  );
+
+  const handleTaskAction = async (task: IDashboardTaskItem) => {
+    if (task.kind === "ENDED") {
+      try {
+        await updateContract({
+          id: task.contractId,
+          request: { archived: true },
+        }).unwrap();
+        operationSuccess("Contrat archivé.");
+      } catch (e) {
+        responseErrorApi(e);
+      }
+      return;
+    }
+
+    if (task.kind === "SIGNATURE") {
+      router.push("/fr/contracts");
+      return;
+    }
+
+    router.push(`/fr/contracts/contract/${task.contractId}`);
+  };
 
   const walletValue = contracts.reduce((acc, contract) => {
     if (
       contract.status === EContractStatus.ACTIVE ||
       contract.status === EContractStatus.SIGNED ||
-      contract.status === EContractStatus.EXPIRED ||
-      contract.status === EContractStatus.PENDING
+      contract.status === EContractStatus.AWAITING_SIGNATURE
     ) {
       acc = acc + contract.value;
     }
     return acc;
   }, 0);
 
+  // Un contrat actif à surveiller n'est compté qu'une fois dans le graphique.
+  const healthyContractsCount = activeContractsCount - atRiskContractsCount;
   const allContractsCount =
-    activeContractsCount + pendingContractsCount + riskedContractsCount;
+    healthyContractsCount + pendingContractsCount + atRiskContractsCount;
 
   const contractPercentage = (count: number) => {
     if (allContractsCount === 0) {
@@ -82,9 +140,9 @@ export default function DashboardPage() {
               id="dashboard-task-counter"
               className="text-ui-brand font-semibold"
             >
-              {riskedContractsCount} tâche(s) critique(s)
+              {tasks.length} action(s) à traiter
             </span>{" "}
-            à accomplir aujourd hui.
+            aujourd&apos;hui.
           </p>
         </div>
         {/* <div className="flex items-center gap-3">
@@ -117,12 +175,12 @@ export default function DashboardPage() {
         />
 
         <DashboardCard
-          title={"Échéances critiques (<30j)"}
+          title={"Échéances sous 30 jours"}
           Icon={TriangleAlert}
           textColor={"text-rose-600"}
           bgColor={"bg-rose-50"}
-          statsNumber={riskedContractsCount.toString()}
-          statsDescription={"À renouveler"}
+          statsNumber={criticalDeadlinesCount.toString()}
+          statsDescription={"À traiter"}
         />
 
         <DashboardCard
@@ -143,61 +201,43 @@ export default function DashboardPage() {
             <div>
               <h2 className="text-lg font-bold font-display text-slate-950 flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                Centre de Traitement Urgent
+                À traiter
               </h2>
               <p className="text-xs text-slate-400 mt-1">
-                Actions directes et urgentes recommandées par l analyse
-                sémantique.
+                Ce qui nécessite votre attention maintenant.
               </p>
             </div>
             <span
               id="urgent-count-badge"
               className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-md font-medium"
             >
-              {riskedContractsCount} Tâches actives
+              {tasks.length} Tâches actives
             </span>
           </div>
 
           <div id="urgent-tasks-container" className="space-y-4 ">
-            {/* <!-- Dynamically populated from JS state to allow status changes! --> */}
-            {/* <DashboardTask
-              contractType={EContractType.CDI}
-              title="Corriger CDI Sophie Dubois"
-              alert="Clause de non-concurrence non conforme"
-              description="Cliquez sur Inspecter pour ouvrir l’inspecteur légal assisté par IA."
-              onPrimaryAction={() => {
-                console.log("Correction via IA");
-              }}
-              onSecondaryAction={() => {
-                console.log("Ouverture de l’inspecteur");
-              }}
-              primaryActionLabel="Corriger via IA"
-              secondaryActionLabel="Inspecter"
-            />
-
-            <DashboardTask
-              contractType={EContractType.BAIL}
-              title="Négocier Bail Commercial Lyon"
-              alert="Clause de non-concurrence non conforme"
-              severity="critical"
-              description="Cliquez sur Inspecter pour ouvrir l’inspecteur légal assisté par IA."
-              primaryActionLabel="Donner congés"
-              secondaryActionLabel="Inspecter"
-              onPrimaryAction={() => console.log("Donner congé")}
-              onSecondaryAction={() => console.log("Inspecter")}
-            />
-
-            <DashboardTask
-              contractType={EContractType.NDA}
-              title="Contresigner NDA Stripe"
-              alert="Clause de non-concurrence non conforme"
-              severity="warning"
-              description="Cliquez sur Inspecter pour ouvrir l’inspecteur légal assisté par IA."
-              primaryActionLabel="Signer en 1-clic"
-              secondaryActionLabel="Inspecter"
-              onPrimaryAction={() => console.log("Signer")}
-              onSecondaryAction={() => console.log("Inspecter")}
-            /> */}
+            {tasks.length === 0 && (
+              <p className="text-sm text-slate-400 text-center py-8">
+                Rien à traiter pour le moment. Tout est à jour 🎉
+              </p>
+            )}
+            {tasks.slice(0, MAX_DISPLAYED_TASKS).map((task) => (
+              <DashboardTask
+                key={task.id}
+                contractType={task.contractType}
+                title={task.title}
+                alert={task.alert}
+                severity={task.severity}
+                description={task.description}
+                primaryActionLabel={task.actionLabel}
+                onPrimaryAction={() => handleTaskAction(task)}
+              />
+            ))}
+            {tasks.length > MAX_DISPLAYED_TASKS && (
+              <p className="text-xs text-slate-400 text-center">
+                +{tasks.length - MAX_DISPLAYED_TASKS} autre(s) tâche(s)
+              </p>
+            )}
           </div>
         </div>
 
@@ -214,9 +254,9 @@ export default function DashboardPage() {
 
             <div className="relative flex items-center justify-center my-6">
               <DashboardStatusChart
-                signed={activeContractsCount}
+                signed={healthyContractsCount}
                 pending={pendingContractsCount}
-                risk={riskedContractsCount}
+                risk={atRiskContractsCount}
               />
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -236,17 +276,17 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 font-medium text-slate-600">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Signés (
+                  Actifs (
                   <span id="legend-signed-pct">
-                    {contractPercentage(activeContractsCount)}
+                    {contractPercentage(healthyContractsCount)}
                   </span>
                   %)
                 </div>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 font-medium text-slate-600">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                  En attente (
+                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>À
+                  signer (
                   <span id="legend-pending-pct">
                     {contractPercentage(pendingContractsCount)}
                   </span>
@@ -255,10 +295,10 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 font-medium text-slate-600">
-                  <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                  Alertes/Risques (
+                  <span className="w-2 h-2 rounded-full bg-rose-500"></span>À
+                  surveiller (
                   <span id="legend-risk-pct">
-                    {contractPercentage(riskedContractsCount)}
+                    {contractPercentage(atRiskContractsCount)}
                   </span>
                   %)
                 </div>
@@ -266,40 +306,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-            <h2 className="text-md font-bold font-display text-slate-950">
-              Historique d audit
-            </h2>
-            <div
-              id="audit-logs"
-              className="space-y-4 text-xs max-h-40 overflow-y-auto no-scrollbar"
-            >
-              <div className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                <p className="text-slate-600">
-                  <span className="font-semibold text-slate-800">16h37 :</span>
-                  Ouverture de l inspecteur pour : Bail Commercial - Locaux Lyon
-                </p>
-              </div>
-
-              <div className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                <p className="text-slate-600">
-                  <span className="font-semibold text-slate-800">11h50 : </span>
-                  Ouverture de l inspecteur pour : Bail Commercial - Locaux Lyon
-                </p>
-              </div>
-
-              <div className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                <p className="text-slate-600">
-                  <span className="font-semibold text-slate-800">10h30 :</span>L
-                  Assistant IA a identifié un conflit de clause dans le CDI de
-                  Sophie Dubois.
-                </p>
-              </div>
-            </div>
-          </div> */}
+          <DashboardRecentActivity activities={recentActivities} />
         </div>
       </div>
     </div>

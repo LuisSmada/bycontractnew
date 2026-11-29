@@ -16,7 +16,7 @@ export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
 
   return (
     <EditorContext.Provider value={providerValue}>
-      <div className="flex-1 flex flex-col bg-slate-50/50 h-screen overflow-hidden relative">
+      <div className="flex-1 flex flex-col bg-slate-50/50 h-full min-h-0 overflow-hidden relative">
         {/* A. TOOLBAR PLEINE LARGEUR EN HAUT */}
         <div className="shrink-0 z-20 bg-white border-b border-slate-200 shadow-sm px-4">
           <div className="max-w-6xl mx-auto">
@@ -30,7 +30,7 @@ export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
         </div>
 
         {/* B. ZONE DE TRAVAIL (Fond gris) */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* Conteneur avec Scroll (c'est le fond gris qui scrolle) */}
           <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center py-8 px-4 bg-slate-50/50">
             {/* Le "Papier A4" (qui garde ses 21cm stricts et s'allonge avec le texte) */}
