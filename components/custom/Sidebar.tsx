@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import {
   LayoutDashboard,
   FileText,
@@ -17,7 +18,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 export const Sidebar = () => {
   const pathname = usePathname();
-  const router = useRouter();
+  const router = useGuardedRouter();
 
   const entries = [
     {
@@ -83,8 +84,6 @@ export const Sidebar = () => {
         {entries.map((entry) => {
           const Icon = entry.icon;
           const isActive = pathname === entry.path;
-
-          console.log(pathname);
 
           return (
             <div key={entry.id} className="relative group/tooltip w-full">

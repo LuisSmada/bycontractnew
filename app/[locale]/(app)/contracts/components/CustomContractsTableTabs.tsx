@@ -6,7 +6,11 @@ import {
   TTableDocumentType,
 } from "@/src/model/entities";
 import { matchesDocumentTab } from "@/src/utils/documentsUtils";
-import { Search, Filter } from "lucide-react";
+import { Search } from "lucide-react";
+import {
+  DocumentsFilterPopover,
+  IDocumentFilters,
+} from "./DocumentsFilterPopover";
 import { motion } from "motion/react";
 import React, { useMemo } from "react";
 
@@ -21,6 +25,8 @@ interface ICustomContractsTableTabs {
   setSelectedIds: (ids: string[]) => void;
   setCurrentPage: (value: number) => void;
   isForTemplates: boolean;
+  filters: IDocumentFilters;
+  onFiltersChange: (filters: IDocumentFilters) => void;
 }
 
 export const CustomContractsTableTabs = ({
@@ -32,6 +38,8 @@ export const CustomContractsTableTabs = ({
   setSelectedIds,
   setCurrentPage,
   isForTemplates,
+  filters,
+  onFiltersChange,
 }: ICustomContractsTableTabs) => {
   const counts = useMemo(() => {
     const countFor = (tab: EContractsListTabs) =>
@@ -198,10 +206,16 @@ export const CustomContractsTableTabs = ({
             className="pl-8 pr-4 py-1.5 bg-white rounded-lg text-xs w-48 transition-all input-form"
           />
         </div>
-        <Button className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium rounded-lg flex items-center gap-2 transition-all cursor-pointer shadow-sm">
-          <Filter className="w-3.5 h-3.5" />
-          Filtrer
-        </Button>
+        <DocumentsFilterPopover
+          documents={documents}
+          filters={filters}
+          onChange={(next) => {
+            onFiltersChange(next);
+            setSelectedIds([]);
+            setCurrentPage(1);
+          }}
+          isForTemplates={isForTemplates}
+        />
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ export interface IActivityItem {
 }
 
 const MIN_EDIT_GAP_MS = 60 * 1000;
-const MAX_ACTIVITIES = 8;
+const MAX_ACTIVITIES = 2;
 
 const describeLastChange = (contract: IListContractResponse): string => {
   if (contract.archived) {

@@ -33,7 +33,7 @@ const baseQuery: BaseQueryFn<
 export const apiSlice = createApi({
   reducerPath: "api",
   baseQuery,
-  refetchOnFocus: true, // 🚨 Recharge les données quand l'utilisateur revient sur la page
+  refetchOnFocus: true, // Recharge les données quand l'utilisateur revient sur la page
   refetchOnReconnect: true, // Recharge si l'utilisateur perd et retrouve internet
 
   // Les "tags" permettent d'invalider le cache automatiquement (ex: recharger la liste après un ajout)

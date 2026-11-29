@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
-import { Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { StakeholderCard } from "./StakeholderCard";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
@@ -15,10 +15,14 @@ import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 
 export type TStakeholder = ICompany | IParticularStakeholder;
 
+// 3 colonnes x 2 lignes: la page garde une hauteur fixe quel que soit le nombre de tiers
+const ITEMS_PER_PAGE = 6;
+
 export const StakeholdersPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
   const [sthToModify, setSthToModify] = useState<TStakeholder | null>(null);
+  const [page, setPage] = useState(1);
   const { isReadOnly } = useSubscriptionAccess();
 
   const openSthFormSheet = !isReadOnly && (isCreateSheetOpen || !!sthToModify);
@@ -75,6 +79,18 @@ export const StakeholdersPage = () => {
     return fullName.includes(query);
   });
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredStakeholders.length / ITEMS_PER_PAGE),
+  );
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(
+    startIndex + ITEMS_PER_PAGE,
+    filteredStakeholders.length,
+  );
+  const visibleStakeholders = filteredStakeholders.slice(startIndex, endIndex);
+
   const handleSheetOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       setIsCreateSheetOpen(false);
@@ -125,7 +141,10 @@ export const StakeholdersPage = () => {
             type="text"
             placeholder="Rechercher une entreprise ou un contact..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="w-full pl-10 pr-4 py-2.5 border border-slate-200 bg-white rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -139,7 +158,7 @@ export const StakeholdersPage = () => {
                 : "Aucun tiers."}
             </div>
           ) : (
-            filteredStakeholders.map((sth) => {
+            visibleStakeholders.map((sth) => {
               return (
                 <StakeholderCard
                   key={sth.id}
@@ -150,6 +169,45 @@ export const StakeholdersPage = () => {
             })
           )}
         </div>
+
+        {filteredStakeholders.length > ITEMS_PER_PAGE && (
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-slate-500">
+              <span className="font-bold text-slate-700">
+                {startIndex + 1} à {endIndex}
+              </span>{" "}
+              sur{" "}
+              <span className="font-bold text-slate-700">
+                {filteredStakeholders.length}
+              </span>
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                aria-label="Page précédente"
+                className="p-2 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2 text-xs font-bold text-slate-400">
+                Page <span className="text-slate-700">{currentPage}</span> /{" "}
+                {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                aria-label="Page suivante"
+                className="p-2 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

@@ -40,7 +40,14 @@ import {
   TDocumentStatus,
   TToastType,
 } from "@/src/model/entities";
-import { isContractLocked } from "@/src/utils/documentsUtils";
+import {
+  isContractLocked,
+  canBeSentForSignature,
+} from "@/src/utils/documentsUtils";
+import { getDefaultSigner } from "@/src/helpers/signature";
+import { useNavigationGuard } from "@/src/navigation/NavigationGuard";
+import { SendForSignatureDialog } from "@/app/[locale]/(app)/contracts/components/SendForSignatureDialog";
+import { ISignatureAction } from "./ContractEditorContextBar";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import {
@@ -158,6 +165,10 @@ const ContractEditor = (props: IContractEditor) => {
 
   const [isSaveModalOpened, setIsSaveModalOpened] = useState(false);
   const [isUnsavedModalOpened, setIsUnsavedModalOpened] = useState(false);
+  const [isSignatureModalOpened, setIsSignatureModalOpened] = useState(false);
+  const [baselineBody, setBaselineBody] = useState<string | null>(null);
+  // Navigation en attente de la réponse de l'utilisateur (rester ou quitter)
+  const pendingNavigationRef = useRef<(() => void) | null>(null);
   const [pendingFiles, setPendingFiles] = useState(() => new Map());
 
   // Ref utilisée uniquement dans les useEffect pour libérer les blob URLs au démontage
@@ -188,22 +199,42 @@ const ContractEditor = (props: IContractEditor) => {
     });
   };
 
-  // 3. Détecter si des modifications ont été faites (Dirty State)
-  // Utilise JSON.stringify pour une comparaison simple (ou lodash.isEqual pour plus de robustesse)
+  // 3. Détecter si des modifications ont été faites (Dirty State).
+  // Le corps est comparé à l'instantané pris à la création de l'éditeur: Tiptap
+  // normalise légèrement le JSON, ce qui ne doit pas compter comme une modification.
   const isDocumentModified = useMemo(() => {
-    return JSON.stringify(initialDocument) !== JSON.stringify(workingDocument);
-  }, [initialDocument, workingDocument]);
+    if (!initialDocument || !workingDocument) {
+      return !!workingDocument;
+    }
+
+    const { body: initialBody, ...initialRest } = initialDocument;
+    const { body: workingBody, ...workingRest } = workingDocument;
+
+    if (JSON.stringify(initialRest) !== JSON.stringify(workingRest)) {
+      return true;
+    }
+    if (workingBody === initialBody) {
+      return false;
+    }
+    return (
+      JSON.stringify(workingBody) !==
+      (baselineBody ?? JSON.stringify(initialBody))
+    );
+  }, [initialDocument, workingDocument, baselineBody]);
 
   const { isReadOnly: isSubscriptionReadOnly } = useSubscriptionAccess();
 
+  // Contrat déjà enregistré (ni modèle, ni nouveau document)
+  const savedContract =
+    !isNewDocument && workingDocument && !workingDocument.isTemplate
+      ? workingDocument
+      : null;
+
   // Tant qu'une demande de signature est en cours, le contenu est verrouillé
   // (le back refuse aussi toute modification avec un 409).
-  const signatureContractId =
-    !isNewDocument && workingDocument && !workingDocument.isTemplate
-      ? (workingDocument.id ?? null)
-      : null;
-  const { data: signatureRequest } =
-    useCurrentSignatureRequest(signatureContractId);
+  const { data: signatureRequest } = useCurrentSignatureRequest(
+    savedContract?.id ?? null,
+  );
   const isSignaturePending =
     signatureRequest?.status === ESignatureRequestStatus.PENDING;
 
@@ -278,6 +309,9 @@ const ContractEditor = (props: IContractEditor) => {
     ],
     content: props.templateData?.content ?? documentContent,
     editable: !isNotEditable,
+    onCreate: ({ editor }) => {
+      setBaselineBody(JSON.stringify(editor.getJSON()));
+    },
     onUpdate: ({ editor }) => {
       updateField("body", editor.getJSON());
     },
@@ -304,9 +338,51 @@ const ContractEditor = (props: IContractEditor) => {
     },
   });
 
+  // emitUpdate=false: changer l'état éditable n'est pas une modification du document
   useEffect(() => {
-    editor?.setEditable(!isNotEditable);
+    editor?.setEditable(!isNotEditable, false);
   }, [editor, isNotEditable]);
+
+  // Modifications à perdre si l'utilisateur quitte: un nouveau document n'en a
+  // que s'il contient quelque chose; un document verrouillé n'en a jamais.
+  const hasUnsavedChanges =
+    !isNotEditable &&
+    (isNewDocument
+      ? !cannotSave || !!workingDocument?.name?.trim()
+      : isDocumentModified);
+
+  useNavigationGuard(hasUnsavedChanges, (proceed) => {
+    pendingNavigationRef.current = proceed;
+    setIsUnsavedModalOpened(true);
+  });
+
+  const handleConfirmLeave = () => {
+    const proceed = pendingNavigationRef.current;
+    pendingNavigationRef.current = null;
+    if (proceed) {
+      proceed();
+    } else {
+      router.back();
+    }
+  };
+
+  const signatureAction: ISignatureAction | null =
+    savedContract &&
+    !savedContract.archived &&
+    !isSubscriptionReadOnly &&
+    !isSignaturePending &&
+    canBeSentForSignature(savedContract.status)
+      ? {
+          label: signatureRequest
+            ? "Renvoyer en signature"
+            : "Envoyer en signature",
+          disabled: isDocumentModified || isProcessing,
+          title: isDocumentModified
+            ? "Enregistrez vos modifications avant l'envoi : c'est la version enregistrée qui sera signée."
+            : undefined,
+          onClick: () => setIsSignatureModalOpened(true),
+        }
+      : null;
 
   const resolvePendingImages = async (bodyJson: unknown): Promise<unknown> => {
     const activeBlobUrls = new Set<string>();
@@ -472,11 +548,11 @@ const ContractEditor = (props: IContractEditor) => {
           workingDocument={workingDocument}
           isDocumentModified={isDocumentModified}
           setIsSaveModalOpened={setIsSaveModalOpened}
-          setIsUnsavedModalOpened={setIsUnsavedModalOpened}
           updateField={updateField}
           cannotSave={cannotSave}
           isProcessing={isProcessing}
           isLocked={isSubscriptionReadOnly || isSignaturePending}
+          signatureAction={signatureAction}
         />
 
         <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -494,7 +570,6 @@ const ContractEditor = (props: IContractEditor) => {
             templateName={props.templateData?.name}
             isSubscriptionReadOnly={isSubscriptionReadOnly}
             isSignaturePending={isSignaturePending}
-            hasUnsavedChanges={isDocumentModified}
           />
         </div>
       </div>
@@ -505,10 +580,23 @@ const ContractEditor = (props: IContractEditor) => {
         onContractSave={handleSaveContract}
       />
 
+      {savedContract?.id && (
+        <SendForSignatureDialog
+          isOpen={isSignatureModalOpened}
+          onClose={() => setIsSignatureModalOpened(false)}
+          contractId={savedContract.id}
+          contractName={savedContract.name}
+          defaultSigner={getDefaultSigner(
+            savedContract.company,
+            savedContract.particularStakeholder,
+          )}
+        />
+      )}
+
       <UnsavedChangesDialog
         isUnsavedModalOpened={isUnsavedModalOpened}
         setIsUnsavedModalOpened={setIsUnsavedModalOpened}
-        onConfirmLeave={() => router.back()}
+        onConfirmLeave={handleConfirmLeave}
       />
     </>
   );

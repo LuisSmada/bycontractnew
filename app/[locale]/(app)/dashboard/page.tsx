@@ -218,7 +218,7 @@ export default function DashboardPage() {
           <div id="urgent-tasks-container" className="space-y-4 ">
             {tasks.length === 0 && (
               <p className="text-sm text-slate-400 text-center py-8">
-                Rien à traiter pour le moment. Tout est à jour 🎉
+                Rien à traiter pour le moment. Tout est à jour.
               </p>
             )}
             {tasks.slice(0, MAX_DISPLAYED_TASKS).map((task) => (

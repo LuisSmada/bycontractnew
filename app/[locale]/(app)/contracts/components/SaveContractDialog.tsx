@@ -8,7 +8,7 @@ import {
   TToastType,
 } from "@/src/model/entities";
 import { Button } from "@base-ui/react";
-import { CheckCircle2, Download, EditIcon, Eye } from "lucide-react";
+import { CheckCircle2, Download, EditIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { SetStateAction } from "react";
 
@@ -80,33 +80,6 @@ export const SaveContractDialog = ({
                 </p>
               </div>
             </div>
-
-            {!isTemplate && (
-              <div
-                onClick={() => {
-                  setIsSaveModalOpened(false);
-                  onContractSave(
-                    EContractStatus.IN_REVIEW,
-                    "Contrat envoyé en relecture.",
-                    "info",
-                  );
-                }}
-                className="w-full group flex items-start gap-4 p-4 rounded-2xl border-2 border-slate-100 bg-white hover:border-violet-500 hover:bg-violet-50/30 transition-all text-left cursor-pointer shadow-sm hover:shadow-md"
-              >
-                <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform border border-violet-100">
-                  <Eye className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 group-hover:text-violet-700 transition-colors">
-                    En relecture
-                  </h3>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                    Le contrat est en cours de vérification avant d être
-                    finalisé. Il reste modifiable.
-                  </p>
-                </div>
-              </div>
-            )}
 
             <div
               onClick={() => {

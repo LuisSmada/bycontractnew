@@ -7,7 +7,10 @@ import { ITemplateResponse } from "@/src/types/apiResponseType";
 import { sanitizeDocumentStatus } from "@/src/utils/documentsUtils";
 import { sanitizeDate } from "@/src/helpers/generic";
 import { CreateDocumentDropdown } from "../contracts/components/CreateDocumentDropdown";
-import { DocumentsListView } from "../contracts/components/DocumentsListView";
+import {
+  DocumentsListView,
+  IInspectDetail,
+} from "../contracts/components/DocumentsListView";
 
 const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
   const { tabClass } = sanitizeDocumentStatus(t.status);
@@ -46,6 +49,17 @@ export const TemplatesPage = () => {
     [templates],
   );
 
+  const getInspectDetails = (
+    document: TTableDocumentType,
+  ): IInspectDetail[] => [
+    {
+      label: "Auteur",
+      value: `${document.author.firstName} ${document.author.lastName}`,
+    },
+    { label: "Créé le", value: sanitizeDate(document.createdAt) },
+    { label: "Modifié le", value: sanitizeDate(document.modifiedAt) },
+  ];
+
   return (
     <DocumentsListView
       kind="template"
@@ -56,6 +70,8 @@ export const TemplatesPage = () => {
       isLoading={isLoading}
       isError={isError}
       onRetry={refetch}
+      canEdit={(template) => template.status !== ETemplateStatus.ARCHIVED}
+      getInspectDetails={getInspectDetails}
       headerAction={
         <CreateDocumentDropdown
           setIsTemplateModalOpened={() => {}}

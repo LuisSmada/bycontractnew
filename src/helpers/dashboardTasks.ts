@@ -9,7 +9,7 @@ import {
   isDeadlineCritical,
 } from "./deadlines";
 
-export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE" | "ENDED" | "DRAFT";
+export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE" | "ENDED";
 
 export interface IDashboardTaskItem {
   id: string;
@@ -23,7 +23,6 @@ export interface IDashboardTaskItem {
   actionLabel: string;
 }
 
-const STALE_DRAFT_DAYS = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const daysSince = (isoDate: string, now: Date): number => {
@@ -34,7 +33,7 @@ const daysSince = (isoDate: string, now: Date): number => {
   return Math.max(0, Math.floor((now.getTime() - time) / MS_PER_DAY));
 };
 
-// Liste priorisée de ce qui nécessite une action (approche "Inbox Zero").
+// Ce qui nécessite une action: échéances critiques, signatures en attente,\n// contrats terminés à archiver. Les brouillons n'y figurent pas.
 export const buildDashboardTasks = (
   contracts: IListContractResponse[],
   now: Date = new Date(),
@@ -93,24 +92,5 @@ export const buildDashboardTasks = (
       actionLabel: "Archiver",
     }));
 
-  const draftTasks = activeContracts
-    .filter(
-      (c) =>
-        (c.status === EContractStatus.DRAFT ||
-          c.status === EContractStatus.IN_REVIEW) &&
-        daysSince(c.modifiedAt, now) >= STALE_DRAFT_DAYS,
-    )
-    .map<IDashboardTaskItem>((c) => ({
-      id: `draft:${c.id}`,
-      kind: "DRAFT",
-      contractId: c.id,
-      contractType: c.type,
-      title: c.name,
-      alert: `Non modifié depuis ${daysSince(c.modifiedAt, now)} jour(s)`,
-      description: "Reprenez la rédaction pour finaliser ce contrat.",
-      severity: "info",
-      actionLabel: "Continuer",
-    }));
-
-  return [...deadlineTasks, ...signatureTasks, ...endedTasks, ...draftTasks];
+  return [...deadlineTasks, ...signatureTasks, ...endedTasks];
 };
