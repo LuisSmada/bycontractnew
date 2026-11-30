@@ -11,6 +11,17 @@ export const getApiErrorMessage = (e: unknown): string | undefined => {
   return message ? message : undefined;
 };
 
+// Trop de requêtes: Retry-After (secondes) est transmis par le client API
+export const getRateLimitMessage = (e: unknown): string | null => {
+  if ((e as FetchBaseQueryError | undefined)?.status !== 429) {
+    return null;
+  }
+  const retryAfter = (e as { retryAfter?: number }).retryAfter;
+  return retryAfter && retryAfter > 0
+    ? `Trop de tentatives. Réessayez dans ${retryAfter} seconde(s).`
+    : "Trop de tentatives. Réessayez dans quelques instants.";
+};
+
 const resolveErrorMessage = (e: unknown): string => {
   const error = e as FetchBaseQueryError;
   const serverMessage = getApiErrorMessage(e);
@@ -31,6 +42,8 @@ const resolveErrorMessage = (e: unknown): string => {
       return "Élément introuvable. Il a peut-être été supprimé.";
     case 409:
       return serverMessage ?? "Cette action est impossible dans l'état actuel.";
+    case 429:
+      return getRateLimitMessage(e) ?? "Trop de tentatives.";
     case 502:
       return "Un service tiers est momentanément indisponible. Réessayez dans quelques instants.";
     default:

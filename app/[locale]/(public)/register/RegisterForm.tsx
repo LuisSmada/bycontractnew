@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useInitiateRegistrationMutation } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
+import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
 import { OtpVerificationStep } from "./OtpVerificationStep";
 import { PasswordInput } from "@/components/custom/PasswordInput";
 
@@ -66,6 +67,7 @@ export const RegisterForm = () => {
         lastName: data.lastName.trim(),
         email: data.email.trim().toLowerCase(),
         password: data.password,
+        acceptTerms: true,
       }).unwrap();
 
       setPendingEmail(data.email.trim().toLowerCase());
@@ -73,6 +75,7 @@ export const RegisterForm = () => {
       operationSuccess("Code de vérification envoyé par email.");
     } catch (err: unknown) {
       const message =
+        getRateLimitMessage(err) ||
         (err as { data?: { message?: string } })?.data?.message ||
         "Impossible de créer le compte. L'email est peut-être déjà utilisé.";
       operationError(message);
@@ -252,7 +255,16 @@ export const RegisterForm = () => {
                       if (!isLoading) field.onChange(!field.value);
                     }}
                   >
-                    {"J'accepte les conditions d'utilisation"}
+                    {"J'accepte les "}
+                    <Link
+                      href="/fr/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-ui-brand underline underline-offset-2"
+                    >
+                      conditions générales d&apos;utilisation
+                    </Link>
                   </label>
                 )}
               />

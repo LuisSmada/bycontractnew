@@ -7,7 +7,12 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { EContractType, IMainContactCompany } from "@/src/model/entities";
+import {
+  EContractType,
+  IContractTypeInfo,
+  IMainContactCompany,
+} from "@/src/model/entities";
+import { CATEGORY_LABELS } from "@/src/helpers/contractTypes";
 import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
 import { useGetAllParticularStakeholdersQuery } from "@/src/store/api/particularStakeholdersApiSlice";
 import {
@@ -19,8 +24,6 @@ import {
 import { Building2, Mail, Plus, Search, User, X } from "lucide-react";
 import { FC, useMemo } from "react";
 
-type TTypeContractItem = { value: EContractType; label: string };
-
 interface IContractClassification {
   isReadOnly: boolean;
   setSearchQuery: (v: string) => void;
@@ -28,6 +31,7 @@ interface IContractClassification {
   searchQuery: string;
   isSearching: boolean;
   document: TContractEditorContract | null;
+  contractTypes: IContractTypeInfo[];
   onContractTypeChange: (v: EContractType) => void;
   onContractCompanyChange: (v: TCompanyInfos | null) => void;
   onParticularStakeholderChange: (
@@ -42,6 +46,7 @@ export const ContractClassification: FC<IContractClassification> = ({
   searchQuery,
   isSearching,
   document,
+  contractTypes,
   onContractTypeChange,
   onContractCompanyChange,
   onParticularStakeholderChange,
@@ -49,25 +54,6 @@ export const ContractClassification: FC<IContractClassification> = ({
   const { data: companies = [] } = useGetAllMyCompaniesQuery();
   const { data: particularStakeholders = [] } =
     useGetAllParticularStakeholdersQuery();
-
-  const contractTypes: TTypeContractItem[] = [
-    {
-      value: EContractType.NDA,
-      label: "Accord de confidentialité (NDA)",
-    },
-    {
-      value: EContractType.SERVICE,
-      label: "Contrat de prestation",
-    },
-    {
-      value: EContractType.CDI,
-      label: "Contrat de travail (CDI)",
-    },
-    {
-      value: EContractType.BAIL,
-      label: "Bail commercial",
-    },
-  ];
 
   // Pas besoin de tableau, on travaille directement avec l'objet
   // const currentCompany = document?.company || null;
@@ -85,7 +71,7 @@ export const ContractClassification: FC<IContractClassification> = ({
   // };
 
   const selectedContractType =
-    contractTypes.find((item) => item.value === document?.contractType) ?? null;
+    contractTypes.find((item) => item.code === document?.contractType) ?? null;
 
   const selectedCompany = document?.company ?? null;
   const selectedParticular = document?.particularStakeholder ?? null;
@@ -152,9 +138,10 @@ export const ContractClassification: FC<IContractClassification> = ({
         </label>
         <Combobox
           items={contractTypes}
+          itemToStringLabel={(item) => item.label}
           value={selectedContractType}
           onValueChange={(type) => {
-            if (type) onContractTypeChange(type.value);
+            if (type) onContractTypeChange(type.code);
           }}
           disabled={isReadOnly}
         >
@@ -167,13 +154,18 @@ export const ContractClassification: FC<IContractClassification> = ({
               Aucun élément trouvé.
             </ComboboxEmpty>
             <ComboboxList>
-              {(item, idx) => (
+              {(item: IContractTypeInfo, idx: number) => (
                 <ComboboxItem
                   key={idx}
                   value={item}
                   className="text-xs data-highlighted:bg-ui-brand data-highlighted:text-white"
                 >
-                  {item.label}
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>{item.label}</span>
+                    <span className="text-[10px] opacity-60">
+                      {CATEGORY_LABELS[item.category]}
+                    </span>
+                  </span>
                 </ComboboxItem>
               )}
             </ComboboxList>

@@ -5,6 +5,7 @@ import {
   DEADLINE_TYPE_LABELS,
   deriveDeadlines,
   describeDaysLeft,
+  EDeadlineType,
   EDeadlineUrgency,
   isDeadlineCritical,
 } from "./deadlines";
@@ -33,7 +34,28 @@ const daysSince = (isoDate: string, now: Date): number => {
   return Math.max(0, Math.floor((now.getTime() - time) / MS_PER_DAY));
 };
 
-// Ce qui nécessite une action: échéances critiques, signatures en attente,\n// contrats terminés à archiver. Les brouillons n'y figurent pas.
+const eurFormatter = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+
+// Pour une reconduction ou un préavis, le montant du contrat est ce qui est en jeu
+const describeDeadlineTask = (
+  partyName: string,
+  type: EDeadlineType,
+  value: number,
+): string => {
+  const base = `Tiers : ${partyName}. Décidez de la suite à donner avant cette date.`;
+  const isRenewalRelated =
+    type === EDeadlineType.RENEWAL || type === EDeadlineType.NOTICE_PERIOD;
+  return isRenewalRelated && value > 0
+    ? `${eurFormatter.format(value)} en jeu. ${base}`
+    : base;
+};
+
+// Ce qui nécessite une action: échéances critiques, signatures en attente,
+// contrats terminés à archiver. Les brouillons n'y figurent pas.
 export const buildDashboardTasks = (
   contracts: IListContractResponse[],
   now: Date = new Date(),
@@ -50,7 +72,11 @@ export const buildDashboardTasks = (
         byId.get(deadline.contractId)?.type ?? EContractType.SERVICE,
       title: deadline.contractName,
       alert: `${DEADLINE_TYPE_LABELS[deadline.type]} · ${describeDaysLeft(deadline.daysLeft)}`,
-      description: `Tiers : ${deadline.partyName}. Décidez de la suite à donner avant cette date.`,
+      description: describeDeadlineTask(
+        deadline.partyName,
+        deadline.type,
+        byId.get(deadline.contractId)?.value ?? 0,
+      ),
       severity:
         deadline.urgency === EDeadlineUrgency.OVERDUE || deadline.daysLeft <= 7
           ? "critical"

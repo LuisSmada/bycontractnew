@@ -3,6 +3,11 @@ import { createSelector } from "@reduxjs/toolkit";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { apiSlice } from "./apiSlice";
 import { useAppDispatch } from "../reduxHooks";
+import { IContractTypeInfo } from "@/src/model/entities";
+import {
+  FALLBACK_CONTRACT_TYPES,
+  sortByCategory,
+} from "@/src/helpers/contractTypes";
 import {
   ESignatureRequestStatus,
   IListContractResponse,
@@ -19,6 +24,11 @@ export const contractsSlice = apiSlice.injectEndpoints({
     getAllContracts: builder.query<IListContractResponse[], void>({
       query: () => "/contracts",
       providesTags: ["Contract"],
+    }),
+    // Types de contrat (référentiel): quasi statique, autorisé en lecture seule
+    getContractTypes: builder.query<IContractTypeInfo[], void>({
+      query: () => "/contracts/types",
+      keepUnusedDataFor: 3600,
     }),
     getContractById: builder.query<IFindContractResponse, string>({
       query: (id) => `/contracts/${id}`,
@@ -45,21 +55,21 @@ export const contractsSlice = apiSlice.injectEndpoints({
         method: "PATCH",
         body: request,
       }),
-      invalidatesTags: ["Contract", "SignatureRequest"],
+      invalidatesTags: ["Contract", "SignatureRequest", "Deadline"],
     }),
     deleteContract: builder.mutation<void, string>({
       query: (id) => ({
         url: `/contracts/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Contract", "SignatureRequest"],
+      invalidatesTags: ["Contract", "SignatureRequest", "Deadline"],
     }),
     terminateContract: builder.mutation<IFindContractResponse, string>({
       query: (id) => ({
         url: `/contracts/${id}/terminate`,
         method: "POST",
       }),
-      invalidatesTags: ["Contract"],
+      invalidatesTags: ["Contract", "Deadline", "Letter"],
     }),
     sendForSignature: builder.mutation<
       ISignatureRequestResponse,
@@ -99,7 +109,7 @@ export const contractsSlice = apiSlice.injectEndpoints({
           body: formData,
         };
       },
-      invalidatesTags: ["Contract"],
+      invalidatesTags: ["Contract", "Deadline"],
     }),
     getSignedContractUrl: builder.query<Record<string, string>, string>({
       query: (id) => `/contracts/${id}/signature-url`,
@@ -113,6 +123,7 @@ export const contractsSlice = apiSlice.injectEndpoints({
 export const {
   useCreateContractMutation,
   useGetAllContractsQuery,
+  useGetContractTypesQuery,
   useGetContractByIdQuery,
   useUpdateContractMutation,
   useDeleteContractMutation,
@@ -124,6 +135,19 @@ export const {
   useGetSignedContractUrlQuery,
   useLazyGetSignedContractUrlQuery,
 } = contractsSlice;
+
+// Types pour le sélecteur: ceux du back, sinon la liste de secours
+export const useContractTypes = (): {
+  types: IContractTypeInfo[];
+  isFromServer: boolean;
+} => {
+  const { data } = useGetContractTypesQuery();
+  const isFromServer = !!data && data.length > 0;
+  return {
+    types: sortByCategory(isFromServer ? data : FALLBACK_CONTRACT_TYPES),
+    isFromServer,
+  };
+};
 
 const SIGNATURE_POLLING_INTERVAL_MS = 20_000;
 
@@ -151,7 +175,7 @@ export const useCurrentSignatureRequest = (contractId: string | null) => {
       previousStatusRef.current === ESignatureRequestStatus.PENDING &&
       status !== ESignatureRequestStatus.PENDING
     ) {
-      dispatch(apiSlice.util.invalidateTags(["Contract"]));
+      dispatch(apiSlice.util.invalidateTags(["Contract", "Deadline"]));
     }
     previousStatusRef.current = status;
   }, [status, dispatch]);

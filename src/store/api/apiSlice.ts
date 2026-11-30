@@ -20,6 +20,20 @@ const baseQuery: BaseQueryFn<
 > = async (args, api, extraOptions) => {
   const result = await rawBaseQuery(args, api, extraOptions);
 
+  // 429: on conserve Retry-After (secondes) pour l'afficher à l'utilisateur
+  if (result.error?.status === 429) {
+    const retryAfter = Number(
+      result.meta?.response?.headers.get("Retry-After"),
+    );
+    return {
+      error: {
+        ...result.error,
+        retryAfter: Number.isFinite(retryAfter) ? retryAfter : undefined,
+      } as FetchBaseQueryError,
+      meta: result.meta,
+    };
+  }
+
   if (result.error?.status === 402) {
     api.dispatch({
       type: "api/invalidateTags",
@@ -43,6 +57,9 @@ export const apiSlice = createApi({
     "Company",
     "Contract",
     "SignatureRequest",
+    "Deadline",
+    "Letter",
+    "CalendarFeed",
     "ParticularStakeholder",
     "Subscription",
   ],
