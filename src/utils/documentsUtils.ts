@@ -56,7 +56,7 @@ export const sanitizeDocumentStatus = (
   if (archived || status === ETemplateStatus.ARCHIVED) {
     return {
       tabClass: EContractsListTabs.ARCHIVED,
-      color: "bg-slate-200 text-slate-700",
+      color: "bg-ui-separator text-ui-text/80",
     };
   }
 
@@ -85,13 +85,13 @@ export const sanitizeDocumentStatus = (
     case EContractStatus.EXPIRED:
       return {
         tabClass: EContractsListTabs.ENDED,
-        color: "bg-slate-200 text-slate-700",
+        color: "bg-ui-separator text-ui-text/80",
       };
     case EContractStatus.DRAFT:
     default:
       return {
         tabClass: EContractsListTabs.DRAFT,
-        color: "bg-indigo-100 text-indigo-700",
+        color: "bg-ui-brand/10 text-ui-brandHover",
       };
   }
 };

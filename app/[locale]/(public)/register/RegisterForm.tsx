@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
@@ -14,23 +14,35 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { useInitiateRegistrationMutation } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
-import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
+import {
+  getApiErrorMessage,
+  getRateLimitMessage,
+} from "@/src/utils/responseErrorApi";
+import {
+  emailSchema,
+  nameSchema,
+  newPasswordSchema,
+} from "@/src/helpers/validation";
+import {
+  cooldownKey,
+  useResendCooldown,
+} from "@/src/helpers/useResendCooldown";
 import { OtpVerificationStep } from "./OtpVerificationStep";
 import { PasswordInput } from "@/components/custom/PasswordInput";
 
 const registerSchema = z
   .object({
-    firstName: z.string().min(2, "Remplir le prénom."),
-    lastName: z.string().min(2, "Remplir le nom."),
-    email: z.email("Adresse email invalide."),
-    password: z.string().min(8, "Doit contenir au moins 8 caractères."),
-    confirmPassword: z.string(),
+    firstName: nameSchema("prénom"),
+    lastName: nameSchema("nom"),
+    email: emailSchema,
+    password: newPasswordSchema,
+    confirmPassword: z.string().min(1, "Veuillez confirmer le mot de passe."),
     acceptTerms: z.boolean().refine((val) => val === true, {
       message: "Vous devez accepter les conditions d'utilisation.",
     }),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Differents.",
+    message: "Les mots de passe ne correspondent pas.",
     path: ["confirmPassword"],
   });
 
@@ -60,24 +72,43 @@ export const RegisterForm = () => {
     },
   });
 
+  // Même clé que l'étape OTP: revenir en arrière ne permet pas de renvoyer un code avant 30 s
+  const watchedEmail = useWatch({ control, name: "email" });
+  const { remaining: cooldown, start: startCooldown } = useResendCooldown(
+    cooldownKey("register-otp", watchedEmail ?? ""),
+  );
+
   const onSubmit = async (data: RegisterFormValues) => {
+    if (cooldown > 0) {
+      operationError(
+        `Un code vient d'être envoyé à cette adresse. Patientez ${cooldown} s avant d'en demander un nouveau.`,
+      );
+      return;
+    }
+
+    const email = data.email.trim().toLowerCase();
+
     try {
       await initiateRegistration({
         firstName: data.firstName.trim(),
         lastName: data.lastName.trim(),
-        email: data.email.trim().toLowerCase(),
+        email,
         password: data.password,
         acceptTerms: true,
       }).unwrap();
 
-      setPendingEmail(data.email.trim().toLowerCase());
+      startCooldown();
+      setPendingEmail(email);
       setStep("OTP");
       operationSuccess("Code de vérification envoyé par email.");
     } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
       const message =
         getRateLimitMessage(err) ||
-        (err as { data?: { message?: string } })?.data?.message ||
-        "Impossible de créer le compte. L'email est peut-être déjà utilisé.";
+        (status === 409
+          ? "Un compte existe déjà avec cette adresse email."
+          : getApiErrorMessage(err)) ||
+        "Impossible de créer le compte pour le moment. Réessayez dans quelques instants.";
       operationError(message);
     }
   };
@@ -109,6 +140,7 @@ export const RegisterForm = () => {
       ) : (
         <form
           onSubmit={handleSubmit(onSubmit, onInvalid)}
+          noValidate
           className="flex flex-col w-full max-w-sm"
         >
           <h1 className="text-2xl font-bold text-ui-text mb-2">
@@ -126,6 +158,8 @@ export const RegisterForm = () => {
               </Label>
               <Input
                 type="text"
+                autoComplete="given-name"
+                maxLength={100}
                 className={cn(
                   "input-form focus-visible:ring-transparent",
                   getErrorClass(!!errors.firstName),
@@ -145,6 +179,8 @@ export const RegisterForm = () => {
               </Label>
               <Input
                 type="text"
+                autoComplete="family-name"
+                maxLength={100}
                 className={cn(
                   "input-form focus-visible:ring-transparent",
                   getErrorClass(!!errors.lastName),
@@ -162,18 +198,13 @@ export const RegisterForm = () => {
 
           {/* EMAIL */}
           <div className="flex flex-col mb-4">
-            <div className="flex justify-between items-center">
-              <Label className="text-sm font-medium text-ui-text mb-1">
-                Adresse Email
-              </Label>
-              {errors.email && (
-                <span className="text-xs text-red-500 mt-1">
-                  {errors.email.message}
-                </span>
-              )}
-            </div>
+            <Label className="text-sm font-medium text-ui-text mb-1">
+              Adresse Email
+            </Label>
             <Input
               type="email"
+              autoComplete="email"
+              maxLength={254}
               className={cn(
                 "input-form focus-visible:ring-transparent",
                 getErrorClass(!!errors.email),
@@ -181,21 +212,21 @@ export const RegisterForm = () => {
               disabled={isLoading}
               {...register("email")}
             />
+            {errors.email && (
+              <span className="text-xs text-red-500 mt-1">
+                {errors.email.message}
+              </span>
+            )}
           </div>
 
           {/* MOT DE PASSE */}
           <div className="flex flex-col mb-4">
-            <div className="flex justify-between items-center">
-              <Label className="text-sm font-medium text-ui-text mb-1">
-                Mot de passe
-              </Label>
-              {errors.password && (
-                <span className="text-xs text-red-500 mt-1">
-                  {errors.password.message}
-                </span>
-              )}
-            </div>
+            <Label className="text-sm font-medium text-ui-text mb-1">
+              Mot de passe
+            </Label>
             <PasswordInput
+              autoComplete="new-password"
+              maxLength={128}
               className={cn(
                 "input-form focus-visible:ring-transparent",
                 getErrorClass(!!errors.password),
@@ -203,21 +234,25 @@ export const RegisterForm = () => {
               disabled={isLoading}
               {...register("password")}
             />
+            {errors.password ? (
+              <span className="text-xs text-red-500 mt-1">
+                {errors.password.message}
+              </span>
+            ) : (
+              <span className="text-xs text-ui-textSubtle mt-1">
+                8 caractères minimum, avec au moins une lettre et un chiffre.
+              </span>
+            )}
           </div>
 
           {/* CONFIRMATION MOT DE PASSE */}
           <div className="flex flex-col mb-6">
-            <div className="flex justify-between items-center">
-              <Label className="text-sm font-medium text-ui-text mb-1">
-                Confirmer le mot de passe
-              </Label>
-              {errors.confirmPassword && (
-                <span className="text-xs text-red-500 mt-1">
-                  {errors.confirmPassword.message}
-                </span>
-              )}
-            </div>
+            <Label className="text-sm font-medium text-ui-text mb-1">
+              Confirmer le mot de passe
+            </Label>
             <PasswordInput
+              autoComplete="new-password"
+              maxLength={128}
               className={cn(
                 "input-form focus-visible:ring-transparent",
                 getErrorClass(!!errors.confirmPassword),
@@ -225,6 +260,11 @@ export const RegisterForm = () => {
               disabled={isLoading}
               {...register("confirmPassword")}
             />
+            {errors.confirmPassword && (
+              <span className="text-xs text-red-500 mt-1">
+                {errors.confirmPassword.message}
+              </span>
+            )}
           </div>
 
           {/* CGU CHECKBOX */}
@@ -280,13 +320,15 @@ export const RegisterForm = () => {
           <Button
             type="submit"
             className="w-full justify-center primary-button mb-6"
-            disabled={isLoading}
+            disabled={isLoading || cooldown > 0}
           >
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <Spinner className="size-4 text-white" />
                 Envoi du code...
               </span>
+            ) : cooldown > 0 ? (
+              `Nouveau code possible dans ${cooldown} s`
             ) : (
               "Créer mon compte"
             )}

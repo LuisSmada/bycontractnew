@@ -22,6 +22,15 @@ import {
   useUpdateParticularStakeholderByIdMutation,
 } from "@/src/store/api/particularStakeholdersApiSlice";
 import { TStakeholder } from "./StakeholdersPage";
+import {
+  emailSchema,
+  MAX_ADDRESS_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+  nameSchema,
+  validatePhone,
+  validateSiret,
+} from "@/src/helpers/validation";
 
 interface IStakeholderFormProps {
   sthToModify?: TStakeholder | null;
@@ -61,9 +70,10 @@ export const StakeholderForm = ({
   const [stakeholderType, setStakeholderType] = useState<"B2B" | "B2C">(
     initialType,
   );
-  const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const isSiretInvalid = siret.length > 0 && siret.length !== 14;
+  // Message affiché dès la saisie du SIRET (nombre de chiffres, puis clé de contrôle)
+  const siretLiveError = siret.length > 0 ? validateSiret(siret) : null;
 
   const defaultValues = {
     name: sthToModify && "siret" in sthToModify ? sthToModify.name : "",
@@ -92,63 +102,89 @@ export const StakeholderForm = ({
 
   const clearError = (fieldName: string) => {
     if (errors[fieldName]) {
-      setErrors((prev) => ({ ...prev, [fieldName]: false }));
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[fieldName];
+        return next;
+      });
     }
   };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const data = Object.fromEntries(formData.entries());
+    const read = (key: string) => String(formData.get(key) ?? "").trim();
 
-    const newErrors: Record<string, boolean> = {};
+    const name = read("name");
+    const address = read("address");
+    const firstName = read("firstName");
+    const lastName = read("lastName");
+    const email = read("email").toLowerCase();
+    const phone = read("phone");
 
-    if (!data.email) {
-      newErrors.email = true;
+    const newErrors: Record<string, string> = {};
+
+    if (!email) {
+      newErrors.email = "L'adresse email est requise.";
+    } else {
+      const emailResult = emailSchema.safeParse(email);
+      if (!emailResult.success) {
+        newErrors.email = emailResult.error.issues[0].message;
+      }
     }
 
     if (stakeholderType === "B2B") {
-      if (!data.name) {
-        newErrors.name = true;
+      if (!name) {
+        newErrors.name = "Le nom de l'entreprise est requis.";
+      } else if (name.length > MAX_NAME_LENGTH) {
+        newErrors.name = `Le nom ne doit pas dépasser ${MAX_NAME_LENGTH} caractères.`;
       }
 
-      if (!data.address) {
-        newErrors.address = true;
+      if (!address) {
+        newErrors.address = "L'adresse postale est requise.";
       }
 
-      if (!siret || siret.length !== 14) {
-        newErrors.siret = true;
+      const siretError = validateSiret(siret);
+      if (siretError) {
+        newErrors.siret = siretError;
       }
     }
 
-    if (!data.firstName) {
-      newErrors.firstName = true;
-    }
-    if (!data.lastName) {
-      newErrors.lastName = true;
+    if (address.length > MAX_ADDRESS_LENGTH) {
+      newErrors.address = `L'adresse ne doit pas dépasser ${MAX_ADDRESS_LENGTH} caractères.`;
     }
 
-    console.log("data", Object.fromEntries(formData.entries()));
+    const firstNameResult = nameSchema("prénom").safeParse(firstName);
+    if (!firstNameResult.success) {
+      newErrors.firstName = firstNameResult.error.issues[0].message;
+    }
+    const lastNameResult = nameSchema("nom").safeParse(lastName);
+    if (!lastNameResult.success) {
+      newErrors.lastName = lastNameResult.error.issues[0].message;
+    }
+
+    const phoneError = validatePhone(phone);
+    if (phoneError) {
+      newErrors.phone = phoneError;
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      operationError(
-        "Veuillez remplir tous les champs obligatoires correctement.",
-      );
+      operationError("Veuillez corriger les champs en erreur.");
       return;
     }
 
     try {
       if (stakeholderType === "B2B") {
         const payloadB2B: ICreateCompanyRequest = {
-          name: data.name as string,
-          siret: siret,
-          address: data.address as string,
+          name,
+          siret,
+          address,
           mainContact: {
-            firstName: data.firstName as string,
-            lastName: data.lastName as string,
-            email: data.email as string,
-            phone: (data.phone as string) || null,
+            firstName,
+            lastName,
+            email,
+            phone: phone || null,
           },
         };
 
@@ -166,11 +202,11 @@ export const StakeholderForm = ({
         }
       } else {
         const payloadB2C: ICreateParticularStakeholderRequest = {
-          address: (data.address as string) || null,
-          firstName: data.firstName as string,
-          lastName: data.lastName as string,
-          email: data.email as string,
-          phone: (data.phone as string) || null,
+          address: address || null,
+          firstName,
+          lastName,
+          email,
+          phone: phone || null,
         };
 
         if (isEditMode && sthToModify) {
@@ -188,7 +224,6 @@ export const StakeholderForm = ({
       setIsCreateSheetOpen?.(false);
       setSthToModify?.(null);
     } catch (error: unknown) {
-      console.error(error);
       responseErrorApi(error);
     }
   };
@@ -196,7 +231,10 @@ export const StakeholderForm = ({
   const getErrorClass = (hasError: boolean) =>
     hasError ? "border-red-500" : "";
 
-  console.log("errors", errors);
+  const renderError = (field: string) =>
+    errors[field] ? (
+      <p className="text-xs text-red-500 mt-1">{errors[field]}</p>
+    ) : null;
 
   const isCreating = isCreatingCompany || isCreatingParticularSth;
   const isUpdating = isUpdatingCompany || isUpdatingParticularStakeholder;
@@ -216,16 +254,21 @@ export const StakeholderForm = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-50">
-      <div className="p-6 bg-white border-b border-slate-100">
-        <h2 className="text-lg font-bold text-ui-text">Nouveau Tiers</h2>
+    <div className="flex flex-col h-full bg-ui-bg">
+      <div className="p-6 bg-white border-b border-ui-separator/60">
+        <h2 className="text-lg font-bold text-ui-text">
+          {isEditMode ? "Modifier le tiers" : "Nouveau Tiers"}
+        </h2>
         <p className="text-sm text-ui-textSubtle">
-          Ajoutez un partenaire à votre annuaire.
+          {isEditMode
+            ? "Mettez à jour les informations de ce tiers."
+            : "Ajoutez un partenaire à votre annuaire."}
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
+        noValidate
         id="stakeholder-form"
         className="flex-1 overflow-y-auto p-6 space-y-8"
         key={sthToModify ? sthToModify.id : "new-stakeholder"}
@@ -246,8 +289,8 @@ export const StakeholderForm = ({
               }}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${isEditMode ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${
                 stakeholderType === "B2B"
-                  ? "border-ui-brand bg-indigo-50 text-ui-brand"
-                  : "border-slate-200 bg-white text-ui-textSubtle hover:border-slate-300"
+                  ? "border-ui-brand bg-ui-brand/5 text-ui-brand"
+                  : "border-ui-separator bg-white text-ui-textSubtle hover:border-ui-border"
               }`}
             >
               <Building2 className="w-6 h-6" />
@@ -263,8 +306,8 @@ export const StakeholderForm = ({
               }}
               className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${isEditMode ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${
                 stakeholderType === "B2C"
-                  ? "border-ui-brand bg-indigo-50 text-ui-brand"
-                  : "border-slate-200 bg-white text-ui-textSubtle hover:border-slate-300"
+                  ? "border-ui-brand bg-ui-brand/5 text-ui-brand"
+                  : "border-ui-separator bg-white text-ui-textSubtle hover:border-ui-border"
               }`}
             >
               <User className="w-6 h-6" />
@@ -283,22 +326,25 @@ export const StakeholderForm = ({
                 <Input
                   id="companyName"
                   name="name"
+                  maxLength={MAX_NAME_LENGTH}
                   defaultValue={defaultValues.name}
                   placeholder="Ex: Groupe BEYOND"
-                  className={cn("input-form", getErrorClass(errors.name))}
+                  className={cn("input-form", getErrorClass(!!errors.name))}
                   onChange={() => clearError("name")}
                 />
+                {renderError("name")}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="siret">N° SIRET / Registre du commerce *</Label>
+                <Label htmlFor="siret">N° SIRET *</Label>
                 <Input
                   id="siret"
                   name="siret"
+                  inputMode="numeric"
                   placeholder="14 chiffres"
                   value={siret}
                   className={cn(
                     "input-form",
-                    getErrorClass(errors.siret || isSiretInvalid),
+                    getErrorClass(!!errors.siret || !!siretLiveError),
                   )}
                   onChange={(e) => {
                     // Ne garde que les chiffres, et coupe à 14 max
@@ -309,34 +355,31 @@ export const StakeholderForm = ({
                     clearError("siret");
                   }}
                 />
-                {/* Petit message d'aide pour le SIRET */}
-                {isSiretInvalid && (
-                  <p className="text-xs text-red-500 mt-1">
-                    Le SIRET doit contenir exactement 14 chiffres (
-                    {siret.length}/14).
-                  </p>
+                {siretLiveError ? (
+                  <p className="text-xs text-red-500 mt-1">{siretLiveError}</p>
+                ) : (
+                  renderError("siret")
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="address">Adresse postale</Label>
+                <Label htmlFor="address">Adresse postale *</Label>
                 <Input
                   id="address"
                   name="address"
+                  maxLength={MAX_ADDRESS_LENGTH}
                   defaultValue={defaultValues.address}
                   className={cn(
                     "input-form focus-visible:ring-transparent",
-                    getErrorClass(errors.address),
+                    getErrorClass(!!errors.address),
                   )}
                   placeholder="123 rue de la Paix, 75000 Paris"
                   onChange={() => clearError("address")}
                 />
+                {renderError("address")}
               </div>
               <div className="space-y-2">
-                <Label
-                  htmlFor="contactName"
-                  className="text-xs font-bold text-ui-textSubtle uppercase tracking-wider"
-                >
-                  Contact principal{" "}
+                <Label className="text-xs font-bold text-ui-textSubtle uppercase tracking-wider">
+                  Contact principal
                 </Label>
               </div>
             </>
@@ -350,22 +393,31 @@ export const StakeholderForm = ({
                 <Input
                   id="firstName"
                   name="firstName"
+                  maxLength={MAX_NAME_LENGTH}
+                  autoComplete="off"
                   placeholder="Prénom"
                   defaultValue={defaultValues.firstName}
-                  className={cn("input-form", getErrorClass(errors.firstName))}
+                  className={cn(
+                    "input-form",
+                    getErrorClass(!!errors.firstName),
+                  )}
                   onChange={() => clearError("firstName")}
                 />
+                {renderError("firstName")}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Nom *</Label>
                 <Input
                   id="lastName"
                   name="lastName"
+                  maxLength={MAX_NAME_LENGTH}
+                  autoComplete="off"
                   placeholder="Nom"
                   defaultValue={defaultValues.lastName}
-                  className={cn("input-form", getErrorClass(errors.lastName))}
+                  className={cn("input-form", getErrorClass(!!errors.lastName))}
                   onChange={() => clearError("lastName")}
                 />
+                {renderError("lastName")}
               </div>
             </div>
             <div className="space-y-2">
@@ -374,11 +426,14 @@ export const StakeholderForm = ({
                 id="email"
                 type="email"
                 name="email"
+                maxLength={MAX_EMAIL_LENGTH}
+                autoComplete="off"
                 defaultValue={defaultValues.email}
                 placeholder="contact@exemple.com"
-                className={cn("input-form", getErrorClass(errors.email))}
+                className={cn("input-form", getErrorClass(!!errors.email))}
                 onChange={() => clearError("email")}
               />
+              {renderError("email")}
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Téléphone</Label>
@@ -386,21 +441,28 @@ export const StakeholderForm = ({
                 id="phone"
                 type="tel"
                 name="phone"
+                maxLength={20}
+                autoComplete="off"
                 defaultValue={defaultValues.phone ?? ""}
                 placeholder="+33 6 00 00 00 00"
+                className={cn("input-form", getErrorClass(!!errors.phone))}
+                onChange={() => clearError("phone")}
               />
+              {renderError("phone")}
             </div>
             {stakeholderType === "B2C" && (
               <div className="space-y-2">
-                <Label htmlFor="particularAddress">Adresse postale</Label>
+                <Label htmlFor="address">Adresse postale</Label>
                 <Input
                   id="address"
                   name="address"
+                  maxLength={MAX_ADDRESS_LENGTH}
                   defaultValue={defaultValues.address}
-                  className={cn("input-form", getErrorClass(errors.address))}
+                  className={cn("input-form", getErrorClass(!!errors.address))}
                   placeholder="123 rue de la Paix, 75000 Paris"
                   onChange={() => clearError("address")}
                 />
+                {renderError("address")}
               </div>
             )}
           </div>
@@ -408,7 +470,7 @@ export const StakeholderForm = ({
       </form>
 
       {/* FOOTER DU SHEET */}
-      <div className="p-6 bg-white border-t border-slate-100 flex justify-end gap-3 shrink-0">
+      <div className="p-6 bg-white border-t border-ui-separator/60 flex justify-end gap-3 shrink-0">
         <Button
           variant="outline"
           type="button"

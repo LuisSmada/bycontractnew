@@ -36,7 +36,7 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
   return (
     <DropdownMenu onOpenChange={(open) => setIsDropdownOpened(open)}>
       {/* style button */}
-      {/* shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/25 */}
+      {/* shadow-lg shadow-ui-brand/10 hover:shadow-ui-brand/25 */}
       <DropdownMenuTrigger
         disabled={isReadOnly}
         title={
@@ -56,21 +56,21 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className={
-          "w-56 rounded-xl mt-2 shadow-xl border border-slate-100 p-1.5 z-50"
+          "w-56 rounded-xl mt-2 shadow-xl border border-ui-separator/60 p-1.5 z-50"
         }
       >
         {!isForTemplate ? (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="px-2 py-1.5 mb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <DropdownMenuLabel className="px-2 py-1.5 mb-1 text-[10px] font-bold text-ui-textSubtle/80 uppercase tracking-wider">
               NOUVEAU CONTRAT
             </DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => router.push("/fr/contracts/new/contract")}
               className={
-                "text-xs font-semibold text-slate-700 flex items-center gap-3 px-3 py-2 hover:bg-slate-50 rounded-lg transition-colors text-left cursor-pointer"
+                "text-xs font-semibold text-ui-text/80 flex items-center gap-3 px-3 py-2 hover:bg-ui-bg rounded-lg transition-colors text-left cursor-pointer"
               }
             >
-              <div className="p-1.5 bg-slate-100 rounded-md text-slate-500">
+              <div className="p-1.5 bg-ui-separator/60 rounded-md text-ui-textSubtle">
                 <FileText className="w-4 h-4" />
               </div>
               Document vierge
@@ -78,10 +78,10 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
             <DropdownMenuItem
               onClick={() => setIsTemplateModalOpened(true)}
               className={
-                "text-xs font-semibold text-slate-700 flex items-center gap-3 px-3 py-2 hover:bg-slate-50 rounded-lg transition-colors text-left cursor-pointer"
+                "text-xs font-semibold text-ui-text/80 flex items-center gap-3 px-3 py-2 hover:bg-ui-bg rounded-lg transition-colors text-left cursor-pointer"
               }
             >
-              <div className="p-1.5 bg-slate-100 rounded-md text-slate-500">
+              <div className="p-1.5 bg-ui-separator/60 rounded-md text-ui-textSubtle">
                 <LayoutTemplate className="w-4 h-4" />
               </div>
               À partir d un modèle
@@ -90,10 +90,10 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
             {/* <DropdownMenuItem
             onClick={() => router.push("/fr/contracts/upload")}
             className={
-              "text-xs font-semibold text-slate-700 flex items-center gap-3 px-3 py-2 hover:bg-slate-50 rounded-lg transition-colors text-left cursor-pointer"
+              "text-xs font-semibold text-ui-text/80 flex items-center gap-3 px-3 py-2 hover:bg-ui-bg rounded-lg transition-colors text-left cursor-pointer"
             }
           >
-            <div className="p-1.5 bg-slate-100 rounded-md text-slate-500">
+            <div className="p-1.5 bg-ui-separator/60 rounded-md text-ui-textSubtle">
               <Upload className="w-4 h-4" />
             </div>
             Importer un fichier (PDF/Word)
@@ -101,23 +101,23 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
           </DropdownMenuGroup>
         ) : (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="px-2 py-1.5 mb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <DropdownMenuLabel className="px-2 py-1.5 mb-1 text-[10px] font-bold text-ui-textSubtle/80 uppercase tracking-wider">
               BIBLIOTHEQUE
             </DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => router.push("/fr/contracts/new/template")}
               className={
-                "text-xs font-semibold text-slate-700 flex items-center gap-3 px-3 py-2 hover:bg-slate-50 rounded-lg transition-colors text-left cursor-pointer"
+                "text-xs font-semibold text-ui-text/80 flex items-center gap-3 px-3 py-2 hover:bg-ui-bg rounded-lg transition-colors text-left cursor-pointer"
               }
             >
-              <div className="p-1.5 bg-slate-100 rounded-md text-slate-500">
+              <div className="p-1.5 bg-ui-separator/60 rounded-md text-ui-textSubtle">
                 <Plus className="w-4 h-4" />
               </div>
               Créer un nouveau modèle
             </DropdownMenuItem>
           </DropdownMenuGroup>
         )}
-        {/* <DropdownMenuSeparator className="my-1.5 mx-2 bg-slate-100" /> */}
+        {/* <DropdownMenuSeparator className="my-1.5 mx-2 bg-ui-separator/60" /> */}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -32,7 +32,7 @@ interface ICreateLetterDialog {
 }
 
 const FIELD_CLASS =
-  "w-full text-xs font-medium border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none text-slate-700";
+  "w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none text-ui-text/80";
 
 // Les champs facultatifs vides ne sont pas envoyés: le back applique ses valeurs par défaut
 const compact = (request: ICreateLetterRequest): ICreateLetterRequest =>
@@ -99,7 +99,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ui-textSubtle">
         Une lettre pré-remplie sera générée à partir du contrat « {contractName}{" "}
         ». Vous pourrez la relire et la modifier avant de la signer.
       </p>
@@ -113,8 +113,8 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
             disabled={isLoading}
             className={`px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
               kind === value
-                ? "border-ui-brand bg-indigo-50 text-ui-brand"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-ui-brand bg-ui-brand/5 text-ui-brand"
+                : "border-ui-separator bg-white text-ui-textSubtle hover:bg-ui-bg"
             }`}
           >
             {LETTER_KIND_LABELS[value]}
@@ -126,7 +126,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
         <div className="space-y-1.5">
           <label
             htmlFor="letter-date"
-            className="text-[11px] font-semibold text-slate-700"
+            className="text-[11px] font-semibold text-ui-text/80"
           >
             Date de la lettre
           </label>
@@ -145,7 +145,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="termination-date"
-              className="text-[11px] font-semibold text-slate-700"
+              className="text-[11px] font-semibold text-ui-text/80"
             >
               Date de résiliation
             </label>
@@ -165,7 +165,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
       <div className="space-y-1.5">
         <label
           htmlFor="sending-method"
-          className="text-[11px] font-semibold text-slate-700"
+          className="text-[11px] font-semibold text-ui-text/80"
         >
           Mode d&apos;envoi prévu
         </label>
@@ -184,8 +184,8 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
         </select>
       </div>
 
-      <details className="rounded-lg border border-slate-200 p-3">
-        <summary className="text-xs font-semibold text-slate-700 cursor-pointer">
+      <details className="rounded-lg border border-ui-separator p-3">
+        <summary className="text-xs font-semibold text-ui-text/80 cursor-pointer">
           Informations complémentaires (facultatif)
         </summary>
         <div className="space-y-3 mt-3">

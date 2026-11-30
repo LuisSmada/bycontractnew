@@ -9,22 +9,22 @@ export const metadata = {
 // en production: les sections ci-dessous sont un squelette à remplacer.
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-gray-50 px-6 py-12">
-      <article className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-6">
+    <main className="min-h-screen bg-ui-bg px-6 py-12">
+      <article className="mx-auto max-w-3xl rounded-2xl border border-ui-separator bg-white p-8 shadow-sm space-y-6">
         <header className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+          <h1 className="text-3xl font-bold tracking-tight text-ui-text">
             Conditions générales d&apos;utilisation
           </h1>
-          <p className="text-sm text-slate-500">BYCONTRACT</p>
+          <p className="text-sm text-ui-textSubtle">BYCONTRACT</p>
         </header>
 
-        <section className="space-y-2 text-sm text-slate-700 leading-relaxed">
-          <h2 className="text-lg font-bold text-slate-900">1. Objet</h2>
+        <section className="space-y-2 text-sm text-ui-text/80 leading-relaxed">
+          <h2 className="text-lg font-bold text-ui-text">1. Objet</h2>
           <p>Texte à compléter.</p>
         </section>
 
-        <section className="space-y-2 text-sm text-slate-700 leading-relaxed">
-          <h2 className="text-lg font-bold text-slate-900">
+        <section className="space-y-2 text-sm text-ui-text/80 leading-relaxed">
+          <h2 className="text-lg font-bold text-ui-text">
             2. Signature électronique
           </h2>
           <p>
@@ -34,14 +34,14 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2 text-sm text-slate-700 leading-relaxed">
-          <h2 className="text-lg font-bold text-slate-900">
+        <section className="space-y-2 text-sm text-ui-text/80 leading-relaxed">
+          <h2 className="text-lg font-bold text-ui-text">
             3. Données personnelles
           </h2>
           <p>Texte à compléter.</p>
         </section>
 
-        <footer className="pt-4 border-t border-slate-100">
+        <footer className="pt-4 border-t border-ui-separator/60">
           <Link
             href="/fr/login"
             className="text-sm font-semibold text-ui-brand hover:underline"

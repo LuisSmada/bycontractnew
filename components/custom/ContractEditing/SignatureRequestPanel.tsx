@@ -41,11 +41,11 @@ const REQUEST_LABELS: Record<
   },
   [ESignatureRequestStatus.EXPIRED]: {
     label: "Expirée",
-    className: "bg-slate-200 text-slate-700",
+    className: "bg-ui-separator text-ui-text/80",
   },
   [ESignatureRequestStatus.CANCELED]: {
     label: "Annulée",
-    className: "bg-slate-200 text-slate-700",
+    className: "bg-ui-separator text-ui-text/80",
   },
 };
 
@@ -111,15 +111,15 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
   };
 
   return (
-    <div className="space-y-3 pt-6 border-t border-slate-100">
-      <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+    <div className="space-y-3 pt-6 border-t border-ui-separator/60">
+      <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
         Signature électronique
       </h4>
 
       {request && requestLabel && (
-        <div className="bg-slate-50 rounded-xl border border-slate-100 p-3 space-y-3">
+        <div className="bg-ui-bg rounded-xl border border-ui-separator/60 p-3 space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-semibold">Demande</span>
+            <span className="text-ui-textSubtle font-semibold">Demande</span>
             <span
               className={`font-bold px-2 py-0.5 rounded-md ${requestLabel.className}`}
             >
@@ -131,26 +131,29 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
             {request.signers.map((signer) => (
               <li
                 key={signer.email}
-                className="flex items-center gap-2 text-xs text-slate-700"
+                className="flex items-center gap-2 text-xs text-ui-text/80"
               >
                 <SignerIcon status={signer.status} />
                 <span className="min-w-0 truncate">
                   <span className="font-medium">{signer.name}</span>
-                  <span className="text-slate-400"> · {signer.email}</span>
+                  <span className="text-ui-textSubtle/80">
+                    {" "}
+                    · {signer.email}
+                  </span>
                 </span>
               </li>
             ))}
           </ul>
 
           {isPending && request.expiresAt && (
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-ui-textSubtle">
               Expire le {sanitizeDate(request.expiresAt)}
             </p>
           )}
 
           {request.status === ESignatureRequestStatus.COMPLETED &&
             request.completedAt && (
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[10px] text-ui-textSubtle">
                 Signé le {sanitizeDate(request.completedAt)}
               </p>
             )}
@@ -164,7 +167,7 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
           )}
 
           {request.status === ESignatureRequestStatus.EXPIRED && (
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-ui-textSubtle">
               Le délai de signature est dépassé. Vous pouvez renvoyer le
               contrat.
             </p>
@@ -190,7 +193,7 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
 
       {isPending && !isSubscriptionReadOnly && (
         <div className="space-y-2">
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px] text-ui-textSubtle">
             Le contrat est verrouillé tant que la signature est en cours.
           </p>
           {isConfirmingCancel ? (

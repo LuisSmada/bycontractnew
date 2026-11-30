@@ -13,9 +13,12 @@ import {
   TCompanyInfos,
   TContractEditorContract,
   TContractEditorDocument,
+  TContractEditorTemplate,
 } from "@/src/types/apiResponseType";
 import { EContractStatus, EContractType } from "@/src/model/entities";
 import { LettersPanel } from "./ContractEditing/LettersPanel";
+import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
+import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";
 import { isContractLocked } from "@/src/utils/documentsUtils";
 
 interface IContractEditorSide {
@@ -23,6 +26,11 @@ interface IContractEditorSide {
   templateName?: string;
   isSubscriptionReadOnly: boolean;
   isSignaturePending: boolean;
+  // Modèle de l'application consulté par un utilisateur non SUPER_ADMIN
+  isTemplateLocked: boolean;
+  isSuperAdmin: boolean;
+  // Insère {{clé}} à la position du curseur dans le texte
+  onInsertVariable: (key: string) => void;
   updateField: <K extends keyof TContractEditorDocument>(
     field: K,
     value: TContractEditorDocument[K],
@@ -35,6 +43,9 @@ export const ContractEditorSide = ({
   templateName,
   isSubscriptionReadOnly,
   isSignaturePending,
+  isTemplateLocked,
+  isSuperAdmin,
+  onInsertVariable,
 }: IContractEditorSide) => {
   const { data: currentUser } = useGetCurrentUserQuery();
   assertsNonNullable(currentUser);
@@ -57,12 +68,20 @@ export const ContractEditorSide = ({
     value: TContractEditorContract[K],
   ) => void;
 
+  const updateTemplateField = updateField as <
+    K extends keyof TContractEditorTemplate,
+  >(
+    field: K,
+    value: TContractEditorTemplate[K],
+  ) => void;
+
   const isDocumentContract = !document.isTemplate;
   const isDocumentTemplate = document.isTemplate;
 
   const isReadOnly =
     isSubscriptionReadOnly ||
     isSignaturePending ||
+    isTemplateLocked ||
     (isDocumentContract && isContractLocked(document.status));
 
   // Lettres de non-reconduction / résiliation: contrat signé ou actif, non archivé
@@ -73,18 +92,18 @@ export const ContractEditorSide = ({
       document.status === EContractStatus.ACTIVE);
 
   return (
-    <div className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] md:flex h-full min-h-0">
+    <div className="w-80 bg-white border-l border-ui-separator flex flex-col shrink-0 z-10 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] md:flex h-full min-h-0">
       {/* ONGLETS DU PANNEAU */}
-      <div className="flex border-b border-slate-100 shrink-0 h-12.5">
+      <div className="flex border-b border-ui-separator/60 shrink-0 h-12.5">
         <button
           onClick={() => setActiveTab("parametres")}
-          className={`flex-1 py-3 text-xs font-bold border-b-2 transition-colors ${activeTab === "parametres" ? "text-indigo-600 border-indigo-600" : "text-slate-500 hover:text-slate-800 border-transparent"}`}
+          className={`flex-1 py-3 text-xs font-bold border-b-2 transition-colors ${activeTab === "parametres" ? "text-ui-brand border-ui-brand" : "text-ui-textSubtle hover:text-ui-text/90 border-transparent"}`}
         >
           Paramètres
         </button>
         {/* <button
           onClick={() => setActiveTab("assistants")}
-          className={`flex-1 py-3 text-xs font-bold border-b-2 transition-colors ${activeTab === "assistants" ? "text-indigo-600 border-indigo-600" : "text-slate-500 hover:text-slate-800 border-transparent"}`}
+          className={`flex-1 py-3 text-xs font-bold border-b-2 transition-colors ${activeTab === "assistants" ? "text-ui-brand border-ui-brand" : "text-ui-textSubtle hover:text-ui-text/90 border-transparent"}`}
         >
           Variables & IA
         </button> */}
@@ -93,35 +112,70 @@ export const ContractEditorSide = ({
       {/* CONTENU : PARAMÈTRES */}
       {activeTab === "parametres" && (
         <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-8 pb-20">
-          {/* BLOC 1 : CLASSIFICATION */}
-          {isDocumentContract && (
-            <ContractClassification
-              document={document}
-              isReadOnly={isReadOnly}
-              setSearchQuery={setSearchQuery}
-              setIsSearching={setIsSearching}
-              searchQuery={searchQuery}
-              isSearching={isSearching}
-              contractTypes={contractTypes}
-              onContractTypeChange={(value: EContractType) => {
-                updateContractField("contractType", value);
-                // Nouveau contrat uniquement: on propose la reconduction tacite
-                // pour les types généralement reconduits (indication du back).
-                const info = contractTypes.find((t) => t.code === value);
-                if (isFromServer && !document.id && info?.typicallyRenewable) {
-                  updateContractField("autoRenew", true);
-                }
-              }}
-              onContractCompanyChange={(value: TCompanyInfos | null) =>
-                updateContractField("company", value)
+          {/* BLOC 1 : CLASSIFICATION (contrats et modèles) */}
+          {isDocumentTemplate && (
+            <p
+              className={`text-[11px] rounded-lg border p-2.5 ${
+                isTemplateLocked
+                  ? "bg-ui-bg border-ui-separator text-ui-textSubtle"
+                  : "bg-ui-brand/5 border-ui-brand/10 text-ui-brandHover"
+              }`}
+            >
+              {isTemplateLocked
+                ? "Modèle fourni par BYCONTRACT : vous pouvez l'utiliser pour créer un contrat, mais pas le modifier."
+                : (document.shared ?? isSuperAdmin)
+                  ? "Ce modèle est partagé : il est visible et utilisable par tous les utilisateurs."
+                  : "Ce modèle est personnel : vous seul pouvez le voir et l'utiliser."}
+            </p>
+          )}
+
+          <ContractClassification
+            document={document}
+            isReadOnly={isReadOnly}
+            setSearchQuery={setSearchQuery}
+            setIsSearching={setIsSearching}
+            searchQuery={searchQuery}
+            isSearching={isSearching}
+            contractTypes={contractTypes}
+            onContractTypeClear={() =>
+              updateTemplateField("contractType", null)
+            }
+            onContractTypeChange={(value: EContractType) => {
+              updateContractField("contractType", value);
+              // Nouveau contrat uniquement: on propose la reconduction tacite
+              // pour les types généralement reconduits (indication du back).
+              const info = contractTypes.find((t) => t.code === value);
+              if (
+                isDocumentContract &&
+                isFromServer &&
+                !document.id &&
+                info?.typicallyRenewable
+              ) {
+                updateContractField("autoRenew", true);
               }
-              onParticularStakeholderChange={(
-                value: IParticularStakeholder | null,
-              ) => updateContractField("particularStakeholder", value)}
+            }}
+            onContractCompanyChange={(value: TCompanyInfos | null) =>
+              updateContractField("company", value)
+            }
+            onParticularStakeholderChange={(
+              value: IParticularStakeholder | null,
+            ) => updateContractField("particularStakeholder", value)}
+          />
+
+          {}
+          {/* BLOC VARIABLES (modèles uniquement) */}
+          {document.isTemplate && (
+            <TemplateVariablesPanel
+              variables={document.variables ?? []}
+              body={document.body}
+              isReadOnly={isReadOnly}
+              onChange={(variables) =>
+                updateTemplateField("variables", variables)
+              }
+              onInsertVariable={onInsertVariable}
             />
           )}
 
-          {}
           {/* BLOC 2 : FINANCIER ET CALENDRIER (Masqué si Template) */}
 
           {isDocumentContract && (
@@ -157,6 +211,14 @@ export const ContractEditorSide = ({
           )}
 
           {isDocumentContract && document.id && canPrepareLetters && (
+            <AmendmentsPanel
+              contractId={document.id}
+              contractName={document.name}
+              isSubscriptionReadOnly={isSubscriptionReadOnly}
+            />
+          )}
+
+          {isDocumentContract && document.id && canPrepareLetters && (
             <LettersPanel
               contractId={document.id}
               contractName={document.name}
@@ -182,26 +244,26 @@ export const ContractEditorSide = ({
         <div className=" overflow-y-auto p-5 space-y-6 h-screen">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+              <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
                 {isDocumentTemplate
                   ? "Définition des Variables"
                   : "Variables Détectées"}
               </h4>
-              <span className="text-[9px] bg-slate-100 text-slate-500 px-1.5 rounded font-bold">
+              <span className="text-[9px] bg-ui-separator/60 text-ui-textSubtle px-1.5 rounded font-bold">
                 0
               </span>
             </div>
 
             {isDocumentTemplate ? (
-              <div className="p-4 border border-dashed border-indigo-200 rounded-xl bg-indigo-50/50 text-center">
-                <p className="text-[11px] text-indigo-800 font-medium">
+              <div className="p-4 border border-dashed border-ui-brand/20 rounded-xl bg-ui-brand/50 text-center">
+                <p className="text-[11px] text-ui-brandHover font-medium">
                   Utilisez le bouton <b>{"{}"}</b> dans la barre {"d'outils"}{" "}
                   pour insérer des champs dynamiques dans votre matrice.
                 </p>
               </div>
             ) : (
-              <div className="text-center p-4 border border-dashed border-slate-200 rounded-xl bg-slate-50">
-                <p className="text-[10px] text-slate-500">
+              <div className="text-center p-4 border border-dashed border-ui-separator rounded-xl bg-ui-bg">
+                <p className="text-[10px] text-ui-textSubtle">
                   Aucune variable dynamique <code>{"{{...}}"}</code> détectée
                   dans le texte pour le moment.
                 </p>

@@ -75,9 +75,9 @@ export const Sidebar = () => {
   ];
 
   return (
-    <div className="fixed top-14 bottom-0 left-0 z-30 w-20 bg-[#0a0e1a] border-r border-slate-950 flex flex-col justify-between md:flex shadow-2xl">
+    <div className="fixed top-14 bottom-0 left-0 z-30 w-20 bg-[#0a0e1a] border-r border-ui-text flex flex-col justify-between md:flex shadow-2xl">
       <div className="p-2 py-4 flex flex-col items-center space-y-5 w-full">
-        <div className="text-center text-[9px] font-extrabold text-slate-600 uppercase tracking-widest mb-1">
+        <div className="text-center text-[9px] font-extrabold text-ui-textSubtle uppercase tracking-widest mb-1">
           Espaces
         </div>
 
@@ -93,16 +93,16 @@ export const Sidebar = () => {
                   className={cn(
                     "w-full flex flex-col items-center justify-center gap-1.5 p-3 h-auto rounded-xl transition-all duration-200 text-center cursor-pointer relative",
                     isActive
-                      ? "bg-ui-brand text-white shadow-lg shadow-indigo-600/15 hover:bg-ui-brand"
-                      : "bg-transparent text-slate-400 hover:text-white hover:bg-white/5",
+                      ? "bg-ui-brand text-white shadow-lg shadow-ui-brand/15 hover:bg-ui-brand"
+                      : "bg-transparent text-ui-textSubtle/80 hover:text-white hover:bg-white/5",
                   )}
                 >
                   <Icon
                     className={cn(
                       "w-5 h-5",
                       isActive
-                        ? "text-indigo-200"
-                        : "text-slate-400 group-hover:text-slate-200",
+                        ? "text-ui-brand/20"
+                        : "text-ui-textSubtle/80 group-hover:text-ui-separator",
                     )}
                   />
 
@@ -120,13 +120,13 @@ export const Sidebar = () => {
                 <TooltipContent
                   side="right"
                   className={
-                    "bg-slate-900 text-white text-xs px-2.5 py-1.5 left-5"
+                    "bg-ui-text text-white text-xs px-2.5 py-1.5 left-5"
                   }
                 >
                   {entry.tooltip}
                 </TooltipContent>
 
-                {/* <div className="absolute left-24 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap shadow-xl z-50 border border-slate-800">
+                {/* <div className="absolute left-24 top-1/2 -translate-y-1/2 bg-ui-text text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap shadow-xl z-50 border border-ui-text/90">
                 
               </div> */}
               </Tooltip>
@@ -136,18 +136,18 @@ export const Sidebar = () => {
       </div>
 
       {/* Bouton réglages en bas de page */}
-      {/* <div className="p-2 border-t border-slate-900 w-full">
+      {/* <div className="p-2 border-t border-ui-text w-full">
         <div className="relative group/tooltip w-full">
           <Button
             onClick={() => router.push("/dashboard/settings")}
-            className="w-full flex flex-col items-center justify-center gap-1 p-2.5 h-auto bg-transparent text-slate-400 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+            className="w-full flex flex-col items-center justify-center gap-1 p-2.5 h-auto bg-transparent text-ui-textSubtle/80 hover:text-white hover:bg-white/5 rounded-xl transition-all"
           >
-            <Settings className="w-5 h-5 text-slate-400" />
+            <Settings className="w-5 h-5 text-ui-textSubtle/80" />
             <span className="text-[10px] font-medium tracking-wide">
               Réglages
             </span>
           </Button>
-          <div className="absolute left-24 top-1/2 -translate-y-1/2 bg-slate-900 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap shadow-xl z-50 border border-slate-800">
+          <div className="absolute left-24 top-1/2 -translate-y-1/2 bg-ui-text text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity whitespace-nowrap shadow-xl z-50 border border-ui-text/90">
             Configuration générale
           </div>
         </div>

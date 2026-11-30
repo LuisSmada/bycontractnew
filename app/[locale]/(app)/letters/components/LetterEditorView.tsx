@@ -66,8 +66,8 @@ interface ILetterEditorView {
 
 const InfoRow: FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex items-start justify-between gap-4 text-xs">
-    <span className="text-slate-500 shrink-0">{label}</span>
-    <span className="font-medium text-slate-800 text-right">{value}</span>
+    <span className="text-ui-textSubtle shrink-0">{label}</span>
+    <span className="font-medium text-ui-text/90 text-right">{value}</span>
   </div>
 );
 
@@ -136,7 +136,7 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
         lang: "fr",
         spellcheck: "true",
         class:
-          "outline-none font-serif text-sm leading-relaxed text-slate-800 min-h-[800px] prose prose-slate max-w-none prose-headings:font-sans prose-headings:font-bold",
+          "outline-none font-serif text-sm leading-relaxed text-ui-text/90 min-h-[800px] prose prose-slate max-w-none prose-headings:font-sans prose-headings:font-bold",
       },
     },
     immediatelyRender: false,
@@ -207,11 +207,11 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
   return (
     <>
       <div className="flex flex-col h-[calc(100dvh-3.5rem)] overflow-hidden">
-        <div className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
+        <div className="h-14 bg-white border-b border-ui-separator flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
           <div className="flex items-center gap-4">
             <Button
               onClick={backToContract}
-              className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer bg-transparent hover:bg-transparent"
+              className="text-ui-textSubtle/80 hover:text-ui-brand transition-colors cursor-pointer bg-transparent hover:bg-transparent"
               title="Retour au contrat"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -223,7 +223,7 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
               onChange={(e) => setTitle(e.target.value)}
               readOnly={!isEditable}
               placeholder="Titre de la lettre"
-              className="text-lg font-bold font-sans text-slate-900 bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-slate-50"
+              className="text-lg font-bold font-sans text-ui-text bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-ui-bg"
             />
             <span
               className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusLabel.className}`}
@@ -311,12 +311,12 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
             }
           />
 
-          <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 h-full min-h-0 overflow-y-auto p-5 space-y-5">
-            <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+          <aside className="w-80 bg-white border-l border-ui-separator flex flex-col shrink-0 z-10 h-full min-h-0 overflow-y-auto p-5 space-y-5">
+            <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
               Lettre
             </h4>
 
-            <div className="bg-slate-50 rounded-xl border border-slate-100 p-3 space-y-2.5">
+            <div className="bg-ui-bg rounded-xl border border-ui-separator/60 p-3 space-y-2.5">
               <InfoRow label="Type" value={LETTER_KIND_LABELS[letter.kind]} />
               <InfoRow label="Contrat" value={letter.contractName} />
               {letter.letterDate && (
@@ -358,19 +358,19 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
 
             {signature && signature.signers.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+                <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
                   Signature électronique
                 </h4>
                 <ul className="space-y-1.5">
                   {signature.signers.map((signer) => (
                     <li
                       key={signer.email}
-                      className="flex items-center gap-2 text-xs text-slate-700"
+                      className="flex items-center gap-2 text-xs text-ui-text/80"
                     >
                       <SignerIcon status={signer.status} />
                       <span className="min-w-0 truncate">
                         <span className="font-medium">{signer.name}</span>
-                        <span className="text-slate-400">
+                        <span className="text-ui-textSubtle/80">
                           {" "}
                           · {signer.email}
                         </span>
@@ -379,7 +379,7 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
                   ))}
                 </ul>
                 {letter.status === ELetterStatus.AWAITING_SIGNATURE && (
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-ui-textSubtle">
                     La lettre est verrouillée tant que la signature est en
                     cours. Vérifiez vos emails pour signer.
                   </p>
@@ -387,7 +387,7 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
               </div>
             )}
 
-            <p className="text-[11px] text-slate-500 italic leading-relaxed">
+            <p className="text-[11px] text-ui-textSubtle italic leading-relaxed">
               {letter.disclaimer}
             </p>
           </aside>

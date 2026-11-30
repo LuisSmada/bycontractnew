@@ -131,10 +131,10 @@ export default function DashboardPage() {
       {/* FIRST LINE HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight font-display text-slate-950 flex items-center gap-2">
+          <h1 className="text-3xl font-bold tracking-tight font-display text-ui-text flex items-center gap-2">
             Ravi de vous revoir, {currentUser.firstName} !
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-ui-textSubtle mt-1">
             Vous avez{" "}
             <span
               id="dashboard-task-counter"
@@ -146,7 +146,7 @@ export default function DashboardPage() {
           </p>
         </div>
         {/* <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200/50 flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-ui-textSubtle/80 bg-ui-separator/60 px-3 py-1.5 rounded-lg border border-ui-separator/50 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               PROD ENVIRONMENT
             </span>
@@ -186,8 +186,8 @@ export default function DashboardPage() {
         <DashboardCard
           title={"Valeur du portefeuille"}
           Icon={Euro}
-          textColor={"text-indigo-600"}
-          bgColor={"bg-indigo-50/80"}
+          textColor={"text-ui-brand"}
+          bgColor={"bg-ui-brand/80"}
           statsNumber={`${walletValue}€`}
           // statsDescription={"+8.1%"}
         />
@@ -196,20 +196,20 @@ export default function DashboardPage() {
       {/* DECISIONAL WORKFLOW */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 ">
         {/* <!-- VOLET DE TRAITEMENT DES ALERTES OPÉRATIONNELLES (ACTION ZONE - 2/3 WIDTH) --> */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 flex flex-col  space-y-6">
+        <div className="bg-white p-6 rounded-2xl border border-ui-separator/60 shadow-sm lg:col-span-2 flex flex-col  space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold font-display text-slate-950 flex items-center gap-2">
+              <h2 className="text-lg font-bold font-display text-ui-text flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
                 À traiter
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-ui-textSubtle/80 mt-1">
                 Ce qui nécessite votre attention maintenant.
               </p>
             </div>
             <span
               id="urgent-count-badge"
-              className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-md font-medium"
+              className="text-xs text-ui-textSubtle bg-ui-separator/60 px-2 py-1 rounded-md font-medium"
             >
               {tasks.length} Tâches actives
             </span>
@@ -217,7 +217,7 @@ export default function DashboardPage() {
 
           <div id="urgent-tasks-container" className="space-y-4 ">
             {tasks.length === 0 && (
-              <p className="text-sm text-slate-400 text-center py-8">
+              <p className="text-sm text-ui-textSubtle/80 text-center py-8">
                 Rien à traiter pour le moment. Tout est à jour.
               </p>
             )}
@@ -234,7 +234,7 @@ export default function DashboardPage() {
               />
             ))}
             {tasks.length > MAX_DISPLAYED_TASKS && (
-              <p className="text-xs text-slate-400 text-center">
+              <p className="text-xs text-ui-textSubtle/80 text-center">
                 +{tasks.length - MAX_DISPLAYED_TASKS} autre(s) tâche(s)
               </p>
             )}
@@ -242,12 +242,12 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-6 lg:col-span-1">
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+          <div className="bg-white p-6 rounded-2xl border border-ui-separator/60 shadow-sm flex flex-col justify-between">
             <div>
-              <h2 className="text-md font-bold font-display text-slate-950">
+              <h2 className="text-md font-bold font-display text-ui-text">
                 Statuts globaux
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-ui-textSubtle/80 mt-1">
                 Synthèse en temps réel.
               </p>
             </div>
@@ -262,19 +262,19 @@ export default function DashboardPage() {
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span
                   id="donut-total"
-                  className="text-xl font-bold font-display text-slate-900"
+                  className="text-xl font-bold font-display text-ui-text"
                 >
                   {allContractsCount}
                 </span>
-                <span className="text-[9px] text-slate-400 uppercase font-semibold tracking-wider">
+                <span className="text-[9px] text-ui-textSubtle/80 uppercase font-semibold tracking-wider">
                   contrats
                 </span>
               </div>
             </div>
 
-            <div className="space-y-2 pt-3 border-t border-slate-50">
+            <div className="space-y-2 pt-3 border-t border-ui-bg">
               <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-slate-600">
+                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   Actifs (
                   <span id="legend-signed-pct">
@@ -284,7 +284,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-slate-600">
+                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
                   <span className="w-2 h-2 rounded-full bg-amber-500"></span>À
                   signer (
                   <span id="legend-pending-pct">
@@ -294,7 +294,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-slate-600">
+                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
                   <span className="w-2 h-2 rounded-full bg-rose-500"></span>À
                   surveiller (
                   <span id="legend-risk-pct">

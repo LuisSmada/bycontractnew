@@ -19,7 +19,7 @@ import {
   ICompany,
   IParticularStakeholder,
   TCompanyInfos,
-  TContractEditorContract,
+  TContractEditorDocument,
 } from "@/src/types/apiResponseType";
 import { Building2, Mail, Plus, Search, User, X } from "lucide-react";
 import { FC, useMemo } from "react";
@@ -30,9 +30,11 @@ interface IContractClassification {
   setIsSearching: (v: boolean) => void;
   searchQuery: string;
   isSearching: boolean;
-  document: TContractEditorContract | null;
+  document: TContractEditorDocument | null;
   contractTypes: IContractTypeInfo[];
   onContractTypeChange: (v: EContractType) => void;
+  // Modèles: retire le type (le modèle vaut alors pour tous les types)
+  onContractTypeClear?: () => void;
   onContractCompanyChange: (v: TCompanyInfos | null) => void;
   onParticularStakeholderChange: (
     particular: IParticularStakeholder | null,
@@ -48,6 +50,7 @@ export const ContractClassification: FC<IContractClassification> = ({
   document,
   contractTypes,
   onContractTypeChange,
+  onContractTypeClear,
   onContractCompanyChange,
   onParticularStakeholderChange,
 }) => {
@@ -73,8 +76,10 @@ export const ContractClassification: FC<IContractClassification> = ({
   const selectedContractType =
     contractTypes.find((item) => item.code === document?.contractType) ?? null;
 
-  const selectedCompany = document?.company ?? null;
-  const selectedParticular = document?.particularStakeholder ?? null;
+  // Un modèle n'a pas de partie prenante
+  const contract = document && !document.isTemplate ? document : null;
+  const selectedCompany = contract?.company ?? null;
+  const selectedParticular = contract?.particularStakeholder ?? null;
   const hasStakeholder = Boolean(selectedCompany || selectedParticular);
 
   const filteredCompanies = useMemo(() => {
@@ -127,14 +132,16 @@ export const ContractClassification: FC<IContractClassification> = ({
 
   return (
     <div className="space-y-4">
-      <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+      <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
         Classification
       </h4>
 
       {/* Type de Document */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700">
-          Type de document
+        <label className="text-xs font-semibold text-ui-text/80">
+          {document?.isTemplate
+            ? "Type de contrat du modèle"
+            : "Type de document"}
         </label>
         <Combobox
           items={contractTypes}
@@ -146,7 +153,7 @@ export const ContractClassification: FC<IContractClassification> = ({
           disabled={isReadOnly}
         >
           <ComboboxInput
-            className="mt-1 h-8.5 w-full rounded-lg font-medium placeholder:text-slate-400 disabled:opacity-60 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 outline-none appearance-none"
+            className="mt-1 h-8.5 w-full rounded-lg font-medium placeholder:text-ui-textSubtle/80 disabled:opacity-60 bg-ui-bg focus:bg-white focus:ring-2 focus:ring-ui-brand/10 focus:border-ui-brand outline-none appearance-none"
             placeholder="Type de document"
           />
           <ComboboxContent>
@@ -171,33 +178,51 @@ export const ContractClassification: FC<IContractClassification> = ({
             </ComboboxList>
           </ComboboxContent>
         </Combobox>
+        {document?.isTemplate && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] text-ui-textSubtle">
+              {selectedContractType
+                ? "Proposé en priorité pour ce type de contrat."
+                : "Sans type, le modèle vaut pour tous les types de contrat."}
+            </p>
+            {selectedContractType && !isReadOnly && onContractTypeClear && (
+              <button
+                type="button"
+                onClick={onContractTypeClear}
+                className="text-[10px] font-semibold text-ui-brand hover:underline shrink-0 cursor-pointer"
+              >
+                Retirer le type
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Partie prenante (Masqué si Template) */}
       {!document?.isTemplate && (
         <div className="space-y-2 pt-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-700">
+            <label className="text-xs font-semibold text-ui-text/80">
               Partie prenante
             </label>
-            <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold">
+            <span className="text-[9px] bg-ui-brand/5 text-ui-brand px-1.5 py-0.5 rounded font-bold">
               {hasStakeholder ? 1 : 0}
             </span>
           </div>
 
           {/* Affichage ENTREPRISE */}
           {selectedCompany && (
-            <div className="flex flex-col bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between p-2 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex flex-col bg-white border border-ui-separator rounded-lg overflow-hidden shadow-sm">
+              <div className="flex items-center justify-between p-2 border-b border-ui-separator/60 bg-ui-bg/50">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded bg-ui-brand/5 text-ui-brand flex items-center justify-center shrink-0">
                     <Building2 className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-bold text-slate-800 leading-none truncate">
+                    <span className="text-xs font-bold text-ui-text/90 leading-none truncate">
                       {selectedCompany.name}
                     </span>
-                    <span className="text-[9px] text-slate-500 mt-0.5 uppercase tracking-wide">
+                    <span className="text-[9px] text-ui-textSubtle mt-0.5 uppercase tracking-wide">
                       Client B2B
                     </span>
                   </div>
@@ -206,7 +231,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                   <button
                     type="button"
                     onClick={removeCompany}
-                    className="p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
+                    className="p-1 text-ui-textSubtle/80 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -214,13 +239,13 @@ export const ContractClassification: FC<IContractClassification> = ({
               </div>
 
               <div className="p-2 bg-white flex items-center gap-2">
-                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                <Mail className="w-3 h-3 text-ui-textSubtle/80 shrink-0" />
                 <div className="flex-1 min-w-0">
                   {selectedCompany.mainContact ? (
                     <div className="flex items-center justify-between w-full">
-                      <p className="text-[10px] font-medium text-slate-700 truncate pr-2">
+                      <p className="text-[10px] font-medium text-ui-text/80 truncate pr-2">
                         {`${selectedCompany.mainContact.firstName} ${selectedCompany.mainContact.lastName}`}{" "}
-                        <span className="text-slate-400">
+                        <span className="text-ui-textSubtle/80">
                           ({selectedCompany.mainContact.email})
                         </span>
                       </p>
@@ -228,7 +253,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                         <button
                           type="button"
                           onClick={removeSignatory}
-                          className="p-1 -mr-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
+                          className="p-1 -mr-1 text-ui-textSubtle/80 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
                           title="Retirer ce signataire"
                         >
                           <X className="w-3 h-3" />
@@ -238,7 +263,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                   ) : (
                     <button
                       type="button"
-                      className="text-[10px] text-indigo-600 font-medium hover:underline"
+                      className="text-[10px] text-ui-brand font-medium hover:underline"
                     >
                       + Ajouter un signataire
                     </button>
@@ -250,17 +275,17 @@ export const ContractClassification: FC<IContractClassification> = ({
 
           {/* Affichage PARTICULIER */}
           {selectedParticular && (
-            <div className="flex flex-col bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
-              <div className="flex items-center justify-between p-2 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex flex-col bg-white border border-ui-separator rounded-lg overflow-hidden shadow-sm">
+              <div className="flex items-center justify-between p-2 border-b border-ui-separator/60 bg-ui-bg/50">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-6 h-6 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                     <User className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-bold text-slate-800 leading-none truncate">
+                    <span className="text-xs font-bold text-ui-text/90 leading-none truncate">
                       {`${selectedParticular.firstName} ${selectedParticular.lastName}`}
                     </span>
-                    <span className="text-[9px] text-slate-500 mt-0.5 uppercase tracking-wide">
+                    <span className="text-[9px] text-ui-textSubtle mt-0.5 uppercase tracking-wide">
                       Particulier (B2C)
                     </span>
                   </div>
@@ -269,7 +294,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                   <button
                     type="button"
                     onClick={removeParticular}
-                    className="p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
+                    className="p-1 text-ui-textSubtle/80 hover:text-rose-500 hover:bg-rose-50 rounded transition-colors shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -277,8 +302,8 @@ export const ContractClassification: FC<IContractClassification> = ({
               </div>
 
               <div className="p-2 bg-white flex items-center gap-2">
-                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                <p className="text-[10px] font-medium text-slate-600 truncate">
+                <Mail className="w-3 h-3 text-ui-textSubtle/80 shrink-0" />
+                <p className="text-[10px] font-medium text-ui-textSubtle truncate">
                   {selectedParticular.email || "Aucun email renseigné"}
                 </p>
               </div>
@@ -292,22 +317,22 @@ export const ContractClassification: FC<IContractClassification> = ({
                 <Button
                   type="button"
                   onClick={() => setIsSearching(true)}
-                  className="w-full border border-dashed border-slate-300 rounded-lg px-3 py-2 bg-slate-50 flex items-center justify-center gap-2 hover:bg-white hover:border-ui-brand hover:text-ui-brand text-slate-500 text-xs"
+                  className="w-full border border-dashed border-ui-border rounded-lg px-3 py-2 bg-ui-bg flex items-center justify-center gap-2 hover:bg-white hover:border-ui-brand hover:text-ui-brand text-ui-textSubtle text-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Ajouter une partie</span>
                 </Button>
               ) : (
-                <div className="relative border border-indigo-500 bg-white rounded-lg shadow-sm focus-within:ring-2 focus-within:ring-indigo-100 overflow-hidden">
+                <div className="relative border border-ui-brand bg-white rounded-lg shadow-sm focus-within:ring-2 focus-within:ring-ui-brand/10 overflow-hidden">
                   <div className="flex items-center px-2 py-1.5">
-                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <Search className="w-3.5 h-3.5 text-ui-textSubtle/80 shrink-0" />
                     <input
                       autoFocus
                       type="text"
                       placeholder="Rechercher une entreprise ou un particulier..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full text-xs font-medium bg-transparent border-none outline-none px-2 py-0.5 text-slate-800"
+                      className="w-full text-xs font-medium bg-transparent border-none outline-none px-2 py-0.5 text-ui-text/90"
                     />
                     <Button
                       type="button"
@@ -315,7 +340,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                         setIsSearching(false);
                         setSearchQuery("");
                       }}
-                      className="text-slate-400 hover:text-slate-700 w-5 h-5 p-0 bg-transparent hover:bg-slate-100"
+                      className="text-ui-textSubtle/80 hover:text-ui-text/80 w-5 h-5 p-0 bg-transparent hover:bg-ui-separator/60"
                     >
                       <X className="w-3 h-3" />
                     </Button>
@@ -323,19 +348,19 @@ export const ContractClassification: FC<IContractClassification> = ({
 
                   {/* Dropdown de résultats combinés */}
                   {searchQuery.trim().length > 1 && (
-                    <div className="border-t border-slate-100 bg-slate-50 max-h-44 overflow-y-auto divide-y divide-slate-100">
+                    <div className="border-t border-ui-separator/60 bg-ui-bg max-h-44 overflow-y-auto divide-y divide-ui-separator/60">
                       {filteredCompanies.map((company) => (
                         <button
                           type="button"
                           onClick={() => selectCompany(company)}
                           key={`company-${company.id}`}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-ui-brand cursor-pointer flex items-center justify-between gap-2"
+                          className="w-full text-left px-3 py-2 text-xs font-medium text-ui-text/80 hover:bg-ui-brand/5 hover:text-ui-brand cursor-pointer flex items-center justify-between gap-2"
                         >
                           <span className="flex items-center gap-2 truncate">
-                            <Building2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                            <Building2 className="w-3.5 h-3.5 text-ui-brand shrink-0" />
                             <span className="truncate">{company.name}</span>
                           </span>
-                          <span className="text-[9px] uppercase font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded shrink-0">
+                          <span className="text-[9px] uppercase font-bold text-ui-brand bg-ui-brand/5 px-1.5 py-0.5 rounded shrink-0">
                             B2B
                           </span>
                         </button>
@@ -346,7 +371,7 @@ export const ContractClassification: FC<IContractClassification> = ({
                           type="button"
                           onClick={() => selectParticular(particular)}
                           key={`particular-${particular.id}`}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer flex items-center justify-between gap-2"
+                          className="w-full text-left px-3 py-2 text-xs font-medium text-ui-text/80 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer flex items-center justify-between gap-2"
                         >
                           <span className="flex items-center gap-2 truncate">
                             <User className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -362,7 +387,7 @@ export const ContractClassification: FC<IContractClassification> = ({
 
                       {filteredCompanies.length === 0 &&
                         filteredParticulars.length === 0 && (
-                          <div className="px-3 py-2.5 text-xs text-slate-400 text-center">
+                          <div className="px-3 py-2.5 text-xs text-ui-textSubtle/80 text-center">
                             Aucun résultat trouvé.
                           </div>
                         )}

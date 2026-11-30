@@ -6,8 +6,8 @@ import Image from "next/image";
 
 export const LoginPageClient = () => {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-gray-50">
-      <div className="hidden lg:flex w-2/3 flex-col items-center justify-center pt-24 bg-gray-50">
+    <div className="flex h-screen w-full overflow-hidden bg-ui-bg">
+      <div className="hidden lg:flex w-2/3 flex-col items-center justify-center pt-24 bg-ui-bg">
         <div className="mb-12">
           <Image
             src={"/svg/BYCONTRACT.svg"}

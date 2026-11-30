@@ -12,11 +12,11 @@ export const TOASTSTYLES = {
     border: "1px solid #065f46", // emerald-800
   },
 
-  // INFO (Indigo sombre / Bleu nuit)
+  // INFO (couleur de marque sombre)
   INFO: {
     ...baseStyle,
-    backgroundColor: "#1e1b4b", // indigo-950
-    border: "1px solid #3730a3", // indigo-800
+    backgroundColor: "#2c0b7a", // ui-brandHover
+    border: "1px solid #7440ef", // ui-brand
   },
 
   // ATTENTION / AVERTISSEMENT (Ambre sombre)
@@ -33,17 +33,17 @@ export const TOASTSTYLES = {
     border: "1px solid #9f1239", // rose-800
   },
 
-  // CHARGEMENT / PROMESSE (Slate très sombre, style par défaut)
+  // CHARGEMENT / PROMESSE (texte du thème, style par défaut)
   LOADING: {
     ...baseStyle,
-    backgroundColor: "#0f172a", // slate-900
-    border: "1px solid #1e293b", // slate-800
+    backgroundColor: "#020618", // ui-text
+    border: "1px solid #62748e", // ui-textSubtle
   },
 
-  // MESSAGE STANDARD / CUSTOM / DISMISS (Noir profond)
+  // MESSAGE STANDARD / CUSTOM / DISMISS (noir profond)
   DEFAULT: {
     ...baseStyle,
-    backgroundColor: "#020617", // slate-950
-    border: "1px solid #1e293b", // slate-800
+    backgroundColor: "#020618", // ui-text
+    border: "1px solid #62748e", // ui-textSubtle
   },
 };

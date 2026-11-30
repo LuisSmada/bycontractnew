@@ -137,7 +137,7 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
             <Button
               onClick={handleSubscribe}
               disabled={isLoading}
-              className="shrink-0 bg-slate-900 hover:bg-slate-800 text-white border-0 text-xs font-semibold px-4 h-9 shadow-sm"
+              className="shrink-0 bg-ui-text hover:bg-ui-text/90 text-white border-0 text-xs font-semibold px-4 h-9 shadow-sm"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">

@@ -34,8 +34,8 @@ export const LoadingScreen = ({
 
       <div className="flex flex-col items-center gap-2 text-center">
         <h2 className="font-bold text-xl text-ui-text">Veuillez patienter</h2>
-        <div className="flex items-center gap-2 text-sm text-slate-500 font-medium">
-          <Spinner className="size-4 text-indigo-600" />
+        <div className="flex items-center gap-2 text-sm text-ui-textSubtle font-medium">
+          <Spinner className="size-4 text-ui-brand" />
           <span className="text-ui-textSubtle">{message}</span>
         </div>
       </div>

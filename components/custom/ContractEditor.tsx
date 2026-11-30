@@ -36,10 +36,14 @@ import { ContractEditorContextBar } from "./ContractEditorContextBar";
 import { UnsavedChangesDialog } from "@/app/[locale]/(app)/contracts/components/UnsavedChangesDialog";
 import {
   EContractStatus,
+  EContractType,
   ETemplateStatus,
+  EUserRole,
   TDocumentStatus,
   TToastType,
 } from "@/src/model/entities";
+import { canModifyTemplate } from "@/src/helpers/templates";
+import { toVariableRequest } from "@/src/helpers/templateVariables";
 import {
   isContractLocked,
   canBeSentForSignature,
@@ -87,6 +91,7 @@ export const ContractEditorWrapper: FC<IContractEditorWrapper> = ({
     id: data?.id,
     name: data?.name,
     content: data?.body,
+    contractType: data?.contractType ?? null,
   };
 
   if (isLoading) {
@@ -108,6 +113,7 @@ interface IContractEditor {
     id?: string;
     name?: string;
     content?: object;
+    contractType?: EContractType | null;
   };
   isForCreateTemplate?: boolean;
 }
@@ -139,18 +145,24 @@ const ContractEditor = (props: IContractEditor) => {
           ...(initialDocument || {}),
           isTemplate: true,
           name: "",
+          contractType: null,
+          variables: [],
           author: {
             firstName: currentUser.firstName,
             lastName: currentUser.lastName,
           },
           body: {},
-        } as TContractEditorDocument;
+        } as unknown as TContractEditorDocument;
       }
 
       if (isNewDocument) {
         return {
           ...(initialDocument || {}),
           isTemplate: false,
+          // Le type du modèle choisi est proposé par défaut
+          ...(props.templateData?.contractType
+            ? { contractType: props.templateData.contractType }
+            : {}),
           author: {
             firstName: currentUser.firstName,
             lastName: currentUser.lastName,
@@ -238,9 +250,14 @@ const ContractEditor = (props: IContractEditor) => {
   const isSignaturePending =
     signatureRequest?.status === ESignatureRequestStatus.PENDING;
 
+  // Modèle partagé: seul un SUPER_ADMIN le modifie (`editable`, calculé par le back)
+  const isTemplateLocked =
+    !!workingDocument?.isTemplate && !canModifyTemplate(workingDocument);
+
   const isNotEditable =
     isSubscriptionReadOnly ||
     isSignaturePending ||
+    isTemplateLocked ||
     (!workingDocument?.isTemplate &&
       !!workingDocument?.status &&
       isContractLocked(workingDocument.status));
@@ -321,7 +338,7 @@ const ContractEditor = (props: IContractEditor) => {
         spellcheck: "true",
         // Classes Tailwind appliquées directement à la zone de saisie pour correspondre à la maquette
         class:
-          "outline-none font-serif text-sm leading-relaxed text-slate-800 min-h-[800px] prose prose-slate max-w-none prose-headings:font-sans prose-headings:font-bold",
+          "outline-none font-serif text-sm leading-relaxed text-ui-text/90 min-h-[800px] prose prose-slate max-w-none prose-headings:font-sans prose-headings:font-bold",
       },
     },
     // Don't render immediately on the server to avoid SSR issues
@@ -458,20 +475,36 @@ const ContractEditor = (props: IContractEditor) => {
 
       // Optionnel : Gérer ici la logique spécifique aux templates si besoin
       if (workingDocument.isTemplate) {
+        const variables = (workingDocument.variables ?? []).map(
+          toVariableRequest,
+        );
+
         if (!initialDocument) {
-          console.log("Enter in create template");
           const createTemplatePayload: ICreateTemplateRequest = {
             name: workingDocument.name,
             status: status as ETemplateStatus,
             body: resolvedBody as object,
+            ...(workingDocument.contractType
+              ? { contractType: workingDocument.contractType }
+              : {}),
+            variables,
           };
           await createTemplate(createTemplatePayload).unwrap();
         } else {
-          console.log("Enter in update template");
+          // Type absent = inchangé côté back: pour revenir à « tous les types »,
+          // il faut demander explicitement l'effacement.
+          const contractTypePatch = workingDocument.contractType
+            ? { contractType: workingDocument.contractType }
+            : initialDocument.contractType
+              ? { clearContractType: true }
+              : {};
           const updateTemplatePayload: Partial<IUpdateTemplateRequest> = {
             name: workingDocument.name,
             status: status as ETemplateStatus,
             body: resolvedBody as object,
+            ...contractTypePatch,
+            // Remplace toute la liste côté back
+            variables,
           };
           await updateTemplate({
             id: workingDocument.id ?? "",
@@ -551,7 +584,9 @@ const ContractEditor = (props: IContractEditor) => {
           updateField={updateField}
           cannotSave={cannotSave}
           isProcessing={isProcessing}
-          isLocked={isSubscriptionReadOnly || isSignaturePending}
+          isLocked={
+            isSubscriptionReadOnly || isSignaturePending || isTemplateLocked
+          }
           signatureAction={signatureAction}
         />
 
@@ -570,6 +605,11 @@ const ContractEditor = (props: IContractEditor) => {
             templateName={props.templateData?.name}
             isSubscriptionReadOnly={isSubscriptionReadOnly}
             isSignaturePending={isSignaturePending}
+            isTemplateLocked={isTemplateLocked}
+            isSuperAdmin={currentUser.role === EUserRole.SUPER_ADMIN}
+            onInsertVariable={(key) =>
+              editor?.chain().focus().insertContent(`{{${key}}}`).run()
+            }
           />
         </div>
       </div>

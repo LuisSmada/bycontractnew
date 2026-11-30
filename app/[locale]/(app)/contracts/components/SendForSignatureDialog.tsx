@@ -1,7 +1,7 @@
 "use client";
 
 import { FC, useState } from "react";
-import { AlertCircle, Plus, Send, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Plus, Send, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useSendForSignatureMutation } from "@/src/store/api/contractsSlice";
+import { useSendAmendmentForSignatureMutation } from "@/src/store/api/amendmentsApiSlice";
 import {
   ISendSignatureRequestBody,
   ISigner,
@@ -34,6 +35,10 @@ interface ISendForSignatureDialog {
   contractName: string;
   // Cocontractant connu (particulier, ou contact principal de l'entreprise)
   defaultSigner?: ISigner | null;
+  // Renseigné: l'envoi concerne cet avenant du contrat (même corps de requête)
+  amendmentId?: string;
+  // Texte propre à un avenant, affiché avant l'envoi
+  warnings?: string[];
 }
 
 type TDialogBodyProps = Omit<ISendForSignatureDialog, "isOpen">;
@@ -46,8 +51,15 @@ const DialogBody: FC<TDialogBodyProps> = ({
   contractId,
   contractName,
   defaultSigner,
+  amendmentId,
+  warnings = [],
 }) => {
-  const [sendForSignature, { isLoading }] = useSendForSignatureMutation();
+  const [sendForSignature, { isLoading: isSendingContract }] =
+    useSendForSignatureMutation();
+  const [sendAmendment, { isLoading: isSendingAmendment }] =
+    useSendAmendmentForSignatureMutation();
+  const isLoading = isSendingContract || isSendingAmendment;
+  const isAmendment = !!amendmentId;
 
   const [customize, setCustomize] = useState(false);
   const [signAsAuthor, setSignAsAuthor] = useState(false);
@@ -84,8 +96,13 @@ const DialogBody: FC<TDialogBodyProps> = ({
       : undefined;
 
     try {
-      await sendForSignature({ id: contractId, body }).unwrap();
-      operationSuccess("La demande de signature a été envoyée.");
+      if (amendmentId) {
+        await sendAmendment({ id: amendmentId, body }).unwrap();
+        operationSuccess("L'avenant a été envoyé en signature.");
+      } else {
+        await sendForSignature({ id: contractId, body }).unwrap();
+        operationSuccess("La demande de signature a été envoyée.");
+      }
       onClose();
     } catch (e) {
       responseErrorApi(e);
@@ -94,10 +111,24 @@ const DialogBody: FC<TDialogBodyProps> = ({
 
   return (
     <div className="space-y-5">
-      <p className="text-xs text-slate-500">
-        Le contenu de « {contractName} » sera figé et envoyé pour signature
-        électronique. Chaque signataire reçoit un lien par email, sans créer de
-        compte.
+      {warnings.length > 0 && (
+        <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl space-y-1.5">
+          <p className="flex items-center gap-2 text-xs font-bold text-amber-900">
+            <AlertTriangle className="w-4 h-4" />À vérifier avant l&apos;envoi
+          </p>
+          <ul className="list-disc pl-5 text-xs text-amber-900 space-y-1">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="text-xs text-ui-textSubtle">
+        {isAmendment
+          ? `Le texte de l'avenant au contrat « ${contractName} » sera figé et envoyé pour signature électronique. `
+          : `Le contenu de « ${contractName} » sera figé et envoyé pour signature électronique. `}
+        Chaque signataire reçoit un lien par email, sans créer de compte.
       </p>
 
       <label className="flex items-start gap-3 cursor-pointer">
@@ -168,7 +199,7 @@ const DialogBody: FC<TDialogBodyProps> = ({
                 onClick={() =>
                   setSigners((prev) => prev.filter((_, i) => i !== index))
                 }
-                className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600"
+                className="h-8 w-8 p-0 text-ui-textSubtle/80 hover:text-rose-600"
                 title="Retirer ce signataire"
               >
                 <Trash2 className="w-4 h-4" />
@@ -219,7 +250,9 @@ const DialogBody: FC<TDialogBodyProps> = ({
           ) : (
             <Send className="w-3.5 h-3.5" />
           )}
-          Envoyer en signature
+          {isAmendment
+            ? "Envoyer l'avenant en signature"
+            : "Envoyer en signature"}
         </Button>
       </div>
     </div>

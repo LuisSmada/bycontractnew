@@ -16,9 +16,9 @@ export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
 
   return (
     <EditorContext.Provider value={providerValue}>
-      <div className="flex-1 flex flex-col bg-slate-50/50 h-full min-h-0 overflow-hidden relative">
+      <div className="flex-1 flex flex-col bg-ui-bg/50 h-full min-h-0 overflow-hidden relative">
         {/* A. TOOLBAR PLEINE LARGEUR EN HAUT */}
-        <div className="shrink-0 z-20 bg-white border-b border-slate-200 shadow-sm px-4">
+        <div className="shrink-0 z-20 bg-white border-b border-ui-separator shadow-sm px-4">
           <div className="max-w-6xl mx-auto">
             {" "}
             {/* Optionnel : pour centrer la toolbar sur les très grands écrans */}
@@ -32,9 +32,9 @@ export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
         {/* B. ZONE DE TRAVAIL (Fond gris) */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* Conteneur avec Scroll (c'est le fond gris qui scrolle) */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center py-8 px-4 bg-slate-50/50">
+          <div className="flex-1 overflow-y-auto custom-scrollbar flex justify-center py-8 px-4 bg-ui-bg/50">
             {/* Le "Papier A4" (qui garde ses 21cm stricts et s'allonge avec le texte) */}
-            <div className="w-full max-w-[21cm] min-h-[29.7cm] bg-white border border-slate-200/60 shadow-lg rounded-xl p-12 mb-8">
+            <div className="w-full max-w-[21cm] min-h-[29.7cm] bg-white border border-ui-separator/60 shadow-lg rounded-xl p-12 mb-8">
               <EditorContent editor={editor} className="tiptap" />
             </div>
           </div>

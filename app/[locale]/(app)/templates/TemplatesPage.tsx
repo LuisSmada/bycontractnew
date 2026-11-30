@@ -3,9 +3,16 @@
 import { useMemo } from "react";
 import { ETemplateStatus, TTableDocumentType } from "@/src/model/entities";
 import { useGetAllTemplatesQuery } from "@/src/store/api/templatesApiSlice";
+import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { ITemplateResponse } from "@/src/types/apiResponseType";
 import { sanitizeDocumentStatus } from "@/src/utils/documentsUtils";
 import { sanitizeDate } from "@/src/helpers/generic";
+import { getContractTypeLabel } from "@/src/helpers/contractTypes";
+import {
+  canModifyTemplate,
+  isGlobalTemplate,
+  TEMPLATE_NO_TYPE,
+} from "@/src/helpers/templates";
 import { CreateDocumentDropdown } from "../contracts/components/CreateDocumentDropdown";
 import {
   DocumentsListView,
@@ -18,14 +25,14 @@ const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
   return {
     id: t.id,
     name: t.name,
-    type: "MODÈLE",
+    type: t.contractType ?? TEMPLATE_NO_TYPE,
     tier: "-",
     status: t.status,
     archived: t.status === ETemplateStatus.ARCHIVED,
     isAtRisk: false,
     class: tabClass,
     date: `Créé le ${sanitizeDate(t.createdAt)}`,
-    color: "bg-indigo-100 text-indigo-700",
+    color: "bg-ui-brand/10 text-ui-brandHover",
     author: {
       id: t.author.id,
       firstName: t.author.firstName,
@@ -33,6 +40,8 @@ const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
     },
     createdAt: t.createdAt,
     modifiedAt: t.modifiedAt,
+    isGlobal: isGlobalTemplate(t),
+    isEditable: t.editable,
   };
 };
 
@@ -43,9 +52,20 @@ export const TemplatesPage = () => {
     isError,
     refetch,
   } = useGetAllTemplatesQuery();
+  const { types: contractTypes } = useContractTypes();
 
   const documents = useMemo(
     () => (templates ?? []).map(mapTemplate),
+    [templates],
+  );
+
+  // Le back calcule `editable`: un modèle partagé se consulte et s'utilise,
+  // mais seul un SUPER_ADMIN le modifie ou le supprime
+  const canModify = (document: TTableDocumentType) =>
+    canModifyTemplate({ editable: document.isEditable });
+
+  const variableCountById = useMemo(
+    () => new Map((templates ?? []).map((t) => [t.id, t.variableCount])),
     [templates],
   );
 
@@ -53,8 +73,27 @@ export const TemplatesPage = () => {
     document: TTableDocumentType,
   ): IInspectDetail[] => [
     {
+      label: "Type de contrat",
+      value:
+        document.type === TEMPLATE_NO_TYPE
+          ? "Non précisé"
+          : getContractTypeLabel(document.type, contractTypes),
+    },
+    {
+      label: "Variables",
+      value: String(variableCountById.get(document.id) ?? 0),
+    },
+    {
+      label: "Provenance",
+      value: document.isGlobal
+        ? "Modèle BYCONTRACT (visible par tous)"
+        : "Modèle personnel",
+    },
+    {
       label: "Auteur",
-      value: `${document.author.firstName} ${document.author.lastName}`,
+      value: document.isGlobal
+        ? "BYCONTRACT"
+        : `${document.author.firstName} ${document.author.lastName}`,
     },
     { label: "Créé le", value: sanitizeDate(document.createdAt) },
     { label: "Modifié le", value: sanitizeDate(document.modifiedAt) },
@@ -64,13 +103,16 @@ export const TemplatesPage = () => {
     <DocumentsListView
       kind="template"
       title="Bibliothèque de modèles"
-      description="Gérez tous vos modèles de contrats."
+      description="Vos modèles personnels et les modèles fournis par BYCONTRACT."
       dateColumnLabel="Date de création"
       documents={documents}
       isLoading={isLoading}
       isError={isError}
       onRetry={refetch}
-      canEdit={(template) => template.status !== ETemplateStatus.ARCHIVED}
+      canEdit={(template) =>
+        template.status !== ETemplateStatus.ARCHIVED && canModify(template)
+      }
+      canDelete={canModify}
       getInspectDetails={getInspectDetails}
       headerAction={
         <CreateDocumentDropdown

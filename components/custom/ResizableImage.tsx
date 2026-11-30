@@ -85,7 +85,7 @@ const ResizableImageNode = ({
         unoptimized
         draggable={false}
         className={`block max-w-full rounded-md transition-all ${
-          selected ? "ring-2 ring-indigo-500 shadow-md" : ""
+          selected ? "ring-2 ring-ui-brand shadow-md" : ""
         }`}
         style={{
           width: `${currentWidth}px`,
@@ -97,7 +97,7 @@ const ResizableImageNode = ({
       {selected && (
         <div
           contentEditable={false}
-          className={`absolute -right-2 -bottom-2 z-50 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-indigo-600 shadow-sm ${
+          className={`absolute -right-2 -bottom-2 z-50 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-ui-brand shadow-sm ${
             isResizing ? "scale-110" : ""
           }`}
           onMouseDown={onMouseDown}

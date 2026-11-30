@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, SyntheticEvent, useEffect, useState } from "react";
+import { FC, SyntheticEvent, useState } from "react";
 import { ArrowLeft, MailCheck, RotateCcw } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useRouter } from "next/navigation";
@@ -17,13 +17,15 @@ import {
 } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
+import {
+  cooldownKey,
+  useResendCooldown,
+} from "@/src/helpers/useResendCooldown";
 
 interface IOtpVerificationStep {
   email: string;
   onBack: () => void;
 }
-
-const RESEND_COOLDOWN = 60;
 
 export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
   email,
@@ -31,22 +33,13 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
 }) => {
   const router = useRouter();
   const [otp, setOtp] = useState("");
-  const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
+  const { remaining: countdown, start: startCooldown } = useResendCooldown(
+    cooldownKey("register-otp", email),
+  );
 
   const [verifyRegistration, { isLoading: isVerifying }] =
     useVerifyRegistrationMutation();
   const [resendOtp, { isLoading: isResending }] = useResendOtpMutation();
-
-  // Décompte de 60 secondes (setState dans le callback d'intervalle = OK pour le linter)
-  useEffect(() => {
-    if (countdown <= 0) return;
-
-    const timer = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [countdown]);
 
   const submitOtp = async (code: string) => {
     if (code.length !== 6 || isVerifying) return;
@@ -82,7 +75,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
 
     try {
       await resendOtp({ email }).unwrap();
-      setCountdown(RESEND_COOLDOWN);
+      startCooldown();
       setOtp("");
       operationSuccess("Un nouveau code vient d'être envoyé.");
     } catch (err: unknown) {
@@ -98,7 +91,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
     <div className="w-full max-w-md mx-auto bg-white rounded-2xl   p-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* Header */}
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto mb-4">
+        <div className="w-12 h-12 rounded-2xl bg-ui-brand/5 border border-ui-brand/10 flex items-center justify-center mx-auto mb-4">
           <MailCheck className="w-6 h-6 text-ui-brand" />
         </div>
         <h2 className="text-xl font-bold text-ui-text">Vérifiez votre email</h2>
@@ -124,7 +117,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="input-form w-11 h-12 text-lg font-bold rounded-xl border border-slate-200 bg-slate-50/50 focus-visible:ring-transparent"
+                  className="input-form w-11 h-12 text-lg font-bold rounded-xl border border-ui-separator bg-ui-bg/50 focus-visible:ring-transparent"
                 />
               ))}
             </InputOTPGroup>
@@ -148,7 +141,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
       </form>
 
       {/* Renvoi + Retour */}
-      <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col items-center gap-3">
+      <div className="mt-6 pt-5 border-t border-ui-separator/60 flex flex-col items-center gap-3">
         <div className="text-xs text-ui-textSubtle flex items-center gap-1.5">
           <span>Vous n&apos;avez pas reçu le code ?</span>
           {countdown > 0 ? (

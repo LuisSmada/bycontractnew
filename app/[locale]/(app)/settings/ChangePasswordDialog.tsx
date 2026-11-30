@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useChangePasswordMutation } from "@/src/store/api/usersApiSlice";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
+import { newPasswordSchema } from "@/src/helpers/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FC } from "react";
 import { useForm } from "react-hook-form";
@@ -29,14 +30,16 @@ const passwordSchema = z
     oldPassword: z
       .string()
       .min(1, "Veuillez saisir votre ancien mot de passe."),
-    newPassword: z
-      .string()
-      .min(8, "Le mot de passe doit contenir au moins 8 caractères."),
-    confirmPassword: z.string(),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string().min(1, "Veuillez confirmer le mot de passe."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Les nouveaux mots de passe ne se correspondent pas.",
+    message: "Les nouveaux mots de passe ne correspondent pas.",
     path: ["confirmPassword"],
+  })
+  .refine((data) => data.newPassword !== data.oldPassword, {
+    message: "Le nouveau mot de passe doit être différent de l'ancien.",
+    path: ["newPassword"],
   });
 
 type PasswordFormValues = z.infer<typeof passwordSchema>;
@@ -101,6 +104,7 @@ export const ChangePasswordDialog: FC<IChangePasswordDialog> = ({
         <form
           onSubmit={handleSubmitPwd(onSubmitPassword)}
           id="password-form"
+          noValidate
           className="space-y-4 py-4"
         >
           <div className="space-y-1.5">

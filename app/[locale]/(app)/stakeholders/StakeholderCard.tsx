@@ -79,7 +79,7 @@ export const StakeholderCard = ({
     : "NON RENSEIGNÉE";
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition-shadow cursor-pointer">
+    <div className="bg-white rounded-2xl border border-ui-separator/60 shadow-sm p-6 hover:shadow-md transition-shadow cursor-pointer">
       <div className="flex items-center gap-4 mb-4">
         <div
           className={`w-12 h-12 rounded-xl ${iconColor} flex items-center justify-center font-bold text-lg`}
@@ -88,34 +88,34 @@ export const StakeholderCard = ({
           {displayName.charAt(0).toUpperCase()}
         </div>
         <div>
-          <h3 className="text-md font-bold text-slate-900 line-clamp-1">
+          <h3 className="text-md font-bold text-ui-text line-clamp-1">
             {displayName}
           </h3>
-          <p className="text-xs text-slate-500">{clientType}</p>
+          <p className="text-xs text-ui-textSubtle">{clientType}</p>
         </div>
       </div>
       <div className="space-y-2 mb-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500">Contact principal</span>
-          <span className="font-medium text-slate-800 line-clamp-1 text-right ml-2">
+          <span className="text-ui-textSubtle">Contact principal</span>
+          <span className="font-medium text-ui-text/90 line-clamp-1 text-right ml-2">
             {contactName}
           </span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500">Contrats actifs</span>
-          <span className="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
+          <span className="text-ui-textSubtle">Contrats actifs</span>
+          <span className="font-bold text-ui-brand bg-ui-brand/5 px-2 py-0.5 rounded">
             {activeContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500">Contrats en attente</span>
+          <span className="text-ui-textSubtle">Contrats en attente</span>
           <span className="font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded">
             {pendingContractsCount}
           </span>
         </div>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500">Adresse</span>
-          <span className="font-medium text-slate-800 truncate max-w-37.5 text-right ml-2">
+          <span className="text-ui-textSubtle">Adresse</span>
+          <span className="font-medium text-ui-text/90 truncate max-w-37.5 text-right ml-2">
             {displayAddress}
           </span>
         </div>
@@ -124,10 +124,10 @@ export const StakeholderCard = ({
         open={isDetailsSheetOpened}
         onOpenChange={setIsDetailedSheetOpened}
       >
-        <SheetTrigger className="w-full py-2 bg-slate-50 text-slate-600 text-xs font-semibold rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+        <SheetTrigger className="w-full py-2 bg-ui-bg text-ui-textSubtle text-xs font-semibold rounded-lg hover:bg-ui-separator/60 transition-colors cursor-pointer">
           Voir la fiche détaillée
         </SheetTrigger>
-        <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-slate-200 p-0">
+        <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-ui-separator p-0">
           <StakeholderDetailsSheet
             stakeholder={stakeholder}
             setSthToModify={setSthToModify}

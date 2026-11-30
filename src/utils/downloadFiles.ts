@@ -26,3 +26,12 @@ export const downloadLetterPdf = (id: string, title: string) =>
     loadingMessage: "Préparation du PDF...",
     successMessage: "Lettre téléchargée.",
   });
+
+// PDF d'un avenant, signé s'il est signé (GET /amendments/{id}/pdf)
+export const downloadAmendmentPdf = (id: string, title: string) =>
+  downloadApiFile({
+    path: `/amendments/${id}/pdf`,
+    fallbackFilename: `${title.replace(/[^\w-]+/g, "_") || "avenant"}.pdf`,
+    loadingMessage: "Préparation du PDF...",
+    successMessage: "Avenant téléchargé.",
+  });

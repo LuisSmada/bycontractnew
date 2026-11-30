@@ -94,7 +94,7 @@ const DialogBody: FC<Omit<ISendLetterSignatureDialog, "isOpen">> = ({
         </div>
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ui-textSubtle">
         Vous recevrez un email pour signer la lettre. Une fois envoyée en
         signature, elle ne peut plus être modifiée (sauf en annulant
         l&apos;envoi).
@@ -149,7 +149,7 @@ const DialogBody: FC<Omit<ISendLetterSignatureDialog, "isOpen">> = ({
                 onClick={() =>
                   setSigners((prev) => prev.filter((_, i) => i !== index))
                 }
-                className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600"
+                className="h-8 w-8 p-0 text-ui-textSubtle/80 hover:text-rose-600"
                 title="Retirer ce cosignataire"
               >
                 <Trash2 className="w-4 h-4" />
@@ -179,7 +179,9 @@ const DialogBody: FC<Omit<ISendLetterSignatureDialog, "isOpen">> = ({
         </div>
       )}
 
-      <p className="text-[11px] text-slate-500 italic">{letter.disclaimer}</p>
+      <p className="text-[11px] text-ui-textSubtle italic">
+        {letter.disclaimer}
+      </p>
 
       <div className="flex items-center justify-between pt-2">
         <Button

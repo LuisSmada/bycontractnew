@@ -13,11 +13,11 @@ export const PersonalDataSection: FC = () => {
   const { data: consent } = useGetConsentQuery();
 
   return (
-    <div className="mt-10 pt-6 border-t border-slate-100 space-y-4">
+    <div className="mt-10 pt-6 border-t border-ui-separator/60 space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">Mes données</h3>
-          <p className="text-xs text-slate-500 mt-1">
+          <h3 className="text-sm font-bold text-ui-text">Mes données</h3>
+          <p className="text-xs text-ui-textSubtle mt-1">
             Téléchargez une copie de vos données personnelles au format JSON.
           </p>
         </div>
@@ -32,7 +32,7 @@ export const PersonalDataSection: FC = () => {
       </div>
 
       {consent && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ui-textSubtle">
           {consent.termsAcceptedAt
             ? `Conditions générales d'utilisation acceptées le ${sanitizeDate(consent.termsAcceptedAt)}${consent.termsVersion ? ` (version ${consent.termsVersion})` : ""}. `
             : ""}

@@ -113,7 +113,7 @@ const PaymentForm: FC<IPaymentForm> = ({ isPastDue, onSuccess, onCancel }) => {
         </div>
       )}
 
-      <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+      <p className="flex items-center gap-1.5 text-[11px] text-ui-textSubtle">
         <Lock className="w-3 h-3" />
         Saisie sécurisée par Stripe. Vos données de carte ne transitent pas par
         nos serveurs.
@@ -203,8 +203,8 @@ const DialogBody: FC<{
 
   if (!clientSecret) {
     return (
-      <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
-        <Spinner className="size-4 text-indigo-600" />
+      <div className="py-10 flex items-center justify-center gap-2 text-sm text-ui-textSubtle">
+        <Spinner className="size-4 text-ui-brand" />
         Chargement du formulaire sécurisé...
       </div>
     );
@@ -218,7 +218,7 @@ const DialogBody: FC<{
         locale: "fr",
         appearance: {
           theme: "stripe",
-          variables: { colorPrimary: "#4f46e5", borderRadius: "12px" },
+          variables: { colorPrimary: "#7440ef", borderRadius: "12px" },
         },
       }}
     >

@@ -3,25 +3,24 @@
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { PasswordInput } from "@/components/custom/PasswordInput";
 import { useLoginMutation } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
+import { emailSchema } from "@/src/helpers/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 
 const loginSchema = z.object({
-  userLogin: z.string().min(1, "L'identifiant est requis"),
-  userPassword: z.string().min(1, "Le mot de passe est requis"),
-  rememberMe: z.boolean(),
+  userLogin: emailSchema,
+  userPassword: z.string().min(1, "Le mot de passe est requis."),
 });
 
 // Génération automatique du type TypeScript basé sur le schéma
@@ -34,27 +33,19 @@ export const ConnexionForm = () => {
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       userLogin: "",
       userPassword: "",
-      rememberMe: false,
     },
   });
-
-  // On "observe" le champ en temps réel
-  // const isRememberMeChecked = watch("rememberMe")
-  // En résumé :
-  // Tu veux afficher/cacher un élément HTML selon une valeur ? : utilise watch("nomDuChamp").
-  // Tu veux juste faire un if(...) dans une fonction Javascript ? : utilise getValues("nomDuChamp").
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
       await login({
-        email: data.userLogin,
+        email: data.userLogin.trim().toLowerCase(),
         password: data.userPassword,
       }).unwrap();
 
@@ -66,7 +57,7 @@ export const ConnexionForm = () => {
       if (rateLimitMessage) {
         operationError(rateLimitMessage);
       } else if (error?.status === 401 || error?.status === 403) {
-        operationError("Identifiants incorrects. Veuillez réessayer.");
+        operationError("Email ou mot de passe incorrect. Veuillez réessayer.");
       } else {
         operationError(
           "Une erreur est survenue lors de la connexion au serveur.",
@@ -77,7 +68,7 @@ export const ConnexionForm = () => {
 
   // 4. SOUMISSION INVALIDE (Erreurs Zod capturées)
   const onInvalid = () => {
-    operationError("Veuillez remplir tous les champs obligatoires.");
+    operationError("Veuillez vérifier les champs du formulaire.");
   };
 
   const getErrorClass = (hasError: boolean) =>
@@ -98,6 +89,7 @@ export const ConnexionForm = () => {
       {/* handleSubmit prend deux fonctions : succès et échec */}
       <form
         onSubmit={handleSubmit(onSubmit, onInvalid)}
+        noValidate
         className="flex flex-col w-full max-w-sm"
       >
         <h1 className="text-2xl font-bold text-ui-text mb-2">
@@ -107,20 +99,15 @@ export const ConnexionForm = () => {
           Connectez-vous pour continuer
         </p>
 
-        {/* CHAMP USER LOGIN */}
+        {/* CHAMP EMAIL */}
         <div className="flex flex-col mb-4">
-          <div className="flex justify-between items-center">
-            <Label className="text-sm font-medium text-ui-text mb-1">
-              {"Email ou Nom d'utilisateur"}
-            </Label>
-            {errors.userLogin && (
-              <span className="text-xs text-red-500 mt-1">
-                {errors.userLogin.message}
-              </span>
-            )}
-          </div>
+          <Label className="text-sm font-medium text-ui-text mb-1">
+            Adresse email
+          </Label>
           <Input
-            type="text"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
             className={cn(
               "input-form focus-visible:ring-transparent",
               getErrorClass(!!errors.userLogin),
@@ -128,22 +115,21 @@ export const ConnexionForm = () => {
             disabled={isLoading}
             {...register("userLogin")}
           />
+          {errors.userLogin && (
+            <span className="text-xs text-red-500 mt-1">
+              {errors.userLogin.message}
+            </span>
+          )}
         </div>
 
         {/* CHAMP MOT DE PASSE */}
-        <div className="flex flex-col mb-6">
-          <div className="flex justify-between items-center">
-            <Label className="text-sm font-medium text-ui-text mb-1">
-              Mot de passe
-            </Label>
-            {errors.userPassword && (
-              <span className="text-xs text-red-500 mt-1">
-                {errors.userPassword.message}
-              </span>
-            )}
-          </div>
+        <div className="flex flex-col mb-8">
+          <Label className="text-sm font-medium text-ui-text mb-1">
+            Mot de passe
+          </Label>
           <PasswordInput
             type="password"
+            autoComplete="current-password"
             className={cn(
               "input-form focus-visible:ring-transparent",
               getErrorClass(!!errors.userPassword),
@@ -151,47 +137,19 @@ export const ConnexionForm = () => {
             disabled={isLoading}
             {...register("userPassword")}
           />
+          {errors.userPassword && (
+            <span className="text-xs text-red-500 mt-1">
+              {errors.userPassword.message}
+            </span>
+          )}
           <div className="w-full flex justify-end mt-2">
             <Link
-              href="/fr/forgot-password" // Adapte la route si besoin
+              href="/fr/forgot-password"
               className="text-xs font-bold text-ui-brand hover:underline transition-all"
             >
               Mot de passe oublié ?
             </Link>
           </div>
-        </div>
-
-        {/* CHAMP CHECKBOX (Nécessite le composant Controller de RHF) */}
-        <div className="flex items-center gap-2 mb-8">
-          <Controller
-            name="rememberMe"
-            control={control}
-            render={({ field }) => (
-              <Checkbox
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                disabled={isLoading}
-                className="data-checked:bg-ui-brand data-checked:border-0"
-              />
-            )}
-          />
-          {/* Label cliquable relié à la checkbox */}
-          <Controller
-            name="rememberMe"
-            control={control}
-            render={({ field }) => (
-              <label
-                className="text-sm font-medium ext-ui-text cursor-pointer"
-                onClick={() => {
-                  if (!isLoading) {
-                    field.onChange(!field.value);
-                  }
-                }}
-              >
-                Se souvenir de moi
-              </label>
-            )}
-          />
         </div>
 
         {/* BOUTON SOUMISSION */}

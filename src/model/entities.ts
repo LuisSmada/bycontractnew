@@ -145,4 +145,8 @@ export type TTableDocumentType = {
   author: TAuthorInfos;
   createdAt: string;
   modifiedAt: string;
+  // Modèle fourni par l'application (créé par un SUPER_ADMIN)
+  isGlobal?: boolean;
+  // Modèle modifiable par l'utilisateur courant (champ `editable` du back)
+  isEditable?: boolean;
 };

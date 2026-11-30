@@ -13,6 +13,7 @@ import {
 import { IFacturationInformations } from "@/src/types/apiResponseType";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
+import { emailSchema, validatePostalCode } from "@/src/helpers/validation";
 import {
   Select,
   SelectContent,
@@ -38,25 +39,25 @@ export const FacturationDetailsSection = () => {
   const { data, isLoading, isError } = useGetFacturationInformationsQuery();
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* HEADER */}
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div className="p-6 border-b border-ui-separator/60 flex items-center justify-between bg-ui-bg/50">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-ui-text">
             Informations de facturation
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-ui-textSubtle mt-1">
             Ces coordonnées apparaîtront sur vos prochaines factures PDF.
           </p>
         </div>
-        <div className="w-10 h-10 bg-indigo-50 rounded-full flex items-center justify-center border border-indigo-100">
-          <Building2 className="w-5 h-5 text-indigo-600" />
+        <div className="w-10 h-10 bg-ui-brand/5 rounded-full flex items-center justify-center border border-ui-brand/10">
+          <Building2 className="w-5 h-5 text-ui-brand" />
         </div>
       </div>
 
       {isLoading ? (
-        <div className="p-10 flex flex-col items-center justify-center gap-2 text-slate-400">
-          <Spinner className="size-5 text-indigo-600" />
+        <div className="p-10 flex flex-col items-center justify-center gap-2 text-ui-textSubtle/80">
+          <Spinner className="size-5 text-ui-brand" />
           <p className="text-xs">Chargement de vos coordonnées...</p>
         </div>
       ) : isError || !data ? (
@@ -107,60 +108,105 @@ const FacturationDetailsForm = ({
     formData.postalCode !== (initialData.postalCode ?? "") ||
     formData.country !== (initialData.country || "FR");
 
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
+
+    const trimmed = {
+      ...formData,
+      name: formData.name.trim(),
+      email: formData.email.trim().toLowerCase(),
+      line1: formData.line1.trim(),
+      city: formData.city.trim(),
+      postalCode: formData.postalCode.trim(),
+      line2: formData.line2?.trim() || undefined,
+    };
+
+    const newErrors: Record<string, string> = {};
+    if (trimmed.name.length < 2) {
+      newErrors.name =
+        "Le nom ou la raison sociale est requis (2 caractères minimum).";
+    }
+    const emailResult = emailSchema.safeParse(trimmed.email);
+    if (!emailResult.success) {
+      newErrors.email = emailResult.error.issues[0].message;
+    }
+    if (trimmed.line1.length < 3) {
+      newErrors.line1 = "L'adresse est requise.";
+    }
+    if (trimmed.city.length < 2) {
+      newErrors.city = "La ville est requise.";
+    }
+    const postalCodeError = validatePostalCode(
+      trimmed.postalCode,
+      trimmed.country,
+    );
+    if (postalCodeError) {
+      newErrors.postalCode = postalCodeError;
+    }
+
+    setFieldErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      operationError("Veuillez corriger les champs en erreur.");
+      return;
+    }
+
     try {
-      await updateFacturationInformations({
-        ...formData,
-        line2: formData.line2?.trim() || undefined,
-      }).unwrap();
+      await updateFacturationInformations(trimmed).unwrap();
       operationSuccess("Informations de facturation mises à jour.");
     } catch (error) {
       responseErrorApi(error);
-      operationError(
-        "Impossible de mettre à jour les informations de facturation.",
-      );
     }
   };
 
+  const errorClass = (field: string) =>
+    fieldErrors[field] ? "border-red-500" : "border-ui-separator";
+  const renderError = (field: string) =>
+    fieldErrors[field] ? (
+      <p className="text-xs text-red-500">{fieldErrors[field]}</p>
+    ) : null;
+
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} noValidate>
       <div className="p-6 bg-white space-y-5">
         {/* Nom / Raison sociale & Email */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label
               htmlFor="billing-name"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-ui-text/80"
             >
               Nom complet ou Raison sociale
             </Label>
             <Input
               id="billing-name"
-              required
+              maxLength={100}
               value={formData.name}
               onChange={(e) => handleChange("name", e.target.value)}
               placeholder="Ex: Groupe BEYOND SAS"
-              className="rounded-xl border-slate-200 text-sm"
+              className={`rounded-xl text-sm ${errorClass("name")}`}
             />
+            {renderError("name")}
           </div>
 
           <div className="space-y-1.5">
             <Label
               htmlFor="billing-email"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-ui-text/80"
             >
               Email de facturation
             </Label>
             <Input
               id="billing-email"
               type="email"
-              required
+              maxLength={254}
               value={formData.email}
               onChange={(e) => handleChange("email", e.target.value)}
               placeholder="comptabilite@entreprise.fr"
-              className="rounded-xl border-slate-200 text-sm"
+              className={`rounded-xl text-sm ${errorClass("email")}`}
             />
+            {renderError("email")}
           </div>
         </div>
 
@@ -168,34 +214,38 @@ const FacturationDetailsForm = ({
         <div className="space-y-1.5">
           <Label
             htmlFor="billing-line1"
-            className="text-xs font-semibold text-slate-700"
+            className="text-xs font-semibold text-ui-text/80"
           >
             Adresse
           </Label>
           <Input
             id="billing-line1"
-            required
+            maxLength={200}
             value={formData.line1}
             onChange={(e) => handleChange("line1", e.target.value)}
             placeholder="10 Rue de la Paix"
-            className="rounded-xl border-slate-200 text-sm"
+            className={`rounded-xl text-sm ${errorClass("line1")}`}
           />
+          {renderError("line1")}
         </div>
 
         <div className="space-y-1.5">
           <Label
             htmlFor="billing-line2"
-            className="text-xs font-semibold text-slate-700"
+            className="text-xs font-semibold text-ui-text/80"
           >
             Complément d&apos;adresse{" "}
-            <span className="text-slate-400 font-normal">(optionnel)</span>
+            <span className="text-ui-textSubtle/80 font-normal">
+              (optionnel)
+            </span>
           </Label>
           <Input
             id="billing-line2"
+            maxLength={200}
             value={formData.line2 ?? ""}
             onChange={(e) => handleChange("line2", e.target.value)}
             placeholder="Bâtiment B, 3ème étage"
-            className="rounded-xl border-slate-200 text-sm"
+            className="rounded-xl border-ui-separator text-sm"
           />
         </div>
 
@@ -204,41 +254,43 @@ const FacturationDetailsForm = ({
           <div className="space-y-1.5">
             <Label
               htmlFor="billing-postalCode"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-ui-text/80"
             >
               Code postal
             </Label>
             <Input
               id="billing-postalCode"
-              required
+              maxLength={12}
               value={formData.postalCode}
               onChange={(e) => handleChange("postalCode", e.target.value)}
               placeholder="75002"
-              className="rounded-xl border-slate-200 text-sm"
+              className={`rounded-xl text-sm ${errorClass("postalCode")}`}
             />
+            {renderError("postalCode")}
           </div>
 
           <div className="space-y-1.5">
             <Label
               htmlFor="billing-city"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-ui-text/80"
             >
               Ville
             </Label>
             <Input
               id="billing-city"
-              required
+              maxLength={100}
               value={formData.city}
               onChange={(e) => handleChange("city", e.target.value)}
               placeholder="Paris"
-              className="rounded-xl border-slate-200 text-sm"
+              className={`rounded-xl text-sm ${errorClass("city")}`}
             />
+            {renderError("city")}
           </div>
 
           <div className="space-y-1.5">
             <Label
               htmlFor="billing-country"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-ui-text/80"
             >
               Pays
             </Label>
@@ -249,7 +301,7 @@ const FacturationDetailsForm = ({
             >
               <SelectTrigger
                 id="billing-country"
-                className="w-full rounded-xl border-slate-200 bg-white text-sm text-slate-900"
+                className="w-full rounded-xl border-ui-separator bg-white text-sm text-ui-text"
               >
                 <SelectValue placeholder="Sélectionner un pays" />
               </SelectTrigger>
@@ -266,7 +318,7 @@ const FacturationDetailsForm = ({
       </div>
 
       {/* FOOTER */}
-      <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+      <div className="p-4 border-t border-ui-separator/60 bg-ui-bg flex items-center justify-end">
         <Button
           type="submit"
           disabled={!isDirty || isUpdating}

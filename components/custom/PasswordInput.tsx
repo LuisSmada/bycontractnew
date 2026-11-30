@@ -22,7 +22,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
         <button
           type="button" // Très important pour ne pas soumettre le formulaire par erreur !
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-ui-textSubtle hover:text-ui-text/80 focus:outline-none"
           tabIndex={-1} // Empêche le focus sur le bouton quand on navigue avec la touche Tab
         >
           {showPassword ? (

@@ -1,0 +1,35 @@
+import { TAmendmentStatus } from "@/src/types/amendmentTypes";
+
+export const AMENDMENT_STATUS_LABELS: Record<
+  string,
+  { label: string; className: string }
+> = {
+  DRAFT: { label: "Brouillon", className: "bg-ui-brand/10 text-ui-brandHover" },
+  AWAITING_SIGNATURE: {
+    label: "À signer",
+    className: "bg-amber-100 text-amber-700",
+  },
+  SIGNED: { label: "Signé", className: "bg-emerald-100 text-emerald-700" },
+  APPLIED: { label: "Appliqué", className: "bg-emerald-100 text-emerald-700" },
+};
+
+// Un statut inconnu du front s'affiche tel quel
+export const getAmendmentStatusLabel = (
+  status: TAmendmentStatus,
+): { label: string; className: string } =>
+  AMENDMENT_STATUS_LABELS[status] ?? {
+    label: status,
+    className: "bg-ui-separator text-ui-text/80",
+  };
+
+export const formatChangeValue = (
+  value: string | number | boolean | null,
+): string => {
+  if (value === null || value === "") {
+    return "Non défini";
+  }
+  if (typeof value === "boolean") {
+    return value ? "Oui" : "Non";
+  }
+  return String(value);
+};
