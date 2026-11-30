@@ -39,6 +39,9 @@ export interface IUser {
   createdAt?: string;
   modifiedAt: string;
   role?: EUserRole;
+  // Renvoyés par GET /auth/me: faux = les CGU ont changé depuis la dernière acceptation
+  termsUpToDate?: boolean;
+  currentTermsVersion?: string;
 }
 
 export interface IMainContactCompany {
@@ -49,10 +52,40 @@ export interface IMainContactCompany {
 }
 
 export enum EContractType {
-  NDA = "NDA",
-  CDI = "CDI",
-  BAIL = "BAIL",
   SERVICE = "SERVICE",
+  MAINTENANCE = "MAINTENANCE",
+  SUBSCRIPTION = "SUBSCRIPTION",
+  TELECOM = "TELECOM",
+  INSURANCE = "INSURANCE",
+  RENTAL = "RENTAL",
+  LEASING = "LEASING",
+  SUPPLIER = "SUPPLIER",
+  NDA = "NDA",
+  FREELANCE_SUBCONTRACT = "FREELANCE_SUBCONTRACT",
+  BAIL = "BAIL",
+  BAIL_COMMERCIAL = "BAIL_COMMERCIAL",
+  BAIL_PROFESSIONNEL = "BAIL_PROFESSIONNEL",
+  CDI = "CDI",
+  CDD = "CDD",
+  AVENANT = "AVENANT",
+  OTHER = "OTHER",
+}
+
+export enum EContractCategory {
+  CLIENTS = "CLIENTS",
+  SUPPLIERS = "SUPPLIERS",
+  PARTNERS = "PARTNERS",
+  REAL_ESTATE = "REAL_ESTATE",
+  EMPLOYMENT = "EMPLOYMENT",
+  OTHER = "OTHER",
+}
+
+// Réponse de GET /contracts/types
+export interface IContractTypeInfo {
+  code: EContractType;
+  label: string;
+  category: EContractCategory;
+  typicallyRenewable: boolean;
 }
 
 // Statut juridique d'un contrat. L'archivage est un booléen séparé (`archived`).

@@ -16,6 +16,7 @@ import {
   useVerifyRegistrationMutation,
 } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
+import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
 
 interface IOtpVerificationStep {
   email: string;
@@ -56,6 +57,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
       router.push("/fr/dashboard"); // adapte selon ta locale / route
     } catch (err: unknown) {
       const message =
+        getRateLimitMessage(err) ||
         (err as { data?: { message?: string } })?.data?.message ||
         "Code invalide ou expiré.";
       operationError(message);
@@ -85,6 +87,7 @@ export const OtpVerificationStep: FC<IOtpVerificationStep> = ({
       operationSuccess("Un nouveau code vient d'être envoyé.");
     } catch (err: unknown) {
       const message =
+        getRateLimitMessage(err) ||
         (err as { data?: { message?: string } })?.data?.message ||
         "Impossible de renvoyer le code pour le moment.";
       operationError(message);

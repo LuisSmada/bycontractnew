@@ -14,6 +14,8 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { PersonalDataSection } from "./PersonalDataSection";
+import { EmailNotificationsToggle } from "./EmailNotificationsToggle";
 import { useUpdateUserMutation } from "@/src/store/api/usersApiSlice";
 import { IUpdateUserRequest } from "@/src/types/apiResponseType";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
@@ -242,6 +244,10 @@ export const ProfileSection: FC<IProfileSection> = ({ currentUser }) => {
           </div>
         )}
       </form>
+
+      <EmailNotificationsToggle userId={currentUser.id} />
+
+      <PersonalDataSection />
 
       {/* ---------------------------------------------------- */}
       {/* ZONE DE DANGER : SUPPRESSION DU COMPTE               */}

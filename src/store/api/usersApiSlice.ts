@@ -3,7 +3,9 @@ import { apiSlice } from "./apiSlice";
 import {
   IChangePasswordRequest,
   IUpdateUserRequest,
+  IUserDetails,
 } from "@/src/types/apiResponseType";
+import { IConsentResponse } from "@/src/types/authTypes";
 
 export const userApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -26,6 +28,19 @@ export const userApiSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["User"],
     }),
+    getUserDetails: builder.query<IUserDetails, string>({
+      query: (id) => `/users/${id}`,
+      providesTags: ["User"],
+    }),
+    getConsent: builder.query<IConsentResponse, void>({
+      query: () => "/users/me/consent",
+      providesTags: ["User"],
+    }),
+    // Enregistre l'acceptation de la version courante des CGU (sans corps)
+    acceptConsent: builder.mutation<void, void>({
+      query: () => ({ url: "/users/me/consent", method: "POST" }),
+      invalidatesTags: ["User"],
+    }),
     // Suppression définitive du compte et de toutes ses données (réponse 200 vide).
     // Pas d'invalidation: l'appelant réinitialise tout le cache et déconnecte.
     deleteUser: builder.mutation<void, string>({
@@ -39,6 +54,9 @@ export const userApiSlice = apiSlice.injectEndpoints({
 });
 
 export const {
+  useGetUserDetailsQuery,
+  useGetConsentQuery,
+  useAcceptConsentMutation,
   useUpdateUserMutation,
   useChangePasswordMutation,
   useDeleteUserMutation,

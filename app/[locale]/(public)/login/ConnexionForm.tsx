@@ -9,6 +9,7 @@ import { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { PasswordInput } from "@/components/custom/PasswordInput";
 import { useLoginMutation } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
+import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useForm, Controller } from "react-hook-form";
@@ -61,7 +62,10 @@ export const ConnexionForm = () => {
       router.push("/fr/dashboard");
     } catch (err: unknown) {
       const error = err as FetchBaseQueryError;
-      if (error?.status === 401 || error?.status === 403) {
+      const rateLimitMessage = getRateLimitMessage(err);
+      if (rateLimitMessage) {
+        operationError(rateLimitMessage);
+      } else if (error?.status === 401 || error?.status === 403) {
         operationError("Identifiants incorrects. Veuillez réessayer.");
       } else {
         operationError(

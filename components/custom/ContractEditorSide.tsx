@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { assertsNonNullable } from "@/src/helpers/generic";
-import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
+import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { ContractModality } from "./ContractEditing/ContractModality";
 import { ContractSystemInformations } from "./ContractEditing/ContractSystemInformations";
 import { ContractClassification } from "./ContractEditing/ContractClassification";
@@ -14,9 +14,9 @@ import {
   TContractEditorContract,
   TContractEditorDocument,
 } from "@/src/types/apiResponseType";
-import { EContractType } from "@/src/model/entities";
+import { EContractStatus, EContractType } from "@/src/model/entities";
+import { LettersPanel } from "./ContractEditing/LettersPanel";
 import { isContractLocked } from "@/src/utils/documentsUtils";
-import { usePathname } from "next/navigation";
 
 interface IContractEditorSide {
   document: TContractEditorDocument | null;
@@ -48,6 +48,8 @@ export const ContractEditorSide = ({
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
+  const { types: contractTypes, isFromServer } = useContractTypes();
+
   const updateContractField = updateField as <
     K extends keyof TContractEditorContract,
   >(
@@ -62,6 +64,13 @@ export const ContractEditorSide = ({
     isSubscriptionReadOnly ||
     isSignaturePending ||
     (isDocumentContract && isContractLocked(document.status));
+
+  // Lettres de non-reconduction / résiliation: contrat signé ou actif, non archivé
+  const canPrepareLetters =
+    isDocumentContract &&
+    !document.archived &&
+    (document.status === EContractStatus.SIGNED ||
+      document.status === EContractStatus.ACTIVE);
 
   return (
     <div className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] md:flex h-full min-h-0">
@@ -93,9 +102,16 @@ export const ContractEditorSide = ({
               setIsSearching={setIsSearching}
               searchQuery={searchQuery}
               isSearching={isSearching}
-              onContractTypeChange={(value: EContractType) =>
-                updateContractField("contractType", value)
-              }
+              contractTypes={contractTypes}
+              onContractTypeChange={(value: EContractType) => {
+                updateContractField("contractType", value);
+                // Nouveau contrat uniquement: on propose la reconduction tacite
+                // pour les types généralement reconduits (indication du back).
+                const info = contractTypes.find((t) => t.code === value);
+                if (isFromServer && !document.id && info?.typicallyRenewable) {
+                  updateContractField("autoRenew", true);
+                }
+              }}
               onContractCompanyChange={(value: TCompanyInfos | null) =>
                 updateContractField("company", value)
               }
@@ -136,6 +152,14 @@ export const ContractEditorSide = ({
           {isDocumentContract && document.id && (
             <SignatureRequestPanel
               contractId={document.id}
+              isSubscriptionReadOnly={isSubscriptionReadOnly}
+            />
+          )}
+
+          {isDocumentContract && document.id && canPrepareLetters && (
+            <LettersPanel
+              contractId={document.id}
+              contractName={document.name}
               isSubscriptionReadOnly={isSubscriptionReadOnly}
             />
           )}

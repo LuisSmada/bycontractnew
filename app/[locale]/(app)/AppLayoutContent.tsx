@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
 import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
+import { TermsConsentDialog } from "./TermsConsentDialog";
 
 interface IAppLayoutContent {
   children: ReactNode;
@@ -62,6 +63,9 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
             <main className="flex-1 w-full">{children}</main>
           </div>
         </div>
+        {user.termsUpToDate === false && (
+          <TermsConsentDialog version={user.currentTermsVersion} />
+        )}
       </NavigationGuardProvider>
     );
   }

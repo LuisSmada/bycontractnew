@@ -255,7 +255,17 @@ export interface IParticularStakeholder extends IMainContactCompany {
 }
 
 // ------------------USER ------------------------//
+export interface IUserDetails {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  // Rappels d'échéance par email (vrai par défaut)
+  emailNotifications: boolean;
+}
+
 export interface IUpdateUserRequest {
+  emailNotifications: boolean;
   firstName: string;
   lastName: string;
   email: string;

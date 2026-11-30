@@ -32,13 +32,16 @@ export const getDefaultSigner = (
 
 // Règles du back (POST /contracts/{id}/signature-requests): 1 à 5 signataires,
 // nom et email obligatoires, emails valides et distincts.
-export const validateSigners = (signers: ISigner[]): string | null => {
+export const validateSigners = (
+  signers: ISigner[],
+  maxSigners: number = MAX_SIGNERS,
+): string | null => {
   if (signers.length < 1) {
     return "Ajoutez au moins un signataire.";
   }
 
-  if (signers.length > MAX_SIGNERS) {
-    return `Vous pouvez ajouter ${MAX_SIGNERS} signataires au maximum.`;
+  if (signers.length > maxSigners) {
+    return `Vous pouvez ajouter ${maxSigners} signataires au maximum.`;
   }
 
   const seenEmails = new Set<string>();

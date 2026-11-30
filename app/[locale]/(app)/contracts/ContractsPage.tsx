@@ -11,6 +11,7 @@ import {
 import { EContractStatus, TTableDocumentType } from "@/src/model/entities";
 import { IListContractResponse } from "@/src/types/apiResponseType";
 import {
+  useContractTypes,
   useGetAllContractsQuery,
   useLazyGetSignedContractUrlQuery,
   useUpdateContractMutation,
@@ -35,6 +36,7 @@ import { MarkAsSignedDialog } from "./components/MarkAsSignedDialog";
 import { SendForSignatureDialog } from "./components/SendForSignatureDialog";
 import { TerminateContractDialog } from "./components/TerminateContractDialog";
 import { getDefaultSigner } from "@/src/helpers/signature";
+import { getContractTypeLabel } from "@/src/helpers/contractTypes";
 import {
   DocumentsListView,
   IDocumentRowAction,
@@ -89,6 +91,7 @@ export const ContractsPage = () => {
   const [getSignedUrl] = useLazyGetSignedContractUrlQuery();
   const [updateContract] = useUpdateContractMutation();
   const { isReadOnly } = useSubscriptionAccess();
+  const { types: contractTypes } = useContractTypes();
 
   const documents = useMemo(
     () => (contracts ?? []).map(mapContract),
@@ -155,7 +158,10 @@ export const ContractsPage = () => {
     }
 
     const details: IInspectDetail[] = [
-      { label: "Type", value: contract.type },
+      {
+        label: "Type",
+        value: getContractTypeLabel(contract.type, contractTypes),
+      },
       { label: "Tiers", value: document.tier },
       { label: "Valeur", value: currencyFormatter.format(contract.value ?? 0) },
       {

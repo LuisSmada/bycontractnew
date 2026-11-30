@@ -14,6 +14,16 @@ export interface IRegisterInitiateRequest {
   lastName: string;
   email: string;
   password: string;
+  // Obligatoire: le back répond 400 sans acceptation des CGU
+  acceptTerms: true;
+}
+
+// GET /users/me/consent
+export interface IConsentResponse {
+  termsVersion: string | null;
+  termsAcceptedAt: string | null;
+  currentTermsVersion: string;
+  upToDate: boolean;
 }
 
 export interface IRegisterVerifyRequest {

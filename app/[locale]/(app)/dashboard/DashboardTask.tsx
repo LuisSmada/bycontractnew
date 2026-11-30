@@ -42,7 +42,7 @@ export const DashboardTask = ({
     <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-100 p-4 transition-all-custom hover:border-indigo-100 hover:bg-indigo-50/10 sm:flex-row sm:items-center">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
-          {icon ?? contractType}
+          {icon ?? contractType.slice(0, 4)}
         </div>
 
         <div>
