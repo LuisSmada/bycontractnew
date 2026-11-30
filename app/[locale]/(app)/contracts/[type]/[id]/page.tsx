@@ -61,7 +61,7 @@ export default function ContractUnit() {
       variablesDefinition: template.variablesDefinition ?? "",
       status: template.status,
       contractType: template.contractType ?? null,
-      shared: template.shared,
+      scope: template.scope,
       editable: template.editable,
       variableCount: template.variableCount,
       variables: template.variables ?? [],

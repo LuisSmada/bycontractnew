@@ -35,8 +35,11 @@ export interface ITemplateVariable {
   options: string[] | null;
 }
 
-// Un modèle partagé a été créé par un SUPER_ADMIN: tous les utilisateurs le voient
-// et l'utilisent, seul un SUPER_ADMIN le modifie (`editable` le dit pour l'utilisateur courant).
+// USER: modèle personnel. GLOBAL: modèle créé par un SUPER_ADMIN, visible et
+// utilisable par tous, modifiable seulement par un SUPER_ADMIN. Le scope ne se
+// saisit pas: il est déduit du rôle de l'auteur.
+export type TTemplateScope = "USER" | "GLOBAL";
+
 export interface ICreateTemplateRequest {
   name: string;
   body: object;
@@ -53,8 +56,9 @@ export interface ITemplateResponse {
   status: ETemplateStatus;
   // Null: le modèle vaut pour tous les types
   contractType: EContractType | null;
-  shared: boolean;
-  editable: boolean;
+  scope: TTemplateScope;
+  // Vrai si l'utilisateur courant peut modifier ou supprimer le modèle
+  editable?: boolean;
   variableCount: number;
   createdAt: string;
   modifiedAt: string;

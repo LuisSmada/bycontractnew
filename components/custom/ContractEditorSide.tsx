@@ -123,7 +123,7 @@ export const ContractEditorSide = ({
             >
               {isTemplateLocked
                 ? "Modèle fourni par BYCONTRACT : vous pouvez l'utiliser pour créer un contrat, mais pas le modifier."
-                : (document.shared ?? isSuperAdmin)
+                : (document.scope ? document.scope === "GLOBAL" : isSuperAdmin)
                   ? "Ce modèle est partagé : il est visible et utilisable par tous les utilisateurs."
                   : "Ce modèle est personnel : vous seul pouvez le voir et l'utiliser."}
             </p>

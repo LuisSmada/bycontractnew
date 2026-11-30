@@ -250,9 +250,10 @@ const ContractEditor = (props: IContractEditor) => {
   const isSignaturePending =
     signatureRequest?.status === ESignatureRequestStatus.PENDING;
 
-  // Modèle partagé: seul un SUPER_ADMIN le modifie (`editable`, calculé par le back)
+  // Modèle global: seul un SUPER_ADMIN le modifie (`editable`, calculé par le back)
   const isTemplateLocked =
-    !!workingDocument?.isTemplate && !canModifyTemplate(workingDocument);
+    !!workingDocument?.isTemplate &&
+    !canModifyTemplate(workingDocument, currentUser.role);
 
   const isNotEditable =
     isSubscriptionReadOnly ||

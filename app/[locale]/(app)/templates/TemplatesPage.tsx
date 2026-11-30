@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { ETemplateStatus, TTableDocumentType } from "@/src/model/entities";
 import { useGetAllTemplatesQuery } from "@/src/store/api/templatesApiSlice";
+import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { ITemplateResponse } from "@/src/types/apiResponseType";
 import { sanitizeDocumentStatus } from "@/src/utils/documentsUtils";
@@ -53,16 +54,23 @@ export const TemplatesPage = () => {
     refetch,
   } = useGetAllTemplatesQuery();
   const { types: contractTypes } = useContractTypes();
+  const { data: currentUser } = useGetCurrentUserQuery();
 
   const documents = useMemo(
     () => (templates ?? []).map(mapTemplate),
     [templates],
   );
 
-  // Le back calcule `editable`: un modèle partagé se consulte et s'utilise,
+  // Le back calcule `editable`: un modèle global se consulte et s'utilise,
   // mais seul un SUPER_ADMIN le modifie ou le supprime
   const canModify = (document: TTableDocumentType) =>
-    canModifyTemplate({ editable: document.isEditable });
+    canModifyTemplate(
+      {
+        scope: document.isGlobal ? "GLOBAL" : "USER",
+        editable: document.isEditable,
+      },
+      currentUser?.role,
+    );
 
   const variableCountById = useMemo(
     () => new Map((templates ?? []).map((t) => [t.id, t.variableCount])),
