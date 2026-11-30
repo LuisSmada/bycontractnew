@@ -59,6 +59,7 @@ export const apiSlice = createApi({
     "SignatureRequest",
     "Deadline",
     "Letter",
+    "Amendment",
     "CalendarFeed",
     "ParticularStakeholder",
     "Subscription",

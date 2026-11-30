@@ -20,9 +20,9 @@ export const DashboardCard = ({
   statsDescription,
 }: IDashboardCard) => {
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between hover:border-slate-200 hover:shadow-md transition-all-custom">
+    <div className="bg-white p-6 rounded-2xl border border-ui-separator/60 shadow-sm flex flex-col justify-between hover:border-ui-separator hover:shadow-md transition-all-custom">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+        <span className="text-xs font-semibold tracking-wider text-ui-textSubtle/80 uppercase">
           {title}
         </span>
         <div
@@ -34,7 +34,7 @@ export const DashboardCard = ({
       <div className="my-4 flex items-baseline gap-2">
         <span
           id="kpi-active"
-          className={`text-3xl font-bold font-display ${textColor === "text-emerald-600" || textColor === "text-indigo-600" ? "text-slate-900" : textColor}`}
+          className={`text-3xl font-bold font-display ${textColor === "text-emerald-600" || textColor === "text-ui-brand" ? "text-ui-text" : textColor}`}
         >
           {statsNumber}
         </span>
@@ -44,8 +44,8 @@ export const DashboardCard = ({
           {statsDescription}
         </span>
       </div>
-      {/* <div className="flex items-center justify-between border-t border-slate-50 pt-3">
-        <span className="text-xs text-slate-400">Tendance 30 jours</span>
+      {/* <div className="flex items-center justify-between border-t border-ui-bg pt-3">
+        <span className="text-xs text-ui-textSubtle/80">Tendance 30 jours</span>
         <svg
           className="w-16 h-6 text-emerald-500"
           fill="none"
@@ -57,14 +57,14 @@ export const DashboardCard = ({
         </svg>
       </div> */}
 
-      {/* <div className="flex items-center justify-between border-t border-slate-50 pt-3">
-            <span className="text-xs text-slate-400">
+      {/* <div className="flex items-center justify-between border-t border-ui-bg pt-3">
+            <span className="text-xs text-ui-textSubtle/80">
               Risque de tacite reconduction
             </span>
           </div> */}
 
-      {/* <div className="flex items-center justify-between border-t border-slate-50 pt-3">
-        <span className="text-xs text-slate-400">Temps moyen : 4.2h</span>
+      {/* <div className="flex items-center justify-between border-t border-ui-bg pt-3">
+        <span className="text-xs text-ui-textSubtle/80">Temps moyen : 4.2h</span>
       </div> */}
     </div>
   );

@@ -74,7 +74,7 @@ const DialogBody: FC<TDialogBodyProps> = ({ onClose, userId }) => {
       <div className="space-y-1.5">
         <label
           htmlFor="delete-account-confirmation"
-          className="text-xs font-semibold text-slate-700"
+          className="text-xs font-semibold text-ui-text/80"
         >
           Tapez <span className="font-bold">{CONFIRMATION_WORD}</span> pour
           confirmer

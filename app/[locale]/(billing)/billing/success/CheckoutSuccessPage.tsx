@@ -28,12 +28,12 @@ export default function CheckoutSuccessPage() {
   }, [dispatch]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-ui-bg flex flex-col items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-100 p-8 text-center"
+        className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-ui-separator/60 p-8 text-center"
       >
         <motion.div
           initial={{ scale: 0 }}
@@ -49,41 +49,41 @@ export default function CheckoutSuccessPage() {
           <CheckCircle2 className="w-10 h-10 text-emerald-500" />
         </motion.div>
 
-        <h1 className="text-2xl font-bold text-slate-900 mb-2 font-display">
+        <h1 className="text-2xl font-bold text-ui-text mb-2 font-display">
           Paiement réussi !
         </h1>
 
-        <p className="text-slate-500 text-sm mb-8 leading-relaxed">
+        <p className="text-ui-textSubtle text-sm mb-8 leading-relaxed">
           Merci pour votre confiance. Votre abonnement BYCONTRACT est maintenant
           actif.
         </p>
 
         {/* Info-bulle de synchronisation */}
-        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-8 text-left flex items-center gap-4 min-h-18">
+        <div className="bg-ui-bg border border-ui-separator/60 rounded-2xl p-4 mb-8 text-left flex items-center gap-4 min-h-18">
           {isSyncing ? (
             <>
               <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
-                <Loader2 className="w-5 h-5 text-indigo-600 animate-spin" />
+                <Loader2 className="w-5 h-5 text-ui-brand animate-spin" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-ui-text">
                   Synchronisation...
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ui-textSubtle mt-0.5">
                   Configuration de votre espace
                 </p>
               </div>
             </>
           ) : (
             <>
-              <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5 text-indigo-600" />
+              <div className="w-10 h-10 bg-ui-brand/5 rounded-xl flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5 text-ui-brand" />
               </div>
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-ui-text">
                   Organisation activée
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-ui-textSubtle mt-0.5">
                   Création et édition débloquées
                 </p>
               </motion.div>
@@ -95,7 +95,7 @@ export default function CheckoutSuccessPage() {
           <Button
             onClick={() => router.push("/fr/dashboard")}
             disabled={isSyncing}
-            className="w-full bg-ui-brand hover:bg-ui-brandHover text-white h-11 text-sm font-bold shadow-md shadow-indigo-200 disabled:opacity-50"
+            className="w-full bg-ui-brand hover:bg-ui-brandHover text-white h-11 text-sm font-bold shadow-md shadow-ui-brand/20 disabled:opacity-50"
           >
             Accéder à mon espace
             <ArrowRight className="w-4 h-4 ml-2" />

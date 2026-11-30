@@ -35,10 +35,10 @@ export default function SettingsPage() {
     >
       {/* HEADER */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight font-display text-slate-950">
+        <h1 className="text-3xl font-bold tracking-tight font-display text-ui-text">
           {"Paramètres de l'Organisation"}
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-ui-textSubtle mt-1">
           Gérez votre profil, vos collaborateurs et votre facturation SaaS.
         </p>
       </div>
@@ -54,14 +54,16 @@ export default function SettingsPage() {
                 className={cn(
                   "w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors text-left",
                   activeTab === item.id
-                    ? "bg-indigo-50 text-ui-brand" // Onglet Actif
-                    : "text-slate-600 bg-transparent hover:bg-slate-100", // Onglet Inactif
+                    ? "bg-ui-brand/5 text-ui-brand" // Onglet Actif
+                    : "text-ui-textSubtle bg-transparent hover:bg-ui-separator/60", // Onglet Inactif
                 )}
               >
                 <item.icon
                   className={cn(
                     "w-4 h-4",
-                    activeTab === item.id ? "text-ui-brand" : "text-slate-400",
+                    activeTab === item.id
+                      ? "text-ui-brand"
+                      : "text-ui-textSubtle/80",
                   )}
                 />
                 {item.label}
@@ -89,12 +91,12 @@ export default function SettingsPage() {
 
             {/* Zones prévues pour plus tard */}
             {activeTab === "team" && (
-              <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-center text-slate-500">
+              <div className="p-6 bg-ui-bg border border-ui-separator rounded-2xl text-center text-ui-textSubtle">
                 {"Gestion de l'équipe à venir..."}
               </div>
             )}
             {activeTab === "integrations" && (
-              <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-center text-slate-500">
+              <div className="p-6 bg-ui-bg border border-ui-separator rounded-2xl text-center text-ui-textSubtle">
                 Intégrations à venir...
               </div>
             )}

@@ -7,7 +7,9 @@ test("The current user should be setted correctly", () => {
   const fakeUserData: IUser = {
     firstName: "Adams",
     lastName: "AYO",
-    id: " 1",
+    id: "1",
+    email: "adams.ayo@exemple.fr",
+    modifiedAt: "2026-11-30T10:00:00",
   };
 
   const nextState = testReducer(

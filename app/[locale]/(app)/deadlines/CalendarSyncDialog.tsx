@@ -78,10 +78,10 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <h4 className="text-xs font-bold text-slate-900">
+        <h4 className="text-xs font-bold text-ui-text">
           Télécharger un fichier
         </h4>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-ui-textSubtle">
           Une photo de vos échéances ouvertes à importer dans votre calendrier.
           Elle n&apos;est pas mise à jour ensuite.
         </p>
@@ -95,18 +95,18 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         </Button>
       </section>
 
-      <section className="space-y-2 pt-4 border-t border-slate-100">
-        <h4 className="text-xs font-bold text-slate-900">
+      <section className="space-y-2 pt-4 border-t border-ui-separator/60">
+        <h4 className="text-xs font-bold text-ui-text">
           S&apos;abonner (mise à jour automatique)
         </h4>
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-ui-textSubtle">
           Ajoutez ce lien à Google Agenda, Outlook ou Apple Calendrier : vos
           échéances s&apos;y mettent à jour seules. Ce lien est personnel, ne le
           partagez pas.
         </p>
 
         {isLoading ? (
-          <Spinner className="size-4 text-indigo-600" />
+          <Spinner className="size-4 text-ui-brand" />
         ) : created ? (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
             </p>
             {isConfirmingRegenerate ? (
               <div className="space-y-2">
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-ui-textSubtle">
                   Générer un nouveau lien désactive l&apos;ancien : les
                   calendriers déjà abonnés cesseront de se mettre à jour.
                 </p>

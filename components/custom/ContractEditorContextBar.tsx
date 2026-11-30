@@ -47,11 +47,11 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
   const isNewDocument = path.includes("new");
 
   return (
-    <div className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
+    <div className="h-14 bg-white border-b border-ui-separator flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
       <div className="flex items-center gap-4">
         <Button
           onClick={() => router.back()}
-          className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer bg-transparent hover:bg-transparent"
+          className="text-ui-textSubtle/80 hover:text-ui-brand transition-colors cursor-pointer bg-transparent hover:bg-transparent"
           title="Retour aux contrats"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -65,14 +65,14 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
           placeholder="Nouveau document sans titre"
           onChange={(e) => updateField("name", e.target.value)}
           readOnly={isLocked}
-          className="text-lg font-bold font-sans text-slate-900 bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-slate-50"
+          className="text-lg font-bold font-sans text-ui-text bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-ui-bg"
         />
       </div>
 
       <div className="flex items-center gap-3">
         {!isNewDocument && (
           <Button
-            className="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-transparent hover:bg-slate-100 rounded-lg transition-colors border border-transparent hover:border-slate-200 cursor-pointer hidden sm:block"
+            className="px-3 py-1.5 text-xs font-semibold text-ui-textSubtle bg-transparent hover:bg-ui-separator/60 rounded-lg transition-colors border border-transparent hover:border-ui-separator cursor-pointer hidden sm:block"
             onClick={() =>
               downloadContractPdf(
                 workingDocument?.id ?? "",

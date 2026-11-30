@@ -62,22 +62,22 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
         )}
 
         {/* Encart Plan & Date */}
-        <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl">
+        <div className="flex items-center justify-between p-4 bg-ui-bg border border-ui-separator/60 rounded-xl">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <p className="text-xs font-semibold text-ui-textSubtle uppercase tracking-wider">
               Plan {planName}
             </p>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-bold font-display text-slate-900">
+              <span className="text-2xl font-bold font-display text-ui-text">
                 {planPrice}
               </span>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs text-slate-500 mb-1">
+            <p className="text-xs text-ui-textSubtle mb-1">
               {cancelAtPeriodEnd ? "Fin d'accès le" : "Prochaine facturation"}
             </p>
-            <p className="text-sm font-bold text-slate-800">
+            <p className="text-sm font-bold text-ui-text/90">
               {nextBillingDate}
             </p>
           </div>
@@ -85,18 +85,18 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
 
         {/* Moyen de paiement */}
         <div>
-          <h3 className="text-sm font-bold text-slate-900 mb-3">
+          <h3 className="text-sm font-bold text-ui-text mb-3">
             Moyen de paiement
           </h3>
-          <div className="flex items-center justify-between p-4 border border-slate-200 rounded-xl bg-white">
+          <div className="flex items-center justify-between p-4 border border-ui-separator rounded-xl bg-white">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-8 bg-slate-100 rounded border border-slate-200 flex items-center justify-center">
-                <span className="text-[10px] font-bold text-slate-600">
+              <div className="w-12 h-8 bg-ui-separator/60 rounded border border-ui-separator flex items-center justify-center">
+                <span className="text-[10px] font-bold text-ui-textSubtle">
                   {cardBrand}
                 </span>
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-800">
+                <p className="text-sm font-medium text-ui-text/90">
                   Carte terminant par •••• {cardLast4}
                 </p>
                 <p className="text-[10px] text-emerald-600 font-medium">
@@ -122,7 +122,7 @@ export const SubscriptionActive: FC<ISubscriptionActive> = ({
       />
 
       {/* Footer Actions */}
-      <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+      <div className="p-4 border-t border-ui-separator/60 bg-ui-bg flex items-center justify-between">
         {cancelAtPeriodEnd ? (
           <Button
             onClick={handleReactivateSubscription}

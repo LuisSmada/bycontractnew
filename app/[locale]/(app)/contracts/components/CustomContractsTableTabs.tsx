@@ -16,6 +16,8 @@ import React, { useMemo } from "react";
 
 interface ICustomContractsTableTabs {
   documents: TTableDocumentType[];
+  // Documents restants après filtres et recherche: base des compteurs
+  countedDocuments: TTableDocumentType[];
   searchQuery: string;
   setSearchQuery: (value: string) => void;
   activeTab: EContractsListTabs | ETemplateListTabs | string;
@@ -31,6 +33,7 @@ interface ICustomContractsTableTabs {
 
 export const CustomContractsTableTabs = ({
   documents,
+  countedDocuments,
   searchQuery,
   setSearchQuery,
   activeTab,
@@ -43,7 +46,7 @@ export const CustomContractsTableTabs = ({
 }: ICustomContractsTableTabs) => {
   const counts = useMemo(() => {
     const countFor = (tab: EContractsListTabs) =>
-      documents.filter((d) => matchesDocumentTab(d, tab)).length;
+      countedDocuments.filter((d) => matchesDocumentTab(d, tab)).length;
 
     return {
       [EContractsListTabs.ALL]: countFor(EContractsListTabs.ALL),
@@ -55,7 +58,7 @@ export const CustomContractsTableTabs = ({
       [EContractsListTabs.DRAFT]: countFor(EContractsListTabs.DRAFT),
       [EContractsListTabs.ARCHIVED]: countFor(EContractsListTabs.ARCHIVED),
     };
-  }, [documents]);
+  }, [countedDocuments]);
 
   const CONTRACTS_TABS = [
     {
@@ -63,7 +66,7 @@ export const CustomContractsTableTabs = ({
       label: "Tous",
       count: counts[EContractsListTabs.ALL],
       color: "text-ui-brand",
-      badgeClass: "bg-indigo-50 text-ui-brand",
+      badgeClass: "bg-ui-brand/5 text-ui-brand",
     },
     {
       id: EContractsListTabs.ACTIVE,
@@ -90,23 +93,23 @@ export const CustomContractsTableTabs = ({
       id: EContractsListTabs.DRAFT,
       label: "Brouillons",
       count: counts[EContractsListTabs.DRAFT],
-      color: "text-indigo-700",
-      badgeClass: "bg-indigo-100 text-indigo-700",
+      color: "text-ui-brandHover",
+      badgeClass: "bg-ui-brand/10 text-ui-brandHover",
     },
     { id: "separator", isSeparator: true },
     {
       id: EContractsListTabs.ARCHIVED, // Ou ETemplateListTabs.ARCHIVED pour la page Modèles
       label: "Archivés",
       count: counts[EContractsListTabs.ARCHIVED],
-      color: "text-slate-700",
-      badgeClass: "bg-slate-200 text-slate-700", // Le bg-slate-200 offre un meilleur contraste ici
+      color: "text-ui-text/80",
+      badgeClass: "bg-ui-separator text-ui-text/80", // Le bg-ui-separator offre un meilleur contraste ici
     },
     // {
     //   id: EContractsListTabs.TEMPLATE,
     //   label: "Modèles",
     //   count: counts[EContractsListTabs.TEMPLATE],
-    //   color: "text-indigo-700",
-    //   badgeClass: "bg-indigo-100 text-indigo-700",
+    //   color: "text-ui-brandHover",
+    //   badgeClass: "bg-ui-brand/10 text-ui-brandHover",
     // },
   ];
 
@@ -116,7 +119,7 @@ export const CustomContractsTableTabs = ({
       label: "Tous",
       count: counts[EContractsListTabs.ALL],
       color: "text-ui-brand",
-      badgeClass: "bg-indigo-50 text-ui-brand",
+      badgeClass: "bg-ui-brand/5 text-ui-brand",
     },
     {
       id: EContractsListTabs.ACTIVE,
@@ -129,36 +132,36 @@ export const CustomContractsTableTabs = ({
       id: EContractsListTabs.DRAFT,
       label: "Brouillons",
       count: counts[EContractsListTabs.DRAFT],
-      color: "text-indigo-700",
-      badgeClass: "bg-indigo-100 text-indigo-700",
+      color: "text-ui-brandHover",
+      badgeClass: "bg-ui-brand/10 text-ui-brandHover",
     },
     { id: "separator", isSeparator: true },
     {
       id: EContractsListTabs.ARCHIVED, // Ou ETemplateListTabs.ARCHIVED pour la page Modèles
       label: "Archivés",
       count: counts[EContractsListTabs.ARCHIVED],
-      color: "text-slate-700",
-      badgeClass: "bg-slate-200 text-slate-700", // Le bg-slate-200 offre un meilleur contraste ici
+      color: "text-ui-text/80",
+      badgeClass: "bg-ui-separator text-ui-text/80", // Le bg-ui-separator offre un meilleur contraste ici
     },
   ];
 
   const TABS = isForTemplates ? TEMPLATES_TABS : CONTRACTS_TABS;
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 pb-5 gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-ui-separator pb-5 gap-4">
       {/* Onglets (Pills animés) */}
-      <div className="bg-slate-100/80 p-1 rounded-xl flex items-center gap-1 border border-slate-200/40 self-start">
+      <div className="bg-ui-separator/80 p-1 rounded-xl flex items-center gap-1 border border-ui-separator/40 self-start">
         {TABS.map((tab, idx) => {
           if (tab.isSeparator) {
             return (
-              <div key={`sep-${idx}`} className="w-px h-6 bg-slate-300 mx-1" />
+              <div key={`sep-${idx}`} className="w-px h-6 bg-ui-border mx-1" />
             );
           }
 
           const isActive = activeTab === tab.id;
           const isTabActiveClass = isActive
-            ? `bg-white shadow-sm border border-slate-200/50 ${tab.color} hover:bg-white`
-            : "bg-transparent text-slate-500 hover:text-slate-900 hover:bg-transparent";
+            ? `bg-white shadow-sm border border-ui-separator/50 ${tab.color} hover:bg-white`
+            : "bg-transparent text-ui-textSubtle hover:text-ui-text hover:bg-transparent";
 
           return (
             <Button
@@ -172,7 +175,7 @@ export const CustomContractsTableTabs = ({
             >
               {tab.label}
               <span
-                className={`px-1.5 py-0.5 rounded-md text-xs font-semibold ${isActive ? tab.badgeClass : "bg-slate-200/60 text-slate-600"}`}
+                className={`px-1.5 py-0.5 rounded-md text-xs font-semibold ${isActive ? tab.badgeClass : "bg-ui-separator/60 text-ui-textSubtle"}`}
               >
                 {tab.count}
               </span>
@@ -194,7 +197,7 @@ export const CustomContractsTableTabs = ({
       {/* Recherche et Filtres */}
       <div className="flex items-center gap-3">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-ui-textSubtle/80 absolute left-2.5 top-2.5" />
           <Input
             type="text"
             placeholder="Rechercher..."

@@ -25,15 +25,15 @@ export const UnsavedChangesDialog = ({
     >
       <DialogContent className="bg-white rounded-3xl w-120 shadow-2xl overflow-hidden p-0">
         <DialogHeader>
-          <div className="p-6 bg-slate-50 border-b border-slate-100 text-center relative overflow-hidden">
-            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center mx-auto mb-4 relative z-10 text-rose-500">
+          <div className="p-6 bg-ui-bg border-b border-ui-separator/60 text-center relative overflow-hidden">
+            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-ui-separator flex items-center justify-center mx-auto mb-4 relative z-10 text-rose-500">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
-            <h2 className="text-xl font-bold font-display text-slate-900 relative z-10">
+            <h2 className="text-xl font-bold font-display text-ui-text relative z-10">
               Modifications non sauvegardées
             </h2>
-            <p className="text-sm text-slate-500 mt-2 relative z-10 px-4">
+            <p className="text-sm text-ui-textSubtle mt-2 relative z-10 px-4">
               Vous avez apporté des modifications à ce document. Si vous quittez
               maintenant, toutes les modifications non enregistrées seront
               perdues.
@@ -44,7 +44,7 @@ export const UnsavedChangesDialog = ({
         <div className="p-6 bg-white space-y-3">
           <Button
             onClick={() => setIsUnsavedModalOpened(false)}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-3 bg-ui-brand hover:bg-ui-brandHover text-white rounded-xl text-sm font-bold shadow-sm transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Rester sur la page
@@ -55,7 +55,7 @@ export const UnsavedChangesDialog = ({
               onConfirmLeave();
               setIsUnsavedModalOpened(false);
             }}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-3 bg-white border border-ui-separator hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-ui-textSubtle rounded-xl text-sm font-semibold transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
             Quitter sans sauvegarder

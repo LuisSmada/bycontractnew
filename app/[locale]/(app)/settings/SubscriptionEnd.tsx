@@ -37,11 +37,11 @@ export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
           </div>
         </div>
       </div>
-      <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+      <div className="p-4 border-t border-ui-separator/60 bg-ui-bg flex justify-end">
         {isPastDue ? (
           <Button
             onClick={() => setIsCardDialogOpen(true)}
-            className="bg-slate-900 hover:bg-slate-800 text-white"
+            className="bg-ui-text hover:bg-ui-text/90 text-white"
           >
             Mettre à jour ma carte
           </Button>
@@ -49,7 +49,7 @@ export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
           <Button
             onClick={handleSubscribe}
             disabled={isCreatingCheckoutSession}
-            className="bg-slate-900 hover:bg-slate-800 text-white"
+            className="bg-ui-text hover:bg-ui-text/90 text-white"
           >
             {isCreatingCheckoutSession ? (
               <Spinner className="size-4" />

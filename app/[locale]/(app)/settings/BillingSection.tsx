@@ -111,8 +111,8 @@ export const BillingSection = () => {
   // Statut inconnu: on n'affiche surtout pas la vue d'essai (et son CTA d'abonnement)
   if (isLoadingSubscription) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 flex items-center justify-center gap-2 text-sm text-slate-500">
-        <Spinner className="size-4 text-indigo-600" />
+      <div className="bg-white rounded-2xl border border-ui-separator shadow-sm p-10 flex items-center justify-center gap-2 text-sm text-ui-textSubtle">
+        <Spinner className="size-4 text-ui-brand" />
         Chargement de votre abonnement...
       </div>
     );
@@ -129,7 +129,7 @@ export const BillingSection = () => {
         </div>
         <Button
           onClick={() => refetchSubscription()}
-          className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+          className="bg-ui-text hover:bg-ui-text/90 text-white text-xs font-bold"
         >
           Réessayer
         </Button>
@@ -202,11 +202,11 @@ export const BillingSection = () => {
   const StatusIcon = headerConfig.Icon;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* HEADER COMMUN */}
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div className="p-6 border-b border-ui-separator/60 flex items-center justify-between bg-ui-bg/50">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-ui-text flex items-center gap-2">
             Votre Abonnement
             <span
               className={cn(
@@ -218,7 +218,7 @@ export const BillingSection = () => {
               {headerConfig.label}
             </span>
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-ui-textSubtle mt-1">
             Gérez votre plan, vos moyens de paiement et vos factures.
           </p>
         </div>

@@ -18,14 +18,16 @@ export const ContractSystemInformations = (
   const isNewDocument = path.includes("new");
 
   return (
-    <div className="space-y-3 pt-6 border-t border-slate-100">
-      <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
+    <div className="space-y-3 pt-6 border-t border-ui-separator/60">
+      <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
         Informations Système
       </h4>
 
-      <div className="bg-slate-50 rounded-xl border border-slate-100 p-3 space-y-3">
-        <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/60">
-          <span className="text-slate-500 font-semibold">Statut actuel</span>
+      <div className="bg-ui-bg rounded-xl border border-ui-separator/60 p-3 space-y-3">
+        <div className="flex items-center justify-between text-xs pb-2 border-b border-ui-separator/60">
+          <span className="text-ui-textSubtle font-semibold">
+            Statut actuel
+          </span>
           <span className="font-bold text-amber-600 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded-md">
             {traductContractStatus(
               props.document?.status ?? EContractStatus.DRAFT,
@@ -36,35 +38,35 @@ export const ContractSystemInformations = (
         {!isNewDocument && (
           <>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 flex items-center gap-1.5">
+              <span className="text-ui-textSubtle flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" /> Auteur
               </span>
-              <span className="font-medium text-slate-800">{`${props.document?.author.firstName} ${props.document?.author.lastName}`}</span>
+              <span className="font-medium text-ui-text/90">{`${props.document?.author.firstName} ${props.document?.author.lastName}`}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 flex items-center gap-1.5">
+              <span className="text-ui-textSubtle flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> Créé le
               </span>
-              <span className="font-medium text-slate-800">
+              <span className="font-medium text-ui-text/90">
                 {sanitizeDate(props.document?.createdAt ?? "")}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500 flex items-center gap-1.5">
+              <span className="text-ui-textSubtle flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> Modifié le
               </span>
-              <span className="font-medium text-slate-800">
+              <span className="font-medium text-ui-text/90">
                 {sanitizeDate(props.document?.modifiedAt ?? "")}
               </span>
             </div>
           </>
         )}
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-500 flex items-center gap-1.5">
+          <span className="text-ui-textSubtle flex items-center gap-1.5">
             <FileBadge2 className="w-3.5 h-3.5" /> Modèle source
           </span>
           <span
-            className="font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded cursor-pointer hover:bg-indigo-100 transition-colors truncate max-w-25"
+            className="font-medium text-ui-brand bg-ui-brand/5 px-1.5 py-0.5 rounded cursor-pointer hover:bg-ui-brand/10 transition-colors truncate max-w-25"
             title="NDA Standard V2"
           >
             {props.templateName ? props.templateName : "Aucun"}
@@ -75,12 +77,12 @@ export const ContractSystemInformations = (
       {/* Notes Internes */}
       {/* {!isReadOnly && (
               <div className="mt-4 space-y-1.5">
-                <label className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                <label className="text-[11px] font-semibold text-ui-textSubtle flex items-center gap-1.5">
                   <FileText className="w-3 h-3" /> Notes internes (privé)
                 </label>
                 <textarea
                   placeholder="Commentaire caché pour l'équipe..."
-                  className="w-full text-xs border border-slate-200 rounded-lg p-2.5 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none resize-none min-h-[80px]"
+                  className="w-full text-xs border border-ui-separator rounded-lg p-2.5 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none resize-none min-h-[80px]"
                 ></textarea>
               </div>
             )} */}

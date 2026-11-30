@@ -17,14 +17,14 @@ export const DashboardRecentActivity = ({
   const router = useRouter();
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-      <h2 className="text-md font-bold font-display text-slate-950 flex items-center gap-2">
-        <Activity className="w-4 h-4 text-slate-400" />
+    <div className="bg-white p-6 rounded-2xl border border-ui-separator/60 shadow-sm space-y-4">
+      <h2 className="text-md font-bold font-display text-ui-text flex items-center gap-2">
+        <Activity className="w-4 h-4 text-ui-textSubtle/80" />
         Activité récente
       </h2>
 
       {activities.length === 0 ? (
-        <p className="text-xs text-slate-400 py-4 text-center">
+        <p className="text-xs text-ui-textSubtle/80 py-4 text-center">
           Aucune activité pour le moment.
         </p>
       ) : (
@@ -36,15 +36,15 @@ export const DashboardRecentActivity = ({
                 onClick={() =>
                   router.push(`/fr/contracts/contract/${activity.contractId}`)
                 }
-                className="w-full flex items-start gap-2 text-left p-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                className="w-full flex items-start gap-2 text-left p-2 rounded-lg hover:bg-ui-bg transition-colors cursor-pointer"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                <p className="text-slate-600 min-w-0">
-                  <span className="font-semibold text-slate-800">
+                <span className="w-1.5 h-1.5 rounded-full bg-ui-textSubtle/80 mt-1.5 shrink-0" />
+                <p className="text-ui-textSubtle min-w-0">
+                  <span className="font-semibold text-ui-text/90">
                     {activity.contractName}
                   </span>{" "}
                   {activity.label}
-                  <span className="block text-[10px] text-slate-400 mt-0.5">
+                  <span className="block text-[10px] text-ui-textSubtle/80 mt-0.5">
                     {formatRelativeTime(activity.date)}
                   </span>
                 </p>

@@ -14,13 +14,13 @@ export const ActionBtn = ({
   <Tooltip>
     <TooltipTrigger
       onClick={onClick}
-      className={`p-1.5 hover:bg-white rounded-md transition-all cursor-pointer ${isNeutral ? "text-slate-600" : "text-indigo-600"}`}
+      className={`p-1.5 hover:bg-white rounded-md transition-all cursor-pointer ${isNeutral ? "text-ui-textSubtle" : "text-ui-brand"}`}
     >
       <Icon className="w-4 h-4" />
     </TooltipTrigger>
     <TooltipContent
       side="top"
-      className="bg-slate-900 text-white text-xs px-2.5 py-1.5"
+      className="bg-ui-text text-white text-xs px-2.5 py-1.5"
     >
       {title}
     </TooltipContent>

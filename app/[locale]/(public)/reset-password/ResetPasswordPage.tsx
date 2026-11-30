@@ -13,15 +13,15 @@ import { cn } from "@/lib/utils";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { useResetPasswordMutation } from "@/src/store/api/authApiSlice";
+import { newPasswordSchema } from "@/src/helpers/validation";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PasswordInput } from "@/components/custom/PasswordInput";
 
 const resetPasswordSchema = z
   .object({
-    newPassword: z
-      .string()
-      .min(8, "Le mot de passe doit contenir au moins 8 caractères."),
-    confirmPassword: z.string(),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string().min(1, "Veuillez confirmer le mot de passe."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Les mots de passe ne correspondent pas.",
@@ -60,15 +60,41 @@ export const ResetPasswordPage = () => {
       operationSuccess("Votre mot de passe a été modifié avec succès.");
       router.push("/fr/login");
     } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 400 || status === 404 || status === 410) {
+        operationError(
+          "Le lien est invalide ou a expiré. Veuillez refaire une demande.",
+        );
+        return;
+      }
       responseErrorApi(err);
-      operationError(
-        "Le lien est invalide ou a expiré. Veuillez refaire une demande.",
-      );
     }
   };
 
   const getErrorClass = (hasError: boolean) =>
     hasError ? "border-red-500 focus-visible:ring-red-500" : "";
+
+  if (!token) {
+    return (
+      <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-center relative">
+        <div className="flex flex-col w-full max-w-sm">
+          <h1 className="text-2xl font-bold text-ui-text mb-2">
+            Lien invalide
+          </h1>
+          <p className="text-sm text-ui-textSubtle font-medium mb-8">
+            Ce lien de réinitialisation est incomplet ou a expiré. Refaites une
+            demande pour recevoir un nouveau lien.
+          </p>
+          <Link
+            href="/fr/forgot-password"
+            className="primary-button w-full justify-center text-center py-2"
+          >
+            Demander un nouveau lien
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-center relative overflow-y-auto custom-scrollbar ">
@@ -84,6 +110,7 @@ export const ResetPasswordPage = () => {
 
       <form
         onSubmit={handleSubmit(onSubmit)}
+        noValidate
         className="flex flex-col w-full max-w-sm"
       >
         <h1 className="text-2xl font-bold text-ui-text mb-2">
@@ -94,17 +121,12 @@ export const ResetPasswordPage = () => {
         </p>
 
         <div className="flex flex-col mb-4">
-          <div className="flex justify-between items-center">
-            <Label className="text-sm font-medium text-ui-text mb-1">
-              Nouveau mot de passe
-            </Label>
-            {errors.newPassword && (
-              <span className="text-[10px] text-red-500 mt-1">
-                {errors.newPassword.message}
-              </span>
-            )}
-          </div>
+          <Label className="text-sm font-medium text-ui-text mb-1">
+            Nouveau mot de passe
+          </Label>
           <PasswordInput
+            autoComplete="new-password"
+            maxLength={128}
             className={cn(
               "input-form focus-visible:ring-transparent",
               getErrorClass(!!errors.newPassword),
@@ -112,20 +134,24 @@ export const ResetPasswordPage = () => {
             disabled={isLoading}
             {...register("newPassword")}
           />
+          {errors.newPassword ? (
+            <span className="text-xs text-red-500 mt-1">
+              {errors.newPassword.message}
+            </span>
+          ) : (
+            <span className="text-xs text-ui-textSubtle mt-1">
+              8 caractères minimum, avec au moins une lettre et un chiffre.
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col mb-8">
-          <div className="flex justify-between items-center">
-            <Label className="text-sm font-medium text-ui-text mb-1">
-              Confirmer le mot de passe
-            </Label>
-            {errors.confirmPassword && (
-              <span className="text-[10px] text-red-500 mt-1">
-                {errors.confirmPassword.message}
-              </span>
-            )}
-          </div>
+          <Label className="text-sm font-medium text-ui-text mb-1">
+            Confirmer le mot de passe
+          </Label>
           <PasswordInput
+            autoComplete="new-password"
+            maxLength={128}
             className={cn(
               "input-form focus-visible:ring-transparent",
               getErrorClass(!!errors.confirmPassword),
@@ -133,6 +159,11 @@ export const ResetPasswordPage = () => {
             disabled={isLoading}
             {...register("confirmPassword")}
           />
+          {errors.confirmPassword && (
+            <span className="text-xs text-red-500 mt-1">
+              {errors.confirmPassword.message}
+            </span>
+          )}
         </div>
 
         <Button

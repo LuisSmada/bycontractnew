@@ -124,15 +124,19 @@ export const subscriptionStatusDataSelector = createSelector(
   (subscriptionStatusData) => subscriptionStatusData.data,
 );
 
-// Le back calcule `readOnly` (ex: essai terminé); à défaut on le déduit du statut.
+const WRITABLE_STATUSES: string[] = [
+  ESubscriptionStatus.ACTIVE,
+  ESubscriptionStatus.TRIALING,
+  ESubscriptionStatus.CANCEL_AT_THE_END,
+];
+
+// Lecture seule dès que l'abonnement n'est pas actif (inactif, impayé, annulé,
+// expiré, statut inconnu...) ou que le back le demande (`readOnly`, ex: essai terminé).
 export const isSubscriptionReadOnly = (
   status: ESubscriptionStatus,
   readOnly?: boolean,
 ): boolean =>
-  readOnly ??
-  (status === ESubscriptionStatus.CANCELED ||
-    status === ESubscriptionStatus.PAST_DUE ||
-    status === ESubscriptionStatus.INACTIVE);
+  readOnly === true || !WRITABLE_STATUSES.includes(status?.toLowerCase());
 
 // Tant que le statut est inconnu on n'empêche rien: le backend reste l'autorité.
 export const useSubscriptionAccess = (): { isReadOnly: boolean } => {

@@ -59,7 +59,7 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({ version }) => {
         className="sm:max-w-md bg-white rounded-2xl"
       >
         <DialogHeader>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-ui-brand flex items-center justify-center mb-2">
+          <div className="w-12 h-12 rounded-2xl bg-ui-brand/5 text-ui-brand flex items-center justify-center mb-2">
             <ScrollText className="w-6 h-6" />
           </div>
           <DialogTitle className="text-lg font-bold text-ui-text">
@@ -88,7 +88,7 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({ version }) => {
             disabled={isLoading}
             className="mt-0.5 w-4 h-4 cursor-pointer data-checked:bg-ui-brand"
           />
-          <span className="text-xs text-slate-700">
+          <span className="text-xs text-ui-text/80">
             J&apos;ai lu et j&apos;accepte les conditions générales
             d&apos;utilisation.
           </span>

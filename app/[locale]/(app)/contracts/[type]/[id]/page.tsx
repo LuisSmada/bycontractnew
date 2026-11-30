@@ -58,8 +58,15 @@ export default function ContractUnit() {
         firstName: template.author.firstName,
         lastName: template.author.lastName,
       },
-      variablesDefinition: "",
+      variablesDefinition: template.variablesDefinition ?? "",
       status: template.status,
+      contractType: template.contractType ?? null,
+      shared: template.shared,
+      editable: template.editable,
+      variableCount: template.variableCount,
+      variables: template.variables ?? [],
+      undefinedVariables: template.undefinedVariables ?? [],
+      unusedVariables: template.unusedVariables ?? [],
     };
 
     return <ContractEditorWrapper document={document} />;

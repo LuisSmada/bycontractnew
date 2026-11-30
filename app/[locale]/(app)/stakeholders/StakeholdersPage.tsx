@@ -108,10 +108,10 @@ export const StakeholdersPage = () => {
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight font-display text-slate-950">
+            <h1 className="text-3xl font-bold tracking-tight font-display text-ui-text">
               Annuaire des Tiers
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-ui-textSubtle mt-1">
               Gérez vos clients, fournisseurs et partenaires liés à vos
               contrats.
             </p>
@@ -124,7 +124,7 @@ export const StakeholdersPage = () => {
                 <Plus className="w-4 h-4" />
                 Ajouter un tiers
               </SheetTrigger>
-              <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-slate-200 p-0">
+              <SheetContent className="w-full sm:max-w-md overflow-y-auto border-l border-ui-separator p-0">
                 {/* On passe la fonction de fermeture au formulaire pour le fermer après la sauvegarde */}
                 <StakeholderForm
                   sthToModify={sthToModify}
@@ -145,14 +145,14 @@ export const StakeholdersPage = () => {
               setSearchQuery(e.target.value);
               setPage(1);
             }}
-            className="w-full pl-10 pr-4 py-2.5 border border-slate-200 bg-white rounded-xl text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
+            className="w-full pl-10 pr-4 py-2.5 border border-ui-separator bg-white rounded-xl text-sm outline-none focus:border-ui-brand focus:ring-2 focus:ring-ui-brand/10 transition-all"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-ui-textSubtle/80 absolute left-3.5 top-3" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredStakeholders.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-slate-500">
+            <div className="col-span-full py-12 text-center text-ui-textSubtle">
               {searchQuery
                 ? `Aucun tiers trouvé pour ${searchQuery}.`
                 : "Aucun tiers."}
@@ -172,12 +172,12 @@ export const StakeholdersPage = () => {
 
         {filteredStakeholders.length > ITEMS_PER_PAGE && (
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">
-              <span className="font-bold text-slate-700">
+            <p className="text-xs font-medium text-ui-textSubtle">
+              <span className="font-bold text-ui-text/80">
                 {startIndex + 1} à {endIndex}
               </span>{" "}
               sur{" "}
-              <span className="font-bold text-slate-700">
+              <span className="font-bold text-ui-text/80">
                 {filteredStakeholders.length}
               </span>
             </p>
@@ -188,12 +188,12 @@ export const StakeholdersPage = () => {
                 onClick={() => setPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 aria-label="Page précédente"
-                className="p-2 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 text-xs font-bold text-slate-400">
-                Page <span className="text-slate-700">{currentPage}</span> /{" "}
+              <span className="px-2 text-xs font-bold text-ui-textSubtle/80">
+                Page <span className="text-ui-text/80">{currentPage}</span> /{" "}
                 {totalPages}
               </span>
               <button
@@ -201,7 +201,7 @@ export const StakeholdersPage = () => {
                 onClick={() => setPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 aria-label="Page suivante"
-                className="p-2 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

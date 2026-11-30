@@ -22,7 +22,7 @@ export const LETTER_STATUS_LABELS: Record<
 > = {
   [ELetterStatus.DRAFT]: {
     label: "Brouillon",
-    className: "bg-indigo-100 text-indigo-700",
+    className: "bg-ui-brand/10 text-ui-brandHover",
   },
   [ELetterStatus.AWAITING_SIGNATURE]: {
     label: "À signer",

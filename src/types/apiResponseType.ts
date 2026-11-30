@@ -19,10 +19,31 @@ export interface PageResponse<T> {
 
 // ------------------TEMPLATE------------------------//
 
+export type TTemplateVariableType =
+  "TEXT" | "LONG_TEXT" | "NUMBER" | "CURRENCY" | "DATE" | "BOOLEAN" | "SELECT";
+
+// Utilisée dans le texte avec {{key}}. Une valeur par défaut est toujours du texte
+// (nombre, date YYYY-MM-DD, "true" / "false" ou une des options).
+export interface ITemplateVariable {
+  key: string;
+  label: string;
+  type: TTemplateVariableType;
+  required: boolean;
+  defaultValue: string | null;
+  description: string | null;
+  // SELECT uniquement (1 à 50)
+  options: string[] | null;
+}
+
+// Un modèle partagé a été créé par un SUPER_ADMIN: tous les utilisateurs le voient
+// et l'utilisent, seul un SUPER_ADMIN le modifie (`editable` le dit pour l'utilisateur courant).
 export interface ICreateTemplateRequest {
   name: string;
-  status: ETemplateStatus;
   body: object;
+  // Absent = DRAFT
+  status?: ETemplateStatus;
+  contractType?: EContractType | null;
+  variables?: Partial<ITemplateVariable>[];
 }
 
 export interface ITemplateResponse {
@@ -30,20 +51,36 @@ export interface ITemplateResponse {
   name: string;
   author: TAuthorInfos;
   status: ETemplateStatus;
+  // Null: le modèle vaut pour tous les types
+  contractType: EContractType | null;
+  shared: boolean;
+  editable: boolean;
+  variableCount: number;
   createdAt: string;
   modifiedAt: string;
 }
 
 export interface IFindTemplate extends ITemplateResponse {
   body: object;
+  variables: ITemplateVariable[];
+  // Utilisées dans le texte mais non définies
+  undefinedVariables: string[];
+  // Définies mais jamais utilisées
+  unusedVariables: string[];
+  // Ancien champ: le front passe par `variables`
   variablesDefinition: string;
 }
 
+// Les champs absents ne changent pas
 export interface IUpdateTemplateRequest {
   name: string;
   status: ETemplateStatus;
   body: object;
-  variablesDefinition: string;
+  contractType: EContractType;
+  // Remet le modèle sur « tous les types »
+  clearContractType: boolean;
+  // Présent: remplace toute la liste
+  variables: Partial<ITemplateVariable>[];
 }
 
 // ------------------COMPANY------------------------//
@@ -141,6 +178,9 @@ export interface IFindContractResponse extends IContractGeneric {
   modifiedAt: string;
   archived: boolean;
   version: number;
+  // Avenants appliqués, et avenant en cours (null s'il n'y en a pas)
+  amendmentCount?: number;
+  openAmendmentId?: string | null;
 }
 
 export interface IUpdateContractRequest {

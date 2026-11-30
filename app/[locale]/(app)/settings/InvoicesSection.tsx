@@ -32,7 +32,7 @@ const STATUS_CONFIG: Record<
   },
   void: {
     label: "Annulée",
-    className: "bg-slate-100 text-slate-600 border-slate-200",
+    className: "bg-ui-separator/60 text-ui-textSubtle border-ui-separator",
   },
   uncollectible: {
     label: "Impayée",
@@ -40,7 +40,7 @@ const STATUS_CONFIG: Record<
   },
   draft: {
     label: "Brouillon",
-    className: "bg-slate-100 text-slate-500 border-slate-200",
+    className: "bg-ui-separator/60 text-ui-textSubtle border-ui-separator",
   },
 };
 
@@ -73,27 +73,27 @@ export const InvoicesSection = () => {
   const hasMore = (invoices?.length ?? 0) > INITIAL_VISIBLE_COUNT;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
       {/* Header */}
-      <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+      <div className="p-6 border-b border-ui-separator/60 flex items-center justify-between bg-ui-bg/50">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-ui-text">
             Historique des factures
           </h2>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-ui-textSubtle mt-1">
             Téléchargez vos justificatifs comptables au format PDF.
           </p>
         </div>
-        <div className="w-10 h-10 bg-indigo-50 rounded-full flex items-center justify-center border border-indigo-100">
-          <Receipt className="w-5 h-5 text-indigo-600" />
+        <div className="w-10 h-10 bg-ui-brand/5 rounded-full flex items-center justify-center border border-ui-brand/10">
+          <Receipt className="w-5 h-5 text-ui-brand" />
         </div>
       </div>
 
       {/* Contenu */}
       <div className="p-6">
         {isLoading && (
-          <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-400">
-            <Spinner className="size-5 text-indigo-600" />
+          <div className="py-10 flex flex-col items-center justify-center gap-2 text-ui-textSubtle/80">
+            <Spinner className="size-5 text-ui-brand" />
             <p className="text-xs">Chargement de vos factures...</p>
           </div>
         )}
@@ -106,13 +106,13 @@ export const InvoicesSection = () => {
 
         {!isLoading && !isError && (!invoices || invoices.length === 0) && (
           <div className="py-10 text-center">
-            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
-              <FileText className="w-5 h-5 text-slate-400" />
+            <div className="w-12 h-12 bg-ui-separator/60 rounded-full flex items-center justify-center mx-auto mb-3">
+              <FileText className="w-5 h-5 text-ui-textSubtle/80" />
             </div>
-            <p className="text-sm font-semibold text-slate-700">
+            <p className="text-sm font-semibold text-ui-text/80">
               Aucune facture disponible
             </p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-ui-textSubtle mt-1">
               Vos factures apparaîtront ici dès votre premier paiement.
             </p>
           </div>
@@ -122,7 +122,7 @@ export const InvoicesSection = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-ui-separator/60 text-[11px] font-semibold uppercase tracking-wider text-ui-textSubtle/80">
                   <th className="pb-3">Facture</th>
                   <th className="pb-3">Date</th>
                   <th className="pb-3">Montant</th>
@@ -130,7 +130,7 @@ export const InvoicesSection = () => {
                   <th className="pb-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-ui-separator/60 text-sm">
                 {invoices.map((invoice: ISubscriptionInvoiceResponse) => {
                   const statusInfo =
                     STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG.open;
@@ -138,15 +138,15 @@ export const InvoicesSection = () => {
                   return (
                     <tr
                       key={invoice.id}
-                      className="hover:bg-slate-50/70 transition-colors"
+                      className="hover:bg-ui-bg/70 transition-colors"
                     >
-                      <td className="py-3.5 font-mono text-xs font-semibold text-slate-800">
+                      <td className="py-3.5 font-mono text-xs font-semibold text-ui-text/90">
                         {invoice.number || "—"}
                       </td>
-                      <td className="py-3.5 text-xs text-slate-600">
+                      <td className="py-3.5 text-xs text-ui-textSubtle">
                         {formatDate(invoice.date)}
                       </td>
-                      <td className="py-3.5 text-xs font-bold text-slate-900">
+                      <td className="py-3.5 text-xs font-bold text-ui-text">
                         {formatAmount(invoice.amount, invoice.currency)}
                       </td>
                       <td className="py-3.5">
@@ -165,7 +165,7 @@ export const InvoicesSection = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 text-xs text-slate-500 hover:text-slate-900"
+                              className="h-8 px-2 text-xs text-ui-textSubtle hover:text-ui-text"
                               title="Voir la facture en ligne"
                             >
                               <a
@@ -189,7 +189,7 @@ export const InvoicesSection = () => {
                                   variant: "outline",
                                   size: "sm",
                                 }),
-                                "h-8 px-3 text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50",
+                                "h-8 px-3 text-xs font-semibold text-ui-text/80 border-ui-separator hover:bg-ui-bg",
                               )}
                             >
                               <Download className="w-3.5 h-3.5 mr-1.5" />
@@ -204,12 +204,12 @@ export const InvoicesSection = () => {
               </tbody>
             </table>
             {hasMore && (
-              <div className="pt-4 mt-2 border-t border-slate-100 flex justify-center">
+              <div className="pt-4 mt-2 border-t border-ui-separator/60 flex justify-center">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowAll((prev) => !prev)}
-                  className="text-xs font-semibold text-slate-500 hover:text-slate-900 gap-1.5"
+                  className="text-xs font-semibold text-ui-textSubtle hover:text-ui-text gap-1.5"
                 >
                   {showAll ? (
                     <>

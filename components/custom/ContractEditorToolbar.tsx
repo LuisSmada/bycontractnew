@@ -152,7 +152,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
   }
 
   return (
-    <div className="h-12 border-b border-slate-100 flex items-center px-4 gap-2 text-slate-500 shrink-0 sticky top-0 bg-white/95 backdrop-blur rounded-t-xl z-10">
+    <div className="h-12 border-b border-ui-separator/60 flex items-center px-4 gap-2 text-ui-textSubtle shrink-0 sticky top-0 bg-white/95 backdrop-blur rounded-t-xl z-10">
       <div className="flex items-center gap-x-1">
         <ContractToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
@@ -171,12 +171,12 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </ContractToolbarButton>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className={`flex items-center justify-center contract-toolbar-button transition-colors  ${editorState?.isHeading ? "bg-slate-200 text-slate-900 hover:bg-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-800"}`}
+            className={`flex items-center justify-center contract-toolbar-button transition-colors  ${editorState?.isHeading ? "bg-ui-separator text-ui-text hover:bg-ui-separator" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
           >
             <Heading className="w-4 h-4" />
             <ChevronDown className="w-3 h-3 ml-0.5 text-ui-textSubtle" />
@@ -184,14 +184,14 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
 
           <DropdownMenuContent
             align="start"
-            className="w-40 rounded-xl shadow-xl border-slate-100 p-1"
+            className="w-40 rounded-xl shadow-xl border-ui-separator/60 p-1"
           >
             <DropdownMenuItem
               onClick={() => editor.chain().focus().setParagraph().run()}
               className={`text-xs font-semibold cursor-pointer rounded-lg px-3 py-2 ${
                 editor.isActive("paragraph")
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-700"
+                  ? "bg-ui-brand/5 text-ui-brandHover"
+                  : "text-ui-text/80"
               }`}
             >
               <Type className="w-4 h-4 mr-2" /> Texte normal
@@ -203,8 +203,8 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
               }
               className={`text-xs font-semibold cursor-pointer rounded-lg px-3 py-2 ${
                 editor.isActive("heading", { level: 1 })
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-700"
+                  ? "bg-ui-brand/5 text-ui-brandHover"
+                  : "text-ui-text/80"
               }`}
             >
               <Heading1 className="w-4 h-4 mr-2" /> Titre 1
@@ -216,8 +216,8 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
               }
               className={`text-xs font-semibold cursor-pointer rounded-lg px-3 py-2 ${
                 editor.isActive("heading", { level: 2 })
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-700"
+                  ? "bg-ui-brand/5 text-ui-brandHover"
+                  : "text-ui-text/80"
               }`}
             >
               <Heading2 className="w-4 h-4 mr-2" /> Titre 2
@@ -229,8 +229,8 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
               }
               className={`text-xs font-semibold cursor-pointer rounded-lg px-3 py-2 ${
                 editor.isActive("heading", { level: 3 })
-                  ? "bg-indigo-50 text-indigo-700"
-                  : "text-slate-700"
+                  ? "bg-ui-brand/5 text-ui-brandHover"
+                  : "text-ui-text/80"
               }`}
             >
               <Heading3 className="w-4 h-4 mr-2" /> Titre 3
@@ -253,7 +253,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </ContractToolbarButton>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <ContractToolbarButton
         onClick={() => editor.chain().focus().outdent().run()}
@@ -269,7 +269,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         <IndentIncrease />
       </ContractToolbarButton>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <ContractToolbarButton
@@ -301,7 +301,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </ContractToolbarButton>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <ContractToolbarButton
@@ -319,20 +319,20 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </ContractToolbarButton>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className={`flex items-center justify-center contract-toolbar-button transition-colors ${editorState?.isTable ? "bg-slate-200 text-slate-900 hover:bg-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-800"}`}
+            className={`flex items-center justify-center contract-toolbar-button transition-colors ${editorState?.isTable ? "bg-ui-separator text-ui-text hover:bg-ui-separator" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
           >
             <TableIcon className="w-4 h-4" />
-            <ChevronDown className="w-3 h-3 ml-0.5 text-slate-400" />
+            <ChevronDown className="w-3 h-3 ml-0.5 text-ui-textSubtle/80" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
             align="start"
-            className="w-56 rounded-xl shadow-xl border-slate-100 p-1"
+            className="w-56 rounded-xl shadow-xl border-ui-separator/60 p-1"
           >
             {/* VUE 1 : On n'est pas dans un tableau -> Création */}
             {!editorState?.isTable ? (
@@ -345,10 +345,10 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
                       .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
                       .run()
                   }
-                  className="text-xs font-semibold text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-semibold text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <Grid3X3 className="w-4 h-4 mr-2 text-slate-400" /> Insérer un
-                  tableau (3x3)
+                  <Grid3X3 className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
+                  Insérer un tableau (3x3)
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -360,9 +360,9 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
                       .updateAttributes("table", { borders: false })
                       .run()
                   }
-                  className="text-xs font-semibold text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-semibold text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <SquareDashed className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  <SquareDashed className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
                   Insérer un tableau sans bordures
                 </DropdownMenuItem>
               </>
@@ -379,54 +379,54 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
                       })
                       .run()
                   }
-                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-medium text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
                   {editorState.tableHasBorders ? (
-                    <SquareDashed className="w-4 h-4 mr-2 text-slate-400" />
+                    <SquareDashed className="w-4 h-4 mr-2 text-ui-textSubtle/80" />
                   ) : (
-                    <Grid3X3 className="w-4 h-4 mr-2 text-slate-400" />
+                    <Grid3X3 className="w-4 h-4 mr-2 text-ui-textSubtle/80" />
                   )}{" "}
                   {editorState.tableHasBorders
                     ? "Masquer les bordures"
                     : "Afficher les bordures"}
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="my-1 bg-slate-100" />
+                <DropdownMenuSeparator className="my-1 bg-ui-separator/60" />
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().addRowBefore().run()}
-                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-medium text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <ArrowUpToLine className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  <ArrowUpToLine className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
                   Insérer une ligne au-dessus
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().addRowAfter().run()}
-                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-medium text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <ArrowDownToLine className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  <ArrowDownToLine className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
                   Insérer une ligne en-dessous
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="my-1 bg-slate-100" />
+                <DropdownMenuSeparator className="my-1 bg-ui-separator/60" />
 
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().addColumnBefore().run()}
-                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-medium text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <ArrowLeftToLine className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  <ArrowLeftToLine className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
                   Insérer colonne à gauche
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().addColumnAfter().run()}
-                  className="text-xs font-medium text-slate-700 cursor-pointer rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="text-xs font-medium text-ui-text/80 cursor-pointer rounded-lg px-3 py-2 hover:bg-ui-bg"
                 >
-                  <ArrowRightToLine className="w-4 h-4 mr-2 text-slate-400" />{" "}
+                  <ArrowRightToLine className="w-4 h-4 mr-2 text-ui-textSubtle/80" />{" "}
                   Insérer colonne à droite
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="my-1 bg-slate-100" />
+                <DropdownMenuSeparator className="my-1 bg-ui-separator/60" />
 
                 <DropdownMenuItem
                   onClick={() => editor.chain().focus().deleteRow().run()}
@@ -454,7 +454,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </DropdownMenu>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <ContractToolbarButton
@@ -486,7 +486,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         </ContractToolbarButton>
       </div>
 
-      <div className="w-px h-4 bg-slate-200 mx-1"></div>
+      <div className="w-px h-4 bg-ui-separator mx-1"></div>
 
       <div className="flex items-center gap-x-1">
         <input
@@ -519,7 +519,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
           if (val === 'p') editor.chain().focus().setParagraph().run();
           else editor.chain().focus().toggleHeading({ level: parseInt(val) }).run();
         }}
-        className="text-xs bg-transparent outline-none cursor-pointer border-none font-medium hover:bg-slate-50 p-1 rounded text-slate-700"
+        className="text-xs bg-transparent outline-none cursor-pointer border-none font-medium hover:bg-ui-bg p-1 rounded text-ui-text/80"
       >
         <option value="p">Paragraphe</option>
         <option value="1">Titre 1</option>
@@ -530,7 +530,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
       <div className="flex-1"></div>
 
       {/* Bouton IA intégré à l'éditeur */}
-      {/* <button className="flex items-center gap-1.5 px-2 py-1 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-md text-xs font-bold transition-colors cursor-pointer">
+      {/* <button className="flex items-center gap-1.5 px-2 py-1 bg-ui-brand/5 text-ui-brand hover:bg-ui-brand/10 rounded-md text-xs font-bold transition-colors cursor-pointer">
         <Sparkles className="w-3.5 h-3.5" />
         Générer clause
       </button> */}

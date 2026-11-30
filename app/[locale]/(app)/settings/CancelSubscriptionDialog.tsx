@@ -46,7 +46,7 @@ export const CancelSubscriptionDialog: FC<ICancelSubscriptionDialog> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-120 p-0 overflow-hidden bg-white border-slate-200 shadow-2xl rounded-3xl">
+      <DialogContent className="sm:max-w-120 p-0 overflow-hidden bg-white border-ui-separator shadow-2xl rounded-3xl">
         {/* HEADER */}
         <DialogHeader className="p-7 pb-0 text-left relative">
           <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mb-5 shadow-sm">
@@ -92,7 +92,7 @@ export const CancelSubscriptionDialog: FC<ICancelSubscriptionDialog> = ({
               type="button"
               onClick={() => handleOpenChange(false)}
               disabled={isLoading}
-              className="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50"
+              className="px-5 py-2.5 text-sm font-semibold text-ui-textSubtle bg-white border border-ui-separator rounded-xl hover:bg-ui-bg transition-colors shadow-sm disabled:opacity-50"
             >
               Conserver
             </Button>

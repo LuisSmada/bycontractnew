@@ -6,7 +6,7 @@ export const PDF_DOCUMENT_CLASSES = [
   "font-serif",
   "text-sm",
   "leading-relaxed",
-  "text-slate-800",
+  "text-ui-text/90",
   "prose",
   "prose-slate",
   "max-w-none",

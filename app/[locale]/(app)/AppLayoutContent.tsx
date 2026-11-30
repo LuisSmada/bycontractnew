@@ -52,7 +52,7 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
   if (user) {
     return (
       <NavigationGuardProvider>
-        <div className="min-h-screen flex bg-gray-50 flex-col relative overflow-x-hidden">
+        <div className="min-h-screen flex bg-ui-bg flex-col relative overflow-x-hidden">
           <Topbar />
           <Sidebar />
 

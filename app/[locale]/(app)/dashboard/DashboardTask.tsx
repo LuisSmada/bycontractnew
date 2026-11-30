@@ -20,7 +20,7 @@ interface IDashboardTask {
 }
 
 const alertSeverityClasses: Record<TAlertSeverity, string> = {
-  info: "border-indigo-100 bg-indigo-50 text-indigo-700",
+  info: "border-ui-brand/10 bg-ui-brand/5 text-ui-brandHover",
   warning: "border-amber-100 bg-amber-50 text-amber-700",
   critical: "border-rose-100 bg-rose-50 text-rose-700",
   success: "border-emerald-100 bg-emerald-50 text-emerald-700",
@@ -39,15 +39,15 @@ export const DashboardTask = ({
   icon,
 }: IDashboardTask) => {
   return (
-    <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-100 p-4 transition-all-custom hover:border-indigo-100 hover:bg-indigo-50/10 sm:flex-row sm:items-center">
+    <div className="flex flex-col justify-between gap-4 rounded-xl border border-ui-separator/60 p-4 transition-all-custom hover:border-ui-brand/10 hover:bg-ui-brand/10 sm:flex-row sm:items-center">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ui-text text-xs font-bold text-white">
           {icon ?? contractType.slice(0, 4)}
         </div>
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+            <h3 className="text-sm font-semibold text-ui-text/90">{title}</h3>
 
             {alert && (
               <span
@@ -61,7 +61,7 @@ export const DashboardTask = ({
             )}
           </div>
 
-          <p className="mt-1 text-xs text-slate-400">{description}</p>
+          <p className="mt-1 text-xs text-ui-textSubtle/80">{description}</p>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ export const DashboardTask = ({
           <Button
             type="button"
             onClick={onPrimaryAction}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-600 transition-all-custom hover:bg-indigo-100"
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-ui-brand/5 px-3 py-1.5 text-xs font-semibold text-ui-brand transition-all-custom hover:bg-ui-brand/10"
           >
             {primaryActionLabel}
           </Button>
@@ -80,7 +80,7 @@ export const DashboardTask = ({
           <Button
             type="button"
             onClick={onSecondaryAction}
-            className="cursor-pointer rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-all-custom hover:bg-slate-800"
+            className="cursor-pointer rounded-lg bg-ui-text px-3 py-1.5 text-xs font-semibold text-white transition-all-custom hover:bg-ui-text/90"
           >
             {secondaryActionLabel}
           </Button>

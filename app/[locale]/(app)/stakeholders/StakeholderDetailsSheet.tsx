@@ -74,14 +74,14 @@ export const StakeholderDetailsSheet = ({
   return (
     <>
       {/* HEADER DE LA FICHE */}
-      <div className="p-6 bg-slate-50 border-b border-slate-100">
-        <div className="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-2xl mb-4">
+      <div className="p-6 bg-ui-bg border-b border-ui-separator/60">
+        <div className="w-14 h-14 rounded-2xl bg-ui-brand/10 text-ui-brand flex items-center justify-center font-bold text-2xl mb-4">
           {displayName.charAt(0).toUpperCase()}
         </div>
-        <SheetTitle className="text-2xl font-bold text-slate-900 font-display">
+        <SheetTitle className="text-2xl font-bold text-ui-text font-display">
           {displayName}
         </SheetTitle>
-        <div className="flex items-center gap-2 mt-2 text-sm text-slate-500 font-medium">
+        <div className="flex items-center gap-2 mt-2 text-sm text-ui-textSubtle font-medium">
           {isB2B ? (
             <Building2 className="w-4 h-4" />
           ) : (
@@ -94,29 +94,29 @@ export const StakeholderDetailsSheet = ({
       {/* CONTENU (Informations) */}
       <div className="p-6 space-y-8 flex-1">
         <div className="space-y-4">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <h3 className="text-xs font-bold text-ui-textSubtle/80 uppercase tracking-wider">
             {isB2B ? "Contact Principal" : "Informations de Contact"}
           </h3>
 
-          <div className="bg-white border border-slate-100 rounded-xl p-4 space-y-3 shadow-sm">
-            <div className="font-semibold text-slate-800">{contactName}</div>
+          <div className="bg-white border border-ui-separator/60 rounded-xl p-4 space-y-3 shadow-sm">
+            <div className="font-semibold text-ui-text/90">{contactName}</div>
 
-            <div className="flex items-center gap-3 text-sm text-slate-600">
-              <Mail className="w-4 h-4 text-slate-400" />
+            <div className="flex items-center gap-3 text-sm text-ui-textSubtle">
+              <Mail className="w-4 h-4 text-ui-textSubtle/80" />
               <a
                 href={`mailto:${contactEmail}`}
-                className="hover:text-indigo-600 transition-colors"
+                className="hover:text-ui-brand transition-colors"
               >
                 {contactEmail}
               </a>
             </div>
 
             {contactPhone && (
-              <div className="flex items-center gap-3 text-sm text-slate-600">
-                <Phone className="w-4 h-4 text-slate-400" />
+              <div className="flex items-center gap-3 text-sm text-ui-textSubtle">
+                <Phone className="w-4 h-4 text-ui-textSubtle/80" />
                 <a
                   href={`tel:${contactPhone}`}
-                  className="hover:text-indigo-600 transition-colors"
+                  className="hover:text-ui-brand transition-colors"
                 >
                   {contactPhone}
                 </a>
@@ -127,24 +127,24 @@ export const StakeholderDetailsSheet = ({
 
         {stakeholder.address && (
           <div className="space-y-4">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-ui-textSubtle/80 uppercase tracking-wider">
               Localisation
             </h3>
-            <div className="flex items-start gap-3 text-sm text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 text-sm text-ui-textSubtle bg-ui-bg p-4 rounded-xl border border-ui-separator/60">
+              <MapPin className="w-4 h-4 text-ui-textSubtle/80 shrink-0 mt-0.5" />
               <span>{stakeholder.address}</span>
             </div>
           </div>
         )}
 
         <div className="space-y-4">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <h3 className="text-xs font-bold text-ui-textSubtle/80 uppercase tracking-wider">
             Activité
           </h3>
-          <div className="flex items-center gap-3 text-sm text-slate-600 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
-            <FileText className="w-4 h-4 text-indigo-400" />
+          <div className="flex items-center gap-3 text-sm text-ui-textSubtle bg-ui-brand/50 p-4 rounded-xl border border-ui-brand/10">
+            <FileText className="w-4 h-4 text-ui-brand/70" />
             <span>
-              <strong className="text-indigo-700">0</strong> contrats actifs
+              <strong className="text-ui-brandHover">0</strong> contrats actifs
             </span>
           </div>
         </div>
@@ -152,7 +152,7 @@ export const StakeholderDetailsSheet = ({
 
       {/* ACTIONS RAPIDES (Footer) */}
       {!isReadOnly && (
-        <div className="p-6 bg-white border-t border-slate-100 flex justify-between gap-3 shrink-0">
+        <div className="p-6 bg-white border-t border-ui-separator/60 flex justify-between gap-3 shrink-0">
           <Button
             variant="outline"
             className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-transparent"
@@ -167,7 +167,7 @@ export const StakeholderDetailsSheet = ({
             Supprimer
           </Button>
           <Button
-            className="bg-slate-900 hover:bg-slate-800 text-white"
+            className="bg-ui-text hover:bg-ui-text/90 text-white"
             disabled={isDeleting}
             onClick={() => setSthToModify(stakeholder)}
           >

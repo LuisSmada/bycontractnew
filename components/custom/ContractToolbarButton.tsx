@@ -18,7 +18,7 @@ export const ContractToolbarButton = ({
     <Button
       onClick={onClick}
       disabled={disabled}
-      className={`contract-toolbar-button transition-colors ${isActive ? "bg-slate-200 text-slate-900 hover:bg-slate-200" : "hover:bg-slate-100 text-slate-400 hover:text-slate-800"}`}
+      className={`contract-toolbar-button transition-colors ${isActive ? "bg-ui-separator text-ui-text hover:bg-ui-separator" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
     >
       {children}
     </Button>
