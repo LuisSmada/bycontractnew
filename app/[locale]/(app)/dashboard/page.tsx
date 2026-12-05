@@ -187,7 +187,7 @@ export default function DashboardPage() {
           title={"Valeur du portefeuille"}
           Icon={Euro}
           textColor={"text-ui-brand"}
-          bgColor={"bg-ui-brand/80"}
+          bgColor={"bg-ui-brand/10"}
           statsNumber={`${walletValue}€`}
           // statsDescription={"+8.1%"}
         />

@@ -101,7 +101,7 @@ export const Sidebar = () => {
                     className={cn(
                       "w-5 h-5",
                       isActive
-                        ? "text-ui-brand/20"
+                        ? "text-white"
                         : "text-ui-textSubtle/80 group-hover:text-ui-separator",
                     )}
                   />
