@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
 import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
+import { buildLoginUrl } from "@/src/helpers/redirect";
 import { TermsGate } from "./TermsConsentDialog";
 
 interface IAppLayoutContent {
@@ -31,7 +32,10 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
     // Si la requête s'arrête et qu'elle est en erreur (ex: cookie expiré ou absent)
     // On redirige immédiatement vers la page de connexion
     if (!isLoading && isError) {
-      router.push("/fr/login");
+      // On mémorise la page demandée (ex: lien d'un email de rappel) pour y revenir après la connexion
+      router.push(
+        buildLoginUrl(`${window.location.pathname}${window.location.search}`),
+      );
     }
   }, [isLoading, isError, router]);
 
