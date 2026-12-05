@@ -36,12 +36,11 @@ import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ConfirmationDeleteModal } from "@/components/custom/ConfirmationDeleteModal";
 import { EContractsListTabs, TTableDocumentType } from "@/src/model/entities";
-import {
-  matchesDocumentTab,
-  traductContractStatus,
-} from "@/src/utils/documentsUtils";
+import { matchesDocumentTab } from "@/src/utils/documentsUtils";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { ActionBtn } from "./ActionBtn";
+import { DocumentStatusBadge } from "./DocumentStatusBadge";
+import { IRowMenuItem, RowActionsMenu } from "./RowActionsMenu";
 import { CustomContractsTableTabs } from "./CustomContractsTableTabs";
 import {
   applyDocumentFilters,
@@ -196,6 +195,53 @@ export const DocumentsListView = ({
     );
   };
 
+  // Actions du menu « trois points »: celles du métier d'abord, puis consulter,
+  // télécharger et, isolée en bas, la suppression.
+  const buildMenuItems = (document: TTableDocumentType): IRowMenuItem[] => {
+    const items: IRowMenuItem[] = (getExtraActions?.(document) ?? []).map(
+      (action) => ({
+        key: action.key,
+        icon: action.icon,
+        label: action.title,
+        onClick: action.onClick,
+      }),
+    );
+
+    if (getInspectDetails) {
+      items.push({
+        key: "inspect",
+        icon: Info,
+        label: "Inspecter",
+        onClick: () => setInspectedId(document.id),
+      });
+    }
+
+    items.push({
+      key: "download",
+      icon: Download,
+      label: "Télécharger le PDF",
+      onClick: () =>
+        onDownload
+          ? onDownload(document)
+          : downloadContractPdf(document.id, isTemplates),
+    });
+
+    if (!isReadOnly && (canDelete ? canDelete(document) : true)) {
+      items.push({
+        key: "delete",
+        icon: Trash2,
+        label: "Supprimer",
+        isDanger: true,
+        onClick: () => {
+          setDocumentToDelete(document);
+          setIsDeleteOpen(true);
+        },
+      });
+    }
+
+    return items;
+  };
+
   if (isLoading) {
     return <LoadingScreen />;
   }
@@ -241,7 +287,7 @@ export const DocumentsListView = ({
         />
 
         <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden">
-          <Table className="w-full text-left border-collapse">
+          <Table className="w-full text-left border-collapse table-fixed">
             <TableHeader>
               <TableRow className="bg-ui-bg/70 border-b border-ui-separator">
                 <TableHead className="p-4 pl-6 w-12">
@@ -254,12 +300,14 @@ export const DocumentsListView = ({
                 </TableHead>
                 <TableHead className={HEAD_CLASS}>Nom du document</TableHead>
                 {!isTemplates && (
-                  <TableHead className={HEAD_CLASS}>Tiers</TableHead>
+                  <TableHead className={`${HEAD_CLASS} w-44`}>Tiers</TableHead>
                 )}
-                <TableHead className={HEAD_CLASS}>Statut</TableHead>
-                <TableHead className={HEAD_CLASS}>{dateColumnLabel}</TableHead>
-                <TableHead className={`${HEAD_CLASS} pr-6 text-right`}>
-                  Actions rapides
+                <TableHead className={`${HEAD_CLASS} w-44`}>Statut</TableHead>
+                <TableHead className={`${HEAD_CLASS} w-48`}>
+                  {dateColumnLabel}
+                </TableHead>
+                <TableHead className={`${HEAD_CLASS} w-28 pr-6 text-right`}>
+                  Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -294,8 +342,8 @@ export const DocumentsListView = ({
                           className="w-4 h-4  cursor-pointer data-checked:bg-ui-brand"
                         />
                       </TableCell>
-                      <TableCell className="p-4 align-middle">
-                        <div className="flex items-center gap-3">
+                      <TableCell className="p-4 align-middle overflow-hidden">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div
                             className={`w-10 h-10 rounded-lg flex items-center justify-center font-semibold text-xs transition-colors shrink-0 ${iconClass}`}
                           >
@@ -305,11 +353,14 @@ export const DocumentsListView = ({
                               document.type.slice(0, 4).toUpperCase()
                             )}
                           </div>
-                          <div>
-                            <p className="text-sm font-semibold text-ui-text leading-none">
+                          <div className="min-w-0">
+                            <p
+                              className="text-sm font-semibold text-ui-text leading-none truncate"
+                              title={document.name}
+                            >
                               {document.name}
                             </p>
-                            <span className="text-xs text-ui-textSubtle/80 mt-1 block">
+                            <span className="text-xs text-ui-textSubtle/80 mt-1 block truncate">
                               {document.isGlobal
                                 ? "Modèle BYCONTRACT"
                                 : `Rédigé par ${document.author.firstName} ${document.author.lastName}`}
@@ -318,85 +369,49 @@ export const DocumentsListView = ({
                         </div>
                       </TableCell>
                       {!isTemplates && (
-                        <TableCell className="p-4 text-sm font-medium text-ui-textSubtle align-middle">
-                          {document.tier}
+                        <TableCell className="p-4 text-sm font-medium text-ui-textSubtle align-middle overflow-hidden">
+                          <span
+                            className="block truncate"
+                            title={document.tier}
+                          >
+                            {document.tier}
+                          </span>
                         </TableCell>
                       )}
-                      <TableCell className="p-4 align-middle">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${document.color}`}
-                        >
-                          {traductContractStatus(document.status)}
-                        </span>
+                      <TableCell className="p-4 align-middle overflow-hidden">
+                        <DocumentStatusBadge
+                          document={document}
+                          isTemplate={isTemplates}
+                        />
                       </TableCell>
-                      <TableCell className="p-4 text-sm text-ui-textSubtle align-middle">
-                        {document.date}
+                      <TableCell className="p-4 text-sm text-ui-textSubtle align-middle overflow-hidden">
+                        <span className="block truncate" title={document.date}>
+                          {document.date}
+                        </span>
                       </TableCell>
 
                       <TableCell className="p-4 pr-6 text-right align-middle">
-                        {/* Boutons d'action : visibles uniquement au survol de la ligne */}
-                        <div className="flex items-center justify-end">
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 bg-ui-separator/60 p-1 rounded-lg border border-ui-separator shadow-sm">
-                            <ActionBtn
-                              icon={canEditDocument ? PenTool : Eye}
-                              title={
-                                canEditDocument
-                                  ? isTemplates
-                                    ? "Éditer le modèle"
-                                    : "Éditer le contrat"
-                                  : "Consulter"
-                              }
-                              onClick={() =>
-                                router.push(
-                                  `/fr/contracts/${kind}/${document.id}`,
-                                )
-                              }
-                            />
-
-                            {getInspectDetails && (
-                              <ActionBtn
-                                icon={Info}
-                                title="Inspecter"
-                                onClick={() => setInspectedId(document.id)}
-                              />
-                            )}
-
-                            {!isReadOnly &&
-                              (canDelete ? canDelete(document) : true) && (
-                                <ActionBtn
-                                  icon={Trash2}
-                                  title="Supprimer le document"
-                                  onClick={() => {
-                                    setDocumentToDelete(document);
-                                    setIsDeleteOpen(true);
-                                  }}
-                                />
-                              )}
-
-                            {getExtraActions?.(document).map((action) => (
-                              <ActionBtn
-                                key={action.key}
-                                icon={action.icon}
-                                title={action.title}
-                                isNeutral={action.isNeutral}
-                                onClick={action.onClick}
-                              />
-                            ))}
-
-                            <ActionBtn
-                              icon={Download}
-                              title="Télécharger PDF"
-                              isNeutral
-                              onClick={() =>
-                                onDownload
-                                  ? onDownload(document)
-                                  : downloadContractPdf(
-                                      document.id,
-                                      isTemplates,
-                                    )
-                              }
-                            />
-                          </div>
+                        {/* Action principale + menu « trois points » pour le reste */}
+                        <div className="flex items-center justify-end gap-1">
+                          <ActionBtn
+                            icon={canEditDocument ? PenTool : Eye}
+                            title={
+                              canEditDocument
+                                ? isTemplates
+                                  ? "Éditer le modèle"
+                                  : "Éditer le contrat"
+                                : "Consulter"
+                            }
+                            onClick={() =>
+                              router.push(
+                                `/fr/contracts/${kind}/${document.id}`,
+                              )
+                            }
+                          />
+                          <RowActionsMenu
+                            documentName={document.name}
+                            items={buildMenuItems(document)}
+                          />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -493,11 +508,10 @@ export const DocumentsListView = ({
               <div className="flex items-center justify-between py-3 text-sm">
                 <dt className="text-ui-textSubtle">Statut</dt>
                 <dd>
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${inspectedDocument.color}`}
-                  >
-                    {traductContractStatus(inspectedDocument.status)}
-                  </span>
+                  <DocumentStatusBadge
+                    document={inspectedDocument}
+                    isTemplate={isTemplates}
+                  />
                 </dd>
               </div>
               {getInspectDetails(inspectedDocument).map((detail) => (

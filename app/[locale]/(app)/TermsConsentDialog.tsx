@@ -24,11 +24,62 @@ import { responseErrorApi } from "@/src/utils/responseErrorApi";
 interface ITermsConsentDialog {
   // Version des CGU à accepter (renvoyée par GET /auth/me)
   version?: string;
+  onAccepted?: () => void;
 }
+
+// Mémorise l'acceptation par utilisateur et par version des CGU: la fenêtre ne
+// revient pas à chaque connexion, mais réapparaît si les CGU changent de version.
+const acceptanceKey = (userId: string, version?: string) =>
+  `terms-accepted:${userId}:${version ?? "current"}`;
+
+const readAcceptance = (userId: string, version?: string): boolean => {
+  try {
+    return localStorage.getItem(acceptanceKey(userId, version)) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const writeAcceptance = (userId: string, version?: string) => {
+  try {
+    localStorage.setItem(acceptanceKey(userId, version), "1");
+  } catch {
+    // Stockage indisponible: la fenêtre se fermera quand même pour cette session
+  }
+};
+
+interface ITermsGate {
+  userId: string;
+  version?: string;
+}
+
+// Affiche les CGU à la première connexion (ou quand leur version change), puis plus jamais
+export const TermsGate: FC<ITermsGate> = ({ userId, version }) => {
+  const [isAccepted, setIsAccepted] = useState(() =>
+    readAcceptance(userId, version),
+  );
+
+  if (isAccepted) {
+    return null;
+  }
+
+  return (
+    <TermsConsentDialog
+      version={version}
+      onAccepted={() => {
+        writeAcceptance(userId, version);
+        setIsAccepted(true);
+      }}
+    />
+  );
+};
 
 // Fenêtre bloquante: tant que les CGU en vigueur ne sont pas acceptées, on ne
 // la ferme pas. L'alternative est de se déconnecter.
-export const TermsConsentDialog: FC<ITermsConsentDialog> = ({ version }) => {
+export const TermsConsentDialog: FC<ITermsConsentDialog> = ({
+  version,
+  onAccepted,
+}) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const [acceptConsent, { isLoading }] = useAcceptConsentMutation();
@@ -39,6 +90,7 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({ version }) => {
     try {
       await acceptConsent().unwrap();
       operationSuccess("Conditions d'utilisation acceptées.");
+      onAccepted?.();
     } catch (e) {
       responseErrorApi(e);
     }
@@ -63,12 +115,13 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({ version }) => {
             <ScrollText className="w-6 h-6" />
           </div>
           <DialogTitle className="text-lg font-bold text-ui-text">
-            Conditions d&apos;utilisation mises à jour
+            Conditions générales d&apos;utilisation
           </DialogTitle>
           <DialogDescription className="text-xs text-ui-textSubtle">
-            Pour continuer à utiliser BYCONTRACT, veuillez lire et accepter les
-            conditions générales d&apos;utilisation
-            {version ? ` (version ${version})` : ""}.
+            Pour utiliser BYCONTRACT, veuillez lire et accepter les conditions
+            générales d&apos;utilisation
+            {version ? ` (version ${version})` : ""}. Cette étape ne vous sera
+            plus demandée, sauf modification des conditions.
           </DialogDescription>
         </DialogHeader>
 

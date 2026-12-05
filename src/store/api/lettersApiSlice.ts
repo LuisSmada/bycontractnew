@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import { apiSlice } from "./apiSlice";
+import { useAppDispatch } from "../reduxHooks";
 import {
   ELetterStatus,
   ICreateLetterRequest,
@@ -20,7 +22,7 @@ export const lettersApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: request,
       }),
-      invalidatesTags: ["Letter"],
+      invalidatesTags: ["Letter", "Deadline"],
     }),
     getContractLetters: builder.query<ILetterResponse[], string>({
       query: (contractId) => `/contracts/${contractId}/letters`,
@@ -39,11 +41,11 @@ export const lettersApiSlice = apiSlice.injectEndpoints({
         method: "PATCH",
         body: request,
       }),
-      invalidatesTags: ["Letter"],
+      invalidatesTags: ["Letter", "Deadline"],
     }),
     deleteLetter: builder.mutation<void, string>({
       query: (id) => ({ url: `/letters/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Letter"],
+      invalidatesTags: ["Letter", "Deadline"],
     }),
     // Sans corps, seul l'utilisateur signe (par email DocuSeal)
     sendLetterForSignature: builder.mutation<
@@ -55,14 +57,14 @@ export const lettersApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Letter"],
+      invalidatesTags: ["Letter", "Deadline"],
     }),
     cancelLetterSignature: builder.mutation<ILetterResponse, string>({
       query: (id) => ({
         url: `/letters/${id}/signature-requests/cancel`,
         method: "POST",
       }),
-      invalidatesTags: ["Letter"],
+      invalidatesTags: ["Letter", "Deadline"],
     }),
   }),
   overrideExisting: true,
@@ -80,12 +82,29 @@ export const {
 
 // Le statut évolue côté serveur quand le signataire signe (pas de push): on
 // relit la lettre toutes les 20 secondes tant qu'elle attend une signature.
+// Quand elle en sort, l'état de l'échéance liée change aussi: on la relit.
 export const useLetterWithPolling = (id: string) => {
+  const dispatch = useAppDispatch();
   const { data: cached } =
     lettersApiSlice.endpoints.getLetterById.useQueryState(id);
   const isAwaiting = cached?.status === ELetterStatus.AWAITING_SIGNATURE;
 
-  return useGetLetterByIdQuery(id, {
+  const query = useGetLetterByIdQuery(id, {
     pollingInterval: isAwaiting ? LETTER_POLLING_INTERVAL_MS : 0,
   });
+
+  const status = query.data?.status;
+  const previousStatusRef = useRef(status);
+
+  useEffect(() => {
+    if (
+      previousStatusRef.current === ELetterStatus.AWAITING_SIGNATURE &&
+      status !== ELetterStatus.AWAITING_SIGNATURE
+    ) {
+      dispatch(apiSlice.util.invalidateTags(["Deadline"]));
+    }
+    previousStatusRef.current = status;
+  }, [status, dispatch]);
+
+  return query;
 };

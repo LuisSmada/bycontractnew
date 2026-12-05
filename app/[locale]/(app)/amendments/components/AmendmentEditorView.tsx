@@ -61,6 +61,7 @@ import {
 } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { AmendmentTermsDialog } from "./AmendmentTermsDialog";
+import { LinkedDeadlineBanner } from "@/app/[locale]/(app)/deadlines/LinkedDeadlineBanner";
 import { formatChangeValue, getAmendmentStatusLabel } from "./amendmentLabels";
 
 interface IAmendmentEditorView {
@@ -413,6 +414,12 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
                 </ul>
               )}
             </div>
+
+            <LinkedDeadlineBanner
+              deadlineId={amendment.deadlineId ?? null}
+              isSigned={!isDraft && !isAwaiting}
+              signedHint="L'avenant est signé : une fois ses modifications en vigueur, marquez l'échéance comme traitée."
+            />
 
             {amendment.warnings.length > 0 && (
               <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl space-y-1.5">

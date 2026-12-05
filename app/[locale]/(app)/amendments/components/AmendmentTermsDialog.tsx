@@ -35,6 +35,8 @@ interface IAmendmentTermsDialog {
   contractName: string;
   // Renseigné: modification d'un brouillon existant (sinon création)
   amendment?: IAmendmentResponse;
+  // Échéance à laquelle répond l'avenant (création uniquement)
+  deadlineId?: string;
 }
 
 const FIELD_CLASS =
@@ -49,6 +51,7 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
   contractId,
   contractName,
   amendment,
+  deadlineId,
 }) => {
   const router = useGuardedRouter();
   const [createAmendment, { isLoading: isCreating }] =
@@ -92,7 +95,10 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
         operationSuccess("Conditions mises à jour. Le texte a été régénéré.");
         onClose();
       } else {
-        const created = await createAmendment({ contractId, request }).unwrap();
+        const created = await createAmendment({
+          contractId,
+          request: deadlineId ? { ...request, deadlineId } : request,
+        }).unwrap();
         onClose();
         router.push(`/fr/amendments/${created.id}`);
       }

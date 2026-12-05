@@ -154,6 +154,8 @@ export interface IListContractResponse {
   noticePeriodDays: number | null;
   idTemplate: string | null;
   value: number;
+  // Statut de la dernière demande de signature, s'il est fourni par le back
+  signatureRequestStatus?: ESignatureRequestStatus | null;
 }
 
 export interface IGetContractsParams {

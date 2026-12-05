@@ -94,8 +94,9 @@ export const buildDashboardTasks = (
       contractId: c.id,
       contractType: c.type,
       title: c.name,
-      alert: `En attente de signature depuis ${daysSince(c.modifiedAt, now)} jour(s)`,
-      description: "Relancez le signataire ou marquez le contrat comme signé.",
+      alert: `Signature à finaliser depuis ${daysSince(c.modifiedAt, now)} jour(s)`,
+      description:
+        "Envoyez-le en signature, relancez le signataire ou marquez le contrat comme signé.",
       severity: "warning",
       actionLabel: "Voir",
     }));

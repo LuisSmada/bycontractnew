@@ -1,7 +1,11 @@
 import { sanitizeDate } from "@/src/helpers/generic";
 import { EContractStatus } from "@/src/model/entities";
+import { useGetCurrentSignatureRequestQuery } from "@/src/store/api/contractsSlice";
 import { TContractEditorDocument } from "@/src/types/apiResponseType";
-import { traductContractStatus } from "@/src/utils/documentsUtils";
+import {
+  getAwaitingSignatureBadge,
+  traductContractStatus,
+} from "@/src/utils/documentsUtils";
 import { Clock, FileBadge2, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 import React from "react";
@@ -17,6 +21,20 @@ export const ContractSystemInformations = (
   const path = usePathname();
   const isNewDocument = path.includes("new");
 
+  const status = props.document?.status ?? EContractStatus.DRAFT;
+  const isSavedAwaitingContract =
+    !!props.document &&
+    !props.document.isTemplate &&
+    !!props.document.id &&
+    status === EContractStatus.AWAITING_SIGNATURE;
+  const { data: signatureRequest } = useGetCurrentSignatureRequestQuery(
+    props.document?.id ?? "",
+    { skip: !isSavedAwaitingContract },
+  );
+  const statusLabel = isSavedAwaitingContract
+    ? getAwaitingSignatureBadge(signatureRequest?.status ?? null).label
+    : traductContractStatus(status);
+
   return (
     <div className="space-y-3 pt-6 border-t border-ui-separator/60">
       <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest">
@@ -29,9 +47,7 @@ export const ContractSystemInformations = (
             Statut actuel
           </span>
           <span className="font-bold text-amber-600 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded-md">
-            {traductContractStatus(
-              props.document?.status ?? EContractStatus.DRAFT,
-            )}
+            {statusLabel}
           </span>
         </div>
 

@@ -77,7 +77,7 @@ export const CustomContractsTableTabs = ({
     },
     {
       id: EContractsListTabs.AWAITING_SIGNATURE,
-      label: "À signer",
+      label: "Signature",
       count: counts[EContractsListTabs.AWAITING_SIGNATURE],
       color: "text-amber-700",
       badgeClass: "bg-amber-100 text-amber-700",

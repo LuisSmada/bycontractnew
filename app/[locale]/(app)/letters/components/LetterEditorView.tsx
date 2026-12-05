@@ -58,6 +58,7 @@ import {
 } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { SendLetterSignatureDialog } from "./SendLetterSignatureDialog";
+import { LinkedDeadlineBanner } from "@/app/[locale]/(app)/deadlines/LinkedDeadlineBanner";
 import { LETTER_KIND_LABELS, LETTER_STATUS_LABELS } from "./letterLabels";
 
 interface ILetterEditorView {
@@ -342,6 +343,12 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
                 />
               )}
             </div>
+
+            <LinkedDeadlineBanner
+              deadlineId={letter.deadlineId ?? null}
+              isSigned={letter.status === ELetterStatus.SIGNED}
+              signedHint="La lettre est signée : envoyez-la au cocontractant (recommandé, email ou remise en main propre), puis marquez l'échéance comme traitée."
+            />
 
             {letter.warnings.length > 0 && (
               <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl space-y-1.5">

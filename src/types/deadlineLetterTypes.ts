@@ -8,6 +8,32 @@ export type TDeadlineApiType =
 
 export type TDeadlineApiUrgency = "OVERDUE" | "URGENT" | "UPCOMING" | "LATER";
 
+export type TDeadlineStatus = "OPEN" | "DONE" | "DISMISSED";
+
+// Posés par l'utilisateur: NOT_RENEWED, RENEGOTIATED, RENEWED, TERMINATED, OTHER (DONE)
+// et NOT_APPLICABLE, OTHER (DISMISSED). AUTO_RENEWED et CONTRACT_ENDED sont
+// réservés au système; NOT_APPLICABLE peut aussi être posé par le système.
+export type TDeadlineOutcome =
+  | "NOT_RENEWED"
+  | "RENEGOTIATED"
+  | "RENEWED"
+  | "TERMINATED"
+  | "OTHER"
+  | "NOT_APPLICABLE"
+  | "AUTO_RENEWED"
+  | "CONTRACT_ENDED";
+
+// Suit le dernier document lié à l'échéance (lettre ou avenant)
+export type TDeadlineWorkflowState =
+  | "TO_HANDLE"
+  | "LETTER_DRAFT"
+  | "LETTER_AWAITING_SIGNATURE"
+  | "LETTER_SIGNED"
+  | "AMENDMENT_DRAFT"
+  | "AMENDMENT_AWAITING_SIGNATURE"
+  | "AMENDMENT_SIGNED"
+  | "CLOSED";
+
 export interface IDeadlineResponse {
   id: string;
   contractId: string;
@@ -20,8 +46,15 @@ export interface IDeadlineResponse {
   // YYYY-MM-DD
   dueDate: string;
   reminderDate: string | null;
-  status: "OPEN" | "DONE" | "DISMISSED";
+  status: TDeadlineStatus;
+  outcome: TDeadlineOutcome | null;
+  outcomeNote: string | null;
   completedAt: string | null;
+  // Null si l'échéance est ouverte ou clôturée par le système
+  completedBy: { id: string; firstName: string; lastName: string } | null;
+  workflowState: TDeadlineWorkflowState;
+  letter: { id: string; status: string; kind: string } | null;
+  amendment: { id: string; status: string } | null;
   assignee: { id: string; firstName: string; lastName: string } | null;
   // Null si l'échéance n'est plus ouverte
   daysLeft: number | null;
@@ -96,6 +129,8 @@ export interface ICreateLetterRequest {
   sendingMethod?: ESendingMethod;
   // Résiliation uniquement
   reason?: string;
+  // Échéance à laquelle répond la lettre (ouverte, du même contrat)
+  deadlineId?: string;
 }
 
 // Modifiable tant que la lettre est en brouillon
@@ -129,6 +164,29 @@ export interface ILetterResponse {
   disclaimer: string;
   hasSignedPdf: boolean;
   signature: ISignatureRequestResponse | null;
+  // Échéance liée, ou null
+  deadlineId: string | null;
   createdAt: string;
   modifiedAt: string;
+}
+
+// Les champs absents ne changent pas. title et dueDate ne sont modifiables que
+// sur une échéance personnalisée (400 sur une échéance système).
+export interface IUpdateDeadlineRequest {
+  status?: TDeadlineStatus;
+  outcome?: TDeadlineOutcome;
+  outcomeNote?: string;
+  title?: string;
+  dueDate?: string;
+  reminderDate?: string;
+  assigneeId?: string;
+}
+
+// Filtres de GET /deadlines (défaut: OPEN)
+export interface IDeadlinesQuery {
+  // Liste séparée par des virgules, ou ALL
+  status?: string;
+  type?: TDeadlineApiType;
+  urgency?: TDeadlineApiUrgency;
+  contractId?: string;
 }

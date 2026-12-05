@@ -6,7 +6,7 @@ export const AMENDMENT_STATUS_LABELS: Record<
 > = {
   DRAFT: { label: "Brouillon", className: "bg-ui-brand/10 text-ui-brandHover" },
   AWAITING_SIGNATURE: {
-    label: "À signer",
+    label: "En attente de signature",
     className: "bg-amber-100 text-amber-700",
   },
   SIGNED: { label: "Signé", className: "bg-emerald-100 text-emerald-700" },

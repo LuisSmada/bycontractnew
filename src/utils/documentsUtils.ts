@@ -13,7 +13,7 @@ export const traductContractStatus = (status: TDocumentStatus): string => {
     case EContractStatus.IN_REVIEW:
       return "En relecture";
     case EContractStatus.AWAITING_SIGNATURE:
-      return "À signer";
+      return "Prêt à signer";
     case EContractStatus.SIGNED:
       return "Signé";
     case EContractStatus.ACTIVE:
@@ -36,18 +36,54 @@ export const isContractLocked = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED ||
   status === EContractStatus.TERMINATED;
 
-// Seuls ces statuts permettent d'envoyer le contrat en signature électronique
+// Seul un document final (statut « Prêt à signer ») peut être envoyé en signature
+// électronique: un brouillon doit d'abord être enregistré comme version finale.
 export const canBeSentForSignature = (status: TDocumentStatus): boolean =>
-  status === EContractStatus.DRAFT ||
-  status === EContractStatus.IN_REVIEW ||
   status === EContractStatus.AWAITING_SIGNATURE;
 
 // La suppression n'est possible que tant que le contrat n'a pas été signé
 export const canBeDeleted = (status: TDocumentStatus): boolean =>
-  canBeSentForSignature(status);
+  status === EContractStatus.DRAFT ||
+  status === EContractStatus.IN_REVIEW ||
+  status === EContractStatus.AWAITING_SIGNATURE;
 
 export const isContractEnded = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED || status === EContractStatus.TERMINATED;
+
+// Le statut AWAITING_SIGNATURE couvre deux situations: le document est prêt
+// (rien n'est parti) ou il a été envoyé en signature. Seule la demande de
+// signature permet de les distinguer. `signatureStatus` vaut PENDING,
+// DECLINED, EXPIRED, CANCELED, COMPLETED ou null (jamais envoyé).
+export const getAwaitingSignatureBadge = (
+  signatureStatus?: string | null,
+): { label: string; color: string; isSent: boolean } => {
+  switch (signatureStatus) {
+    case "PENDING":
+      return {
+        label: "Envoyé en signature",
+        color: "bg-amber-100 text-amber-700",
+        isSent: true,
+      };
+    case "DECLINED":
+      return {
+        label: "Signature refusée",
+        color: "bg-rose-100 text-rose-700",
+        isSent: true,
+      };
+    case "EXPIRED":
+      return {
+        label: "Signature expirée",
+        color: "bg-ui-separator text-ui-text/80",
+        isSent: true,
+      };
+    default:
+      return {
+        label: "Prêt à signer",
+        color: "bg-teal-100 text-teal-700",
+        isSent: false,
+      };
+  }
+};
 
 export const sanitizeDocumentStatus = (
   status: TDocumentStatus,
@@ -69,7 +105,7 @@ export const sanitizeDocumentStatus = (
     case EContractStatus.AWAITING_SIGNATURE:
       return {
         tabClass: EContractsListTabs.AWAITING_SIGNATURE,
-        color: "bg-amber-100 text-amber-700",
+        color: getAwaitingSignatureBadge().color,
       };
     case EContractStatus.ACTIVE:
       return {
