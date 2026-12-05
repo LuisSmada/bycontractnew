@@ -15,7 +15,7 @@ import * as z from "zod";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { PersonalDataSection } from "./PersonalDataSection";
-import { EmailNotificationsToggle } from "./EmailNotificationsToggle";
+import { NotificationPreferencesSection } from "./NotificationPreferencesSection";
 import { useUpdateUserMutation } from "@/src/store/api/usersApiSlice";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { IUpdateUserRequest } from "@/src/types/apiResponseType";
@@ -252,7 +252,7 @@ export const ProfileSection: FC<IProfileSection> = ({ currentUser }) => {
         )}
       </form>
 
-      <EmailNotificationsToggle userId={currentUser.id} />
+      <NotificationPreferencesSection userId={currentUser.id} />
 
       <PersonalDataSection />
 

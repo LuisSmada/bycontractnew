@@ -10,6 +10,7 @@ import { useLoginMutation } from "@/src/store/api/authApiSlice";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { getRateLimitMessage } from "@/src/utils/responseErrorApi";
 import { emailSchema } from "@/src/helpers/validation";
+import { getSafeRedirectPath } from "@/src/helpers/redirect";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useForm } from "react-hook-form";
@@ -50,7 +51,11 @@ export const ConnexionForm = () => {
       }).unwrap();
 
       operationSuccess("Connexion réussie.");
-      router.push("/fr/dashboard");
+      // Retour à la page demandée avant la connexion (ex: lien d'un email de rappel)
+      const returnTo = getSafeRedirectPath(
+        new URLSearchParams(window.location.search).get("next"),
+      );
+      router.push(returnTo ?? "/fr/dashboard");
     } catch (err: unknown) {
       const error = err as FetchBaseQueryError;
       const rateLimitMessage = getRateLimitMessage(err);

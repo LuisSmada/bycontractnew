@@ -2,6 +2,7 @@ import { IUser } from "@/src/model/entities";
 import { apiSlice } from "./apiSlice";
 import {
   IChangePasswordRequest,
+  INotificationPreferences,
   IUpdateUserRequest,
   IUserDetails,
 } from "@/src/types/apiResponseType";
@@ -32,6 +33,22 @@ export const userApiSlice = apiSlice.injectEndpoints({
       query: (id) => `/users/${id}`,
       providesTags: ["User"],
     }),
+    getNotificationPreferences: builder.query<INotificationPreferences, void>({
+      query: () => "/users/me/notification-preferences",
+      providesTags: ["User"],
+    }),
+    // Champs partiels: ceux qui sont absents ne changent pas
+    updateNotificationPreferences: builder.mutation<
+      INotificationPreferences,
+      Partial<INotificationPreferences>
+    >({
+      query: (request) => ({
+        url: "/users/me/notification-preferences",
+        method: "PATCH",
+        body: request,
+      }),
+      invalidatesTags: ["User"],
+    }),
     getConsent: builder.query<IConsentResponse, void>({
       query: () => "/users/me/consent",
       providesTags: ["User"],
@@ -55,6 +72,8 @@ export const userApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetUserDetailsQuery,
+  useGetNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
   useGetConsentQuery,
   useAcceptConsentMutation,
   useUpdateUserMutation,

@@ -323,6 +323,15 @@ export interface IChangePasswordRequest {
   newPassword: string;
 }
 
+// GET et PATCH /users/me/notification-preferences
+export interface INotificationPreferences {
+  emailNotifications: boolean;
+  // Résumé du lundi (retards, urgences, 30 prochains jours)
+  weeklyDigest: boolean;
+  // Jours avant l'échéance (0 = le jour J): 90, 60, 30, 14, 7, 3, 1 ou 0
+  reminderOffsetsDays: number[];
+}
+
 // ------------------SUBSCRIPTION ------------------------//
 export interface ICheckoutPaymentRequest {
   idPrice: string;
