@@ -30,7 +30,7 @@ export const amendmentsApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: request,
       }),
-      invalidatesTags: ["Amendment"],
+      invalidatesTags: ["Amendment", "Deadline"],
     }),
     // Du plus récent au plus ancien
     getContractAmendments: builder.query<IAmendmentResponse[], string>({
@@ -55,11 +55,11 @@ export const amendmentsApiSlice = apiSlice.injectEndpoints({
         method: "PATCH",
         body: request,
       }),
-      invalidatesTags: ["Amendment"],
+      invalidatesTags: ["Amendment", "Deadline"],
     }),
     deleteAmendment: builder.mutation<void, string>({
       query: (id) => ({ url: `/amendments/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Amendment"],
+      invalidatesTags: ["Amendment", "Deadline"],
     }),
     // Sans corps, le cocontractant du contrat signe
     sendAmendmentForSignature: builder.mutation<
@@ -71,14 +71,14 @@ export const amendmentsApiSlice = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Amendment"],
+      invalidatesTags: ["Amendment", "Deadline"],
     }),
     cancelAmendmentSignature: builder.mutation<IAmendmentResponse, string>({
       query: (id) => ({
         url: `/amendments/${id}/signature-requests/cancel`,
         method: "POST",
       }),
-      invalidatesTags: ["Amendment"],
+      invalidatesTags: ["Amendment", "Deadline"],
     }),
     // Un avenant signé s'applique au contrat: les conditions et les échéances changent
     uploadSignedAmendment: builder.mutation<

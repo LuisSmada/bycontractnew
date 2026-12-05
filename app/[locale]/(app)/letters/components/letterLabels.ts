@@ -25,7 +25,7 @@ export const LETTER_STATUS_LABELS: Record<
     className: "bg-ui-brand/10 text-ui-brandHover",
   },
   [ELetterStatus.AWAITING_SIGNATURE]: {
-    label: "À signer",
+    label: "En attente de signature",
     className: "bg-amber-100 text-amber-700",
   },
   [ELetterStatus.SIGNED]: {

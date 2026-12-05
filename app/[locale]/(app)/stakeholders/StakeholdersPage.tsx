@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { getPageItems } from "@/src/helpers/pagination";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
@@ -23,6 +25,8 @@ export const StakeholdersPage = () => {
   const [isCreateSheetOpen, setIsCreateSheetOpen] = useState(false);
   const [sthToModify, setSthToModify] = useState<TStakeholder | null>(null);
   const [page, setPage] = useState(1);
+  // Sens du glissement entre deux pages: 1 = vers la droite (page suivante)
+  const [direction, setDirection] = useState(1);
   const { isReadOnly } = useSubscriptionAccess();
 
   const openSthFormSheet = !isReadOnly && (isCreateSheetOpen || !!sthToModify);
@@ -91,6 +95,10 @@ export const StakeholdersPage = () => {
   );
   const visibleStakeholders = filteredStakeholders.slice(startIndex, endIndex);
 
+  const goToPage = (target: number) => {
+    setDirection(target > currentPage ? 1 : -1);
+    setPage(Math.min(Math.max(1, target), totalPages));
+  };
   const handleSheetOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       setIsCreateSheetOpen(false);
@@ -150,28 +158,45 @@ export const StakeholdersPage = () => {
           <Search className="w-4 h-4 text-ui-textSubtle/80 absolute left-3.5 top-3" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredStakeholders.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-ui-textSubtle">
-              {searchQuery
-                ? `Aucun tiers trouvé pour ${searchQuery}.`
-                : "Aucun tiers."}
-            </div>
-          ) : (
-            visibleStakeholders.map((sth) => {
-              return (
-                <StakeholderCard
-                  key={sth.id}
-                  stakeholder={sth}
-                  setSthToModify={setSthToModify}
-                />
-              );
-            })
-          )}
+        <div className="overflow-hidden -mx-2 px-2 -my-2 py-2">
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={currentPage}
+              custom={direction}
+              variants={{
+                enter: (dir: number) => ({ opacity: 0, x: dir * 48 }),
+                center: { opacity: 1, x: 0 },
+                exit: (dir: number) => ({ opacity: 0, x: dir * -48 }),
+              }}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            >
+              {filteredStakeholders.length === 0 ? (
+                <div className="col-span-full py-12 text-center text-ui-textSubtle">
+                  {searchQuery
+                    ? `Aucun tiers trouvé pour ${searchQuery}.`
+                    : "Aucun tiers."}
+                </div>
+              ) : (
+                visibleStakeholders.map((sth) => {
+                  return (
+                    <StakeholderCard
+                      key={sth.id}
+                      stakeholder={sth}
+                      setSthToModify={setSthToModify}
+                    />
+                  );
+                })
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {filteredStakeholders.length > ITEMS_PER_PAGE && (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-xs font-medium text-ui-textSubtle">
               <span className="font-bold text-ui-text/80">
                 {startIndex + 1} à {endIndex}
@@ -182,30 +207,56 @@ export const StakeholdersPage = () => {
               </span>
             </p>
 
-            <div className="flex items-center gap-2">
+            <nav
+              aria-label="Pagination des tiers"
+              className="flex items-center gap-1.5"
+            >
               <button
                 type="button"
-                onClick={() => setPage(currentPage - 1)}
+                onClick={() => goToPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 aria-label="Page précédente"
                 className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 text-xs font-bold text-ui-textSubtle/80">
-                Page <span className="text-ui-text/80">{currentPage}</span> /{" "}
-                {totalPages}
-              </span>
+
+              {getPageItems(currentPage, totalPages).map((item, index) =>
+                item === "..." ? (
+                  <span
+                    key={`gap-${index}`}
+                    className="px-1.5 text-xs font-bold text-ui-textSubtle/80"
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => goToPage(item)}
+                    aria-label={`Page ${item}`}
+                    aria-current={item === currentPage ? "page" : undefined}
+                    className={`min-w-8 h-8 px-2 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
+                      item === currentPage
+                        ? "bg-ui-brand border-ui-brand text-white"
+                        : "bg-white border-ui-separator text-ui-textSubtle hover:bg-ui-bg"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+
               <button
                 type="button"
-                onClick={() => setPage(currentPage + 1)}
+                onClick={() => goToPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 aria-label="Page suivante"
                 className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
-            </div>
+            </nav>
           </div>
         )}
       </div>

@@ -142,6 +142,9 @@ export type TTableDocumentType = {
   class: EContractsListTabs;
   date: string;
   color: string;
+  // Statut de la demande de signature (contrats AWAITING_SIGNATURE). Absent:
+  // le tableau va le chercher; null: aucune demande envoyée.
+  signatureStatus?: string | null;
   author: TAuthorInfos;
   createdAt: string;
   modifiedAt: string;

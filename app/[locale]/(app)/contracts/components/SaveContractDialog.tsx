@@ -104,8 +104,8 @@ export const SaveContractDialog = ({
                   Version Finale (Prêt)
                 </h3>
                 <p className="text-[11px] text-ui-textSubtle mt-1 leading-relaxed">
-                  Fige le contenu du document et le marque « À signer ». Vous
-                  pourrez ensuite l&apos;envoyer en signature électronique
+                  Fige le contenu du document et le marque « Prêt à signer ».
+                  Vous pourrez ensuite l&apos;envoyer en signature électronique
                   depuis le contrat ou la liste.
                 </p>
               </div>

@@ -36,6 +36,8 @@ export interface IAmendmentTermsRequest {
 
 export interface ICreateAmendmentRequest extends IAmendmentTermsRequest {
   title?: string;
+  // Échéance à laquelle répond l'avenant (ouverte, du même contrat)
+  deadlineId?: string;
 }
 
 // Brouillon seulement. Sans bodyJson ni bodyText, le texte est régénéré;
@@ -63,7 +65,8 @@ export interface IAmendmentResponse {
   signedAt: string | null;
   appliedAt: string | null;
   signature: ISignatureRequestResponse | null;
-  // À afficher avant l'envoi
+  // Échéance liée, ou null
+  deadlineId: string | null;
   warnings: string[];
   createdAt: string;
   modifiedAt: string;

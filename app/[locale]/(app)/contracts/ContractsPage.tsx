@@ -71,6 +71,7 @@ const mapContract = (c: IListContractResponse): TTableDocumentType => {
     class: tabClass,
     date: expiration,
     color,
+    signatureStatus: c.signatureRequestStatus,
     author: {
       id: c.author.id,
       firstName: c.author.firstName,

@@ -1,33 +1,49 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
-  Building2,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   Clock,
   Download,
-  FileText,
 } from "lucide-react";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import {
   useGetDeadlinesQuery,
   useGetDeadlineSummaryQuery,
+  useUpdateDeadlineMutation,
 } from "@/src/store/api/deadlinesApiSlice";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
-import { EContractStatus } from "@/src/model/entities";
 import {
-  IDeadlineResponse,
-  TDeadlineApiType,
-  TDeadlineApiUrgency,
-} from "@/src/types/deadlineLetterTypes";
+  OUTCOME_LABELS,
+  WORKFLOW_BADGES,
+} from "@/src/helpers/deadlineWorkflow";
+import { IDeadlineResponse } from "@/src/types/deadlineLetterTypes";
+import { operationSuccess } from "@/src/utils/operationsToasts";
+import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { CalendarSyncDialog } from "./CalendarSyncDialog";
+import { CloseDeadlineDialog, TCloseMode } from "./CloseDeadlineDialog";
+import { DeadlineRow } from "./DeadlineRow";
+import {
+  formatEuros,
+  formatLongDate,
+  parseDueDate,
+  TYPE_LABELS,
+} from "./deadlineDisplay";
 import { CreateLetterDialog } from "../letters/components/CreateLetterDialog";
+import { AmendmentTermsDialog } from "../amendments/components/AmendmentTermsDialog";
 
+type TDeadlineView = "open" | "closed";
 type TDeadlineTab = "ALL" | "URGENT" | "UPCOMING" | "OVERDUE";
+
+const VIEWS: { id: TDeadlineView; label: string }[] = [
+  { id: "open", label: "À traiter" },
+  { id: "closed", label: "Traitées" },
+];
 
 const TABS: { id: TDeadlineTab; label: string }[] = [
   { id: "ALL", label: "Toutes" },
@@ -36,79 +52,8 @@ const TABS: { id: TDeadlineTab; label: string }[] = [
   { id: "OVERDUE", label: "En retard" },
 ];
 
-const TYPE_LABELS: Record<TDeadlineApiType, string> = {
-  EXPIRATION: "Expiration du contrat",
-  RENEWAL: "Reconduction tacite",
-  NOTICE_PERIOD: "Fin du préavis",
-  CUSTOM: "Échéance personnalisée",
-};
-
-const URGENCY_STYLES: Record<
-  TDeadlineApiUrgency,
-  { badge: string; text: string; action: string }
-> = {
-  OVERDUE: {
-    badge: "bg-rose-100 text-rose-600 border-rose-200",
-    text: "text-rose-600",
-    action: "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20",
-  },
-  URGENT: {
-    badge: "bg-amber-100 text-amber-700 border-amber-200",
-    text: "text-amber-600",
-    action: "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20",
-  },
-  UPCOMING: {
-    badge: "bg-ui-separator/60 text-ui-textSubtle border-ui-separator",
-    text: "text-ui-textSubtle",
-    action:
-      "bg-white border border-ui-separator text-ui-text/80 hover:bg-ui-bg",
-  },
-  LATER: {
-    badge: "bg-ui-separator/60 text-ui-textSubtle border-ui-separator",
-    text: "text-ui-textSubtle",
-    action:
-      "bg-white border border-ui-separator text-ui-text/80 hover:bg-ui-bg",
-  },
-};
-
 const matchesTab = (deadline: IDeadlineResponse, tab: TDeadlineTab): boolean =>
   tab === "ALL" || deadline.urgency === tab;
-
-// "YYYY-MM-DD" interprété en heure locale pour éviter le décalage d'un jour
-const parseDueDate = (value: string): Date => new Date(`${value}T00:00:00`);
-
-const formatLongDate = (date: Date): string =>
-  date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-
-const formatEuros = (amount: number): string =>
-  new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-
-const describeDaysLeft = (daysLeft: number | null): string => {
-  if (daysLeft === null) {
-    return "";
-  }
-  if (daysLeft < 0) {
-    return `En retard de ${Math.abs(daysLeft)} jour(s)`;
-  }
-  if (daysLeft === 0) {
-    return "Aujourd'hui";
-  }
-  return `Dans ${daysLeft} jour(s)`;
-};
-
-// Une lettre ne se prépare que pour une reconduction ou un préavis d'un contrat signé ou actif
-const canPrepareLetter = (deadline: IDeadlineResponse): boolean =>
-  (deadline.type === "RENEWAL" || deadline.type === "NOTICE_PERIOD") &&
-  (deadline.contractStatus === EContractStatus.SIGNED ||
-    deadline.contractStatus === EContractStatus.ACTIVE);
 
 const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
   const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -120,6 +65,8 @@ const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
       "Date",
       "Jours restants",
       "Montant en jeu (EUR)",
+      "État",
+      "Résultat",
     ],
     ...deadlines.map((d) => [
       d.title || TYPE_LABELS[d.type],
@@ -128,6 +75,8 @@ const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
       formatLongDate(parseDueDate(d.dueDate)),
       d.daysLeft === null ? "" : String(d.daysLeft),
       d.amountAtStake === null ? "" : String(d.amountAtStake),
+      d.status === "OPEN" ? WORKFLOW_BADGES[d.workflowState].label : "Clôturée",
+      d.outcome ? OUTCOME_LABELS[d.outcome] : "",
     ]),
   ];
   const csv = rows.map((row) => row.map(escape).join(";")).join("\n");
@@ -142,31 +91,66 @@ const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
 };
 
 export const DeadlinesPage = () => {
-  const router = useRouter();
   const { isReadOnly } = useSubscriptionAccess();
+  const [view, setView] = useState<TDeadlineView>("open");
   const [activeTab, setActiveTab] = useState<TDeadlineTab>("ALL");
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [letterTarget, setLetterTarget] = useState<IDeadlineResponse | null>(
     null,
   );
+  const [amendmentTarget, setAmendmentTarget] =
+    useState<IDeadlineResponse | null>(null);
+  const [closeTarget, setCloseTarget] = useState<{
+    deadline: IDeadlineResponse;
+    mode: TCloseMode;
+  } | null>(null);
+
+  const [updateDeadline, { isLoading: isReopening }] =
+    useUpdateDeadlineMutation();
 
   const {
-    data: deadlines,
+    data: openDeadlines,
     isLoading,
     isError,
     refetch,
   } = useGetDeadlinesQuery();
+  const {
+    data: closedDeadlines,
+    isFetching: isFetchingClosed,
+    isError: isErrorClosed,
+    refetch: refetchClosed,
+  } = useGetDeadlinesQuery(
+    { status: "DONE,DISMISSED" },
+    { skip: view !== "closed" },
+  );
   const { data: summary } = useGetDeadlineSummaryQuery();
 
-  const filteredDeadlines = useMemo(
-    () => (deadlines ?? []).filter((d) => matchesTab(d, activeTab)),
-    [deadlines, activeTab],
+  const isOpenView = view === "open";
+
+  const visibleDeadlines = useMemo(
+    () =>
+      isOpenView
+        ? (openDeadlines ?? []).filter((d) => matchesTab(d, activeTab))
+        : (closedDeadlines ?? []),
+    [isOpenView, openDeadlines, closedDeadlines, activeTab],
   );
 
   const criticalCount = summary ? summary.overdue + summary.urgent : 0;
   const criticalAmount = summary
     ? summary.amountAtStake.overdue + summary.amountAtStake.urgent
     : 0;
+
+  const handleReopen = async (deadline: IDeadlineResponse) => {
+    try {
+      await updateDeadline({
+        id: deadline.id,
+        request: { status: "OPEN" },
+      }).unwrap();
+      operationSuccess("Échéance rouverte.");
+    } catch (e) {
+      responseErrorApi(e);
+    }
+  };
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -193,8 +177,8 @@ export const DeadlinesPage = () => {
             Échéances
           </h1>
           <p className="text-sm text-ui-textSubtle mt-1">
-            Ce que vous devez surveiller ou traiter bientôt : expirations,
-            reconductions et fins de préavis.
+            Expirations, reconductions et fins de préavis : préparez la lettre
+            ou l&apos;avenant, puis marquez l&apos;échéance comme traitée.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -206,8 +190,8 @@ export const DeadlinesPage = () => {
             Calendrier
           </Button>
           <Button
-            onClick={() => exportDeadlinesCsv(filteredDeadlines)}
-            disabled={filteredDeadlines.length === 0}
+            onClick={() => exportDeadlinesCsv(visibleDeadlines)}
+            disabled={visibleDeadlines.length === 0}
             className="bg-white border border-ui-separator text-ui-text/80 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 hover:bg-ui-bg transition-colors"
           >
             <Download className="w-4 h-4" />
@@ -216,7 +200,7 @@ export const DeadlinesPage = () => {
         </div>
       </div>
 
-      {criticalCount > 0 && (
+      {isOpenView && criticalCount > 0 && (
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-4">
           <div className="p-2 bg-rose-100 text-rose-600 rounded-lg shrink-0">
             <Clock className="w-5 h-5" />
@@ -234,7 +218,7 @@ export const DeadlinesPage = () => {
         </div>
       )}
 
-      {summary && summary.amountAtStake.total > 0 && (
+      {isOpenView && summary && summary.amountAtStake.total > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             {
@@ -271,125 +255,110 @@ export const DeadlinesPage = () => {
         </div>
       )}
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === tab.id
-                ? "bg-ui-text text-white shadow-md"
-                : "bg-white text-ui-textSubtle border border-ui-separator hover:bg-ui-bg"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Échéances à traiter ou traitées"
+          className="bg-ui-separator/60 p-1 rounded-xl flex items-center gap-1 w-fit"
+        >
+          {VIEWS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={view === item.id}
+              onClick={() => setView(item.id)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                view === item.id
+                  ? "bg-white shadow-sm text-ui-brand"
+                  : "text-ui-textSubtle hover:text-ui-text"
+              }`}
+            >
+              {item.label}
+              {item.id === "open" && openDeadlines && (
+                <span className="ml-2 px-1.5 py-0.5 rounded-md text-xs bg-ui-brand/5 text-ui-brand">
+                  {openDeadlines.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {isOpenView && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 sm:pb-0">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                  activeTab === tab.id
+                    ? "bg-ui-text text-white shadow-md"
+                    : "bg-white text-ui-textSubtle border border-ui-separator hover:bg-ui-bg"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-ui-separator/60 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-ui-separator/60 bg-ui-bg/80 flex items-center justify-between">
           <h3 className="text-sm font-bold text-ui-text/90">
-            Échéances des contrats signés
+            {isOpenView
+              ? "Échéances des contrats signés"
+              : "Échéances traitées ou ignorées"}
           </h3>
           <span className="text-xs font-medium text-ui-textSubtle bg-white px-2 py-1 rounded-md border border-ui-separator">
-            {filteredDeadlines.length} résultat(s)
+            {visibleDeadlines.length} résultat(s)
           </span>
         </div>
 
-        {filteredDeadlines.length === 0 ? (
-          <div className="p-12 flex flex-col items-center gap-3 text-center text-ui-textSubtle/80">
-            <CalendarCheck className="w-8 h-8" />
+        {!isOpenView && isFetchingClosed && !closedDeadlines ? (
+          <div className="p-12 flex justify-center">
+            <Spinner className="size-5 text-ui-brand" />
+          </div>
+        ) : !isOpenView && isErrorClosed ? (
+          <div className="p-12 flex flex-col items-center gap-3 text-center text-ui-textSubtle">
             <p className="text-sm">
-              {(deadlines ?? []).length === 0
-                ? "Aucune échéance. Renseignez une date d'échéance sur vos contrats signés pour être alerté."
-                : "Aucune échéance dans cette vue."}
+              L&apos;historique n&apos;a pas pu être récupéré.
+            </p>
+            <Button variant="outline" onClick={() => refetchClosed()}>
+              Réessayer
+            </Button>
+          </div>
+        ) : visibleDeadlines.length === 0 ? (
+          <div className="p-12 flex flex-col items-center gap-3 text-center text-ui-textSubtle/80">
+            {isOpenView ? (
+              <CalendarCheck className="w-8 h-8" />
+            ) : (
+              <CheckCircle2 className="w-8 h-8" />
+            )}
+            <p className="text-sm">
+              {!isOpenView
+                ? "Aucune échéance traitée pour le moment."
+                : (openDeadlines ?? []).length === 0
+                  ? "Aucune échéance à traiter. Renseignez une date d'échéance sur vos contrats signés pour être alerté."
+                  : "Aucune échéance dans cette vue."}
             </p>
           </div>
         ) : (
           <div className="divide-y divide-ui-separator/60">
-            {filteredDeadlines.map((deadline) => {
-              const styles = URGENCY_STYLES[deadline.urgency ?? "LATER"];
-              const dueDate = parseDueDate(deadline.dueDate);
-              return (
-                <div
-                  key={deadline.id}
-                  className="p-5 flex items-center justify-between gap-4 transition-colors hover:bg-ui-bg/80"
-                >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div
-                      className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 border ${styles.badge}`}
-                    >
-                      <span className="text-[10px] font-bold uppercase leading-none">
-                        {dueDate.toLocaleDateString("fr-FR", {
-                          month: "short",
-                        })}
-                      </span>
-                      <span className="text-lg font-display font-bold leading-none mt-0.5">
-                        {dueDate.getDate()}
-                      </span>
-                    </div>
-
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-ui-text truncate">
-                        {deadline.contractName}
-                      </h4>
-                      <p className="text-xs text-ui-textSubtle mt-1 flex items-center gap-1.5 flex-wrap">
-                        {deadline.party && (
-                          <>
-                            <span className="inline-flex items-center gap-1 text-ui-text/80 font-semibold">
-                              <Building2 className="w-3 h-3" />
-                              {deadline.party.name}
-                            </span>
-                            <span className="text-ui-border">•</span>
-                          </>
-                        )}
-                        {deadline.title || TYPE_LABELS[deadline.type]}
-                      </p>
-                      {deadline.amountAtStake !== null &&
-                        deadline.amountAtStake > 0 && (
-                          <p className="text-xs font-semibold text-ui-text/90 mt-1">
-                            {formatEuros(deadline.amountAtStake)} en jeu
-                          </p>
-                        )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-6 shrink-0">
-                    <div className="text-right hidden sm:block">
-                      <p className={`text-xs font-bold ${styles.text}`}>
-                        {describeDaysLeft(deadline.daysLeft)}
-                      </p>
-                      <p className="text-[10px] text-ui-textSubtle/80 mt-0.5">
-                        {formatLongDate(dueDate)}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {canPrepareLetter(deadline) && !isReadOnly && (
-                        <Button
-                          onClick={() => setLetterTarget(deadline)}
-                          className="px-3 py-2 text-xs font-bold rounded-lg bg-white border border-ui-separator text-ui-text/80 hover:bg-ui-bg shadow-sm cursor-pointer flex items-center gap-1.5"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          Préparer la lettre
-                        </Button>
-                      )}
-                      <Button
-                        onClick={() =>
-                          router.push(
-                            `/fr/contracts/contract/${deadline.contractId}`,
-                          )
-                        }
-                        className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors shadow-sm cursor-pointer ${styles.action}`}
-                      >
-                        Ouvrir le contrat
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {visibleDeadlines.map((deadline) => (
+              <DeadlineRow
+                key={deadline.id}
+                deadline={deadline}
+                isReadOnly={isReadOnly}
+                isReopening={isReopening}
+                onPrepareLetter={setLetterTarget}
+                onPrepareAmendment={setAmendmentTarget}
+                onClose={(target, mode) =>
+                  setCloseTarget({ deadline: target, mode })
+                }
+                onReopen={handleReopen}
+              />
+            ))}
           </div>
         )}
       </div>
@@ -399,12 +368,30 @@ export const DeadlinesPage = () => {
         onClose={() => setIsCalendarOpen(false)}
       />
 
+      <CloseDeadlineDialog
+        isOpen={closeTarget !== null}
+        onClose={() => setCloseTarget(null)}
+        deadline={closeTarget?.deadline ?? null}
+        mode={closeTarget?.mode ?? "done"}
+      />
+
       {letterTarget && (
         <CreateLetterDialog
           isOpen
           onClose={() => setLetterTarget(null)}
           contractId={letterTarget.contractId}
           contractName={letterTarget.contractName}
+          deadlineId={letterTarget.id}
+        />
+      )}
+
+      {amendmentTarget && (
+        <AmendmentTermsDialog
+          isOpen
+          onClose={() => setAmendmentTarget(null)}
+          contractId={amendmentTarget.contractId}
+          contractName={amendmentTarget.contractName}
+          deadlineId={amendmentTarget.id}
         />
       )}
     </div>

@@ -4,14 +4,28 @@ import {
   ICalendarFeedStatus,
   IDeadlineResponse,
   IDeadlineSummaryResponse,
+  IDeadlinesQuery,
+  IUpdateDeadlineRequest,
 } from "@/src/types/deadlineLetterTypes";
 
 export const deadlinesApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    // Échéances ouvertes par défaut, triées par date
-    getDeadlines: builder.query<IDeadlineResponse[], void>({
-      query: () => "/deadlines",
+    // Échéances ouvertes par défaut; les ouvertes d'abord par date, puis les clôturées
+    getDeadlines: builder.query<IDeadlineResponse[], IDeadlinesQuery | void>({
+      query: (params) => ({ url: "/deadlines", params: params ?? undefined }),
       providesTags: ["Deadline"],
+    }),
+    // Clôture (DONE / DISMISSED avec un résultat), réouverture (OPEN) ou correction
+    updateDeadline: builder.mutation<
+      IDeadlineResponse,
+      { id: string; request: IUpdateDeadlineRequest }
+    >({
+      query: ({ id, request }) => ({
+        url: `/deadlines/${id}`,
+        method: "PATCH",
+        body: request,
+      }),
+      invalidatesTags: ["Deadline"],
     }),
     getDeadlineSummary: builder.query<IDeadlineSummaryResponse, void>({
       query: () => "/deadlines/summary",
@@ -37,6 +51,7 @@ export const deadlinesApiSlice = apiSlice.injectEndpoints({
 
 export const {
   useGetDeadlinesQuery,
+  useUpdateDeadlineMutation,
   useGetDeadlineSummaryQuery,
   useGetCalendarFeedQuery,
   useEnableCalendarFeedMutation,

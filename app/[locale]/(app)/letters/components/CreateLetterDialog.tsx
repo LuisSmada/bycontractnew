@@ -29,6 +29,8 @@ interface ICreateLetterDialog {
   contractId: string;
   contractName: string;
   defaultKind?: ELetterKind;
+  // Échéance à laquelle répond la lettre
+  deadlineId?: string;
 }
 
 const FIELD_CLASS =
@@ -48,6 +50,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
   contractId,
   contractName,
   defaultKind = ELetterKind.NON_RENEWAL,
+  deadlineId,
 }) => {
   const router = useGuardedRouter();
   const [createLetter, { isLoading }] = useCreateLetterMutation();
@@ -86,6 +89,7 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
       place,
       sendingMethod,
       reason: isTermination ? reason : "",
+      deadlineId,
     });
 
     try {
