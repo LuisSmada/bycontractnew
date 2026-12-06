@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildAmendmentTermsRequest,
-  EMPTY_AMENDMENT_FORM,
-  isFutureDate,
-} from "./amendments";
+import { buildAmendmentTermsRequest, EMPTY_AMENDMENT_FORM } from "./amendments";
+import { isFutureDate } from "./generic";
 
 describe("buildAmendmentTermsRequest", () => {
   it("n'envoie que les champs renseignés", () => {

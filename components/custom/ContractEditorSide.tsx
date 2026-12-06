@@ -19,7 +19,11 @@ import { EContractStatus, EContractType } from "@/src/model/entities";
 import { LettersPanel } from "./ContractEditing/LettersPanel";
 import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
 import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";
-import { isContractLocked } from "@/src/utils/documentsUtils";
+import { CancelTerminationDialog } from "@/app/[locale]/(app)/contracts/components/CancelTerminationDialog";
+import {
+  isContractLocked,
+  isTerminationScheduled,
+} from "@/src/utils/documentsUtils";
 
 interface IContractEditorSide {
   document: TContractEditorDocument | null;
@@ -57,6 +61,7 @@ export const ContractEditorSide = ({
   );
   // État pour afficher/masquer la barre de recherche
   const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [isCancelTerminationOpen, setIsCancelTerminationOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const { types: contractTypes, isFromServer } = useContractTypes();
@@ -224,14 +229,47 @@ export const ContractEditorSide = ({
                 )}
                 {document.terminationDate && (
                   <p className="text-xs text-teal-900">
-                    Fin du contrat annoncée le{" "}
+                    {isTerminationScheduled(
+                      document.status,
+                      document.terminationDate,
+                    )
+                      ? "Fin du contrat programmée le "
+                      : "Fin du contrat annoncée le "}
                     <span className="font-bold">
                       {sanitizeDate(document.terminationDate)}
                     </span>
                   </p>
                 )}
+                {document.terminationReason && (
+                  <p className="text-xs text-teal-900">
+                    Motif : {document.terminationReason}
+                  </p>
+                )}
+                {!isSubscriptionReadOnly &&
+                  isTerminationScheduled(
+                    document.status,
+                    document.terminationDate,
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCancelTerminationOpen(true)}
+                      className="text-xs font-semibold text-ui-brand hover:underline cursor-pointer"
+                    >
+                      Annuler la fin du contrat
+                    </button>
+                  )}
               </div>
             )}
+
+          {isDocumentContract && document.id && (
+            <CancelTerminationDialog
+              isOpen={isCancelTerminationOpen}
+              onClose={() => setIsCancelTerminationOpen(false)}
+              contractId={document.id}
+              contractName={document.name}
+              scheduledDate={document.terminationDate ?? null}
+            />
+          )}
 
           {isDocumentContract && document.id && canPrepareLetters && (
             <AmendmentsPanel

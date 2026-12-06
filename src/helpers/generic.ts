@@ -61,6 +61,19 @@ export const formatFileSize = (bytes: number) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 };
 
+// Date YYYY-MM-DD strictement postérieure à aujourd'hui (jour local)
+export const isFutureDate = (
+  date: string | null | undefined,
+  today: Date = new Date(),
+): boolean => {
+  if (!date) {
+    return false;
+  }
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayText = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  return date > todayText;
+};
+
 export const calculateSubscriptionDaysLeft = (
   endDateString: string | null | undefined,
 ): number => {

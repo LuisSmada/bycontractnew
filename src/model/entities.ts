@@ -113,7 +113,7 @@ export enum EContractsListTabs {
   RISK = "RISK",
   TEMPLATE = "TEMPLATE",
   DRAFT = "DRAFT",
-  // Contrats arrivés à terme ou résiliés mais pas encore archivés
+  // Contrats résiliés mais pas encore archivés (les contrats expirés sont archivés d'office)
   ENDED = "ENDED",
   ARCHIVED = "ARCHIVED",
 }

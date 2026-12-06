@@ -1,6 +1,6 @@
 import { EContractStatus, EContractType } from "../model/entities";
 import { IListContractResponse } from "../types/apiResponseType";
-import { isContractEnded } from "../utils/documentsUtils";
+import { isContractArchived } from "../utils/documentsUtils";
 import {
   DEADLINE_TYPE_LABELS,
   deriveDeadlines,
@@ -10,7 +10,7 @@ import {
   isDeadlineCritical,
 } from "./deadlines";
 
-export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE" | "ENDED";
+export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE";
 
 export interface IDashboardTaskItem {
   id: string;
@@ -84,7 +84,9 @@ export const buildDashboardTasks = (
       actionLabel: "Traiter",
     }));
 
-  const activeContracts = contracts.filter((c) => !c.archived);
+  const activeContracts = contracts.filter(
+    (c) => !isContractArchived(c.status, c.archived),
+  );
 
   const signatureTasks = activeContracts
     .filter((c) => c.status === EContractStatus.AWAITING_SIGNATURE)
@@ -101,23 +103,6 @@ export const buildDashboardTasks = (
       actionLabel: "Voir",
     }));
 
-  const endedTasks = activeContracts
-    .filter((c) => isContractEnded(c.status))
-    .map<IDashboardTaskItem>((c) => ({
-      id: `ended:${c.id}`,
-      kind: "ENDED",
-      contractId: c.id,
-      contractType: c.type,
-      title: c.name,
-      alert:
-        c.status === EContractStatus.TERMINATED
-          ? "Contrat résilié"
-          : "Contrat expiré",
-      description:
-        "Ce contrat est terminé : archivez-le pour alléger votre espace.",
-      severity: "info",
-      actionLabel: "Archiver",
-    }));
-
-  return [...deadlineTasks, ...signatureTasks, ...endedTasks];
+  // Les contrats expirés ou résiliés sont archivés d'office: aucune tâche d'archivage
+  return [...deadlineTasks, ...signatureTasks];
 };

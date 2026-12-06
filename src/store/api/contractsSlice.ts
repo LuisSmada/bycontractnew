@@ -15,6 +15,7 @@ import {
   IFindContractResponse,
   ISendSignatureRequestBody,
   ISignatureRequestResponse,
+  ITerminateContractRequest,
   IUpdateContractRequest,
   IUploadSignedContractRequest,
 } from "@/src/types/apiResponseType";
@@ -64,12 +65,31 @@ export const contractsSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["Contract", "SignatureRequest", "Deadline"],
     }),
-    terminateContract: builder.mutation<IFindContractResponse, string>({
-      query: (id) => ({
+    // Sans corps (ou date du jour / passée): résiliation immédiate. Date future:
+    // fin programmée, le contrat reste en vigueur et la même route la reprogramme.
+    terminateContract: builder.mutation<
+      IFindContractResponse,
+      { id: string; request?: ITerminateContractRequest }
+    >({
+      query: ({ id, request }) => ({
         url: `/contracts/${id}/terminate`,
         method: "POST",
+        body: request,
       }),
       invalidatesTags: ["Contract", "Deadline", "Letter"],
+    }),
+    // Annule une fin programmée (possible jusqu'au jour de la date de fin inclus).
+    // 409 si la fin vient d'une lettre envoyée, ou s'il n'y a plus de fin à annuler:
+    // on relit alors le contrat pour masquer le bouton.
+    cancelContractTermination: builder.mutation<IFindContractResponse, string>({
+      query: (id) => ({
+        url: `/contracts/${id}/terminate`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (result, error) =>
+        result || (error as { status?: number } | undefined)?.status === 409
+          ? ["Contract", "Deadline"]
+          : [],
     }),
     sendForSignature: builder.mutation<
       ISignatureRequestResponse,
@@ -128,6 +148,7 @@ export const {
   useUpdateContractMutation,
   useDeleteContractMutation,
   useTerminateContractMutation,
+  useCancelContractTerminationMutation,
   useSendForSignatureMutation,
   useGetCurrentSignatureRequestQuery,
   useLazyGetCurrentSignatureRequestQuery,
