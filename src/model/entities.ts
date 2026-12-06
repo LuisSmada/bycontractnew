@@ -91,7 +91,6 @@ export interface IContractTypeInfo {
 // Statut juridique d'un contrat. L'archivage est un booléen séparé (`archived`).
 export enum EContractStatus {
   DRAFT = "DRAFT",
-  IN_REVIEW = "IN_REVIEW",
   AWAITING_SIGNATURE = "AWAITING_SIGNATURE",
   SIGNED = "SIGNED",
   ACTIVE = "ACTIVE",
@@ -142,9 +141,8 @@ export type TTableDocumentType = {
   class: EContractsListTabs;
   date: string;
   color: string;
-  // Statut de la demande de signature (contrats AWAITING_SIGNATURE). Absent:
-  // le tableau va le chercher; null: aucune demande envoyée.
-  signatureStatus?: string | null;
+  // Statut de la demande de signature (contrats AWAITING_SIGNATURE); null: rien n'a été envoyé
+  signatureStatus: string | null;
   author: TAuthorInfos;
   createdAt: string;
   modifiedAt: string;

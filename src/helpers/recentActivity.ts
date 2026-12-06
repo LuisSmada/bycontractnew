@@ -18,8 +18,6 @@ const describeLastChange = (contract: IListContractResponse): string => {
   }
 
   switch (contract.status) {
-    case EContractStatus.IN_REVIEW:
-      return "mis en relecture";
     case EContractStatus.AWAITING_SIGNATURE:
       return "prêt pour signature";
     case EContractStatus.SIGNED:

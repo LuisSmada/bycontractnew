@@ -62,7 +62,7 @@ export const formatFileSize = (bytes: number) => {
 };
 
 export const calculateSubscriptionDaysLeft = (
-  endDateString: string | undefined,
+  endDateString: string | null | undefined,
 ): number => {
   if (!endDateString) return 0;
 

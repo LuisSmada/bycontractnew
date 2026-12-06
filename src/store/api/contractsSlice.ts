@@ -45,7 +45,7 @@ export const contractsSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["Contract"],
     }),
-    // Repasser un contrat en DRAFT/IN_REVIEW annule la demande de signature côté back
+    // Repasser un contrat en DRAFT annule la demande de signature côté back
     updateContract: builder.mutation<
       IFindContractResponse,
       { id: string; request: Partial<IUpdateContractRequest> }

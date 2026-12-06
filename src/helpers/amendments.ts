@@ -5,6 +5,19 @@ import {
 
 export const MAX_AMENDMENT_SUMMARY_LENGTH = 2000;
 
+// Date YYYY-MM-DD strictement postérieure à aujourd'hui (jour local)
+export const isFutureDate = (
+  date: string | null | undefined,
+  today: Date = new Date(),
+): boolean => {
+  if (!date) {
+    return false;
+  }
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayText = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  return date > todayText;
+};
+
 export interface IAmendmentTermsForm {
   summary: string;
   effectiveDate: string;

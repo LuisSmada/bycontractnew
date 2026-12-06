@@ -2,7 +2,6 @@
 
 import { FC } from "react";
 import { EContractStatus, TTableDocumentType } from "@/src/model/entities";
-import { useGetCurrentSignatureRequestQuery } from "@/src/store/api/contractsSlice";
 import {
   getAwaitingSignatureBadge,
   traductContractStatus,
@@ -14,8 +13,8 @@ interface IDocumentStatusBadge {
 }
 
 // Un contrat « AWAITING_SIGNATURE » est soit prêt à être envoyé, soit déjà envoyé
-// en signature: le badge le dit. Si la liste ne fournit pas le statut de la
-// demande, on le lit (une requête par ligne concernée, mise en cache).
+// en signature: `signatureStatus` (statut de la dernière demande, fourni par la
+// liste) le dit. Sur les autres statuts, ce champ est ignoré.
 export const DocumentStatusBadge: FC<IDocumentStatusBadge> = ({
   document,
   isTemplate,
@@ -24,36 +23,20 @@ export const DocumentStatusBadge: FC<IDocumentStatusBadge> = ({
     !isTemplate &&
     !document.archived &&
     document.status === EContractStatus.AWAITING_SIGNATURE;
-  const needsLookup = isAwaiting && document.signatureStatus === undefined;
 
-  const { data, isLoading } = useGetCurrentSignatureRequestQuery(document.id, {
-    skip: !needsLookup,
-  });
+  const badge = isAwaiting
+    ? getAwaitingSignatureBadge(document.signatureStatus)
+    : {
+        label: traductContractStatus(document.status),
+        color: document.color,
+      };
 
-  if (isAwaiting) {
-    const signatureStatus =
-      document.signatureStatus !== undefined
-        ? document.signatureStatus
-        : (data?.status ?? null);
-    const badge = getAwaitingSignatureBadge(signatureStatus);
-
-    return (
-      <span
-        className={`inline-block max-w-full truncate px-2.5 py-1 rounded-full text-xs font-semibold ${badge.color} ${needsLookup && isLoading ? "opacity-60" : ""}`}
-        title={badge.label}
-      >
-        {badge.label}
-      </span>
-    );
-  }
-
-  const label = traductContractStatus(document.status);
   return (
     <span
-      className={`inline-block max-w-full truncate px-2.5 py-1 rounded-full text-xs font-semibold ${document.color}`}
-      title={label}
+      className={`inline-block max-w-full truncate px-2.5 py-1 rounded-full text-xs font-semibold ${badge.color}`}
+      title={badge.label}
     >
-      {label}
+      {badge.label}
     </span>
   );
 };

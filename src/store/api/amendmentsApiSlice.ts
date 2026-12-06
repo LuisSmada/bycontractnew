@@ -15,9 +15,15 @@ const AMENDMENT_POLLING_INTERVAL_MS = 20_000;
 export const AMENDMENT_AWAITING_SIGNATURE = "AWAITING_SIGNATURE";
 export const AMENDMENT_DRAFT = "DRAFT";
 
+export const AMENDMENT_SIGNED = "SIGNED";
+export const AMENDMENT_APPLIED = "APPLIED";
+
+// Un seul avenant non appliqué par contrat: un avenant signé mais pas encore
+// en vigueur bloque aussi la création d'un nouveau (409).
 export const isAmendmentOpen = (amendment: IAmendmentResponse): boolean =>
   amendment.status === AMENDMENT_DRAFT ||
-  amendment.status === AMENDMENT_AWAITING_SIGNATURE;
+  amendment.status === AMENDMENT_AWAITING_SIGNATURE ||
+  amendment.status === AMENDMENT_SIGNED;
 
 export const amendmentsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({

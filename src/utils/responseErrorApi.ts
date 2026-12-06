@@ -11,6 +11,12 @@ export const getApiErrorMessage = (e: unknown): string | undefined => {
   return message ? message : undefined;
 };
 
+export const getApiErrorCode = (e: unknown): string | undefined => {
+  const data = (e as FetchBaseQueryError | undefined)?.data as
+    Partial<IApiErrorBody> | undefined;
+  return data?.code;
+};
+
 // Trop de requêtes: Retry-After (secondes) est transmis par le client API
 export const getRateLimitMessage = (e: unknown): string | null => {
   if ((e as FetchBaseQueryError | undefined)?.status !== 429) {
@@ -22,9 +28,35 @@ export const getRateLimitMessage = (e: unknown): string | null => {
     : "Trop de tentatives. Réessayez dans quelques instants.";
 };
 
+const SUBSCRIPTION_MESSAGE =
+  "Votre abonnement ne permet plus cette action. Abonnez-vous pour continuer à créer et modifier.";
+
+// Écriture refusée parce que l'abonnement est inactif: 402, ou 403 portant le
+// code SUBSCRIPTION_READ_ONLY (lettres, avenants, envoi en signature).
+export const isSubscriptionRequiredError = (
+  status: unknown,
+  data: unknown,
+): boolean => {
+  if (status === 402) {
+    return true;
+  }
+  if (status !== 403 || !data) {
+    return false;
+  }
+  try {
+    return JSON.stringify(data).includes("SUBSCRIPTION_READ_ONLY");
+  } catch {
+    return false;
+  }
+};
+
 const resolveErrorMessage = (e: unknown): string => {
   const error = e as FetchBaseQueryError;
   const serverMessage = getApiErrorMessage(e);
+
+  if (isSubscriptionRequiredError(error?.status, error?.data)) {
+    return SUBSCRIPTION_MESSAGE;
+  }
 
   switch (error?.status) {
     case 400:
@@ -35,7 +67,7 @@ const resolveErrorMessage = (e: unknown): string => {
     case 401:
       return "Votre session a expiré. Veuillez vous reconnecter.";
     case 402:
-      return "Votre abonnement ne permet plus cette action. Abonnez-vous pour continuer à créer et modifier.";
+      return SUBSCRIPTION_MESSAGE;
     case 403:
       return "Vous n'avez pas les droits nécessaires pour cette action.";
     case 404:

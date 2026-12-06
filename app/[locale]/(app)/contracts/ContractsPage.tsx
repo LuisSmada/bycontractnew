@@ -71,7 +71,7 @@ const mapContract = (c: IListContractResponse): TTableDocumentType => {
     class: tabClass,
     date: expiration,
     color,
-    signatureStatus: c.signatureRequestStatus,
+    signatureStatus: c.signatureRequestStatus ?? null,
     author: {
       id: c.author.id,
       firstName: c.author.firstName,
@@ -226,12 +226,21 @@ export const ContractsPage = () => {
     const actions: IDocumentRowAction[] = [];
 
     // Seul cet envoi déclenche une vraie demande de signature (un simple
-    // changement de statut vers AWAITING_SIGNATURE n'avertit personne).
-    if (!contract.archived && canBeSentForSignature(contract.status)) {
+    // changement de statut vers AWAITING_SIGNATURE n'avertit personne). Une
+    // demande en cours (PENDING) ne se renvoie pas: le back répond 409; il faut
+    // d'abord l'annuler depuis le contrat.
+    if (
+      !contract.archived &&
+      canBeSentForSignature(contract.status) &&
+      contract.signatureStatus !== "PENDING"
+    ) {
+      const isResend =
+        contract.signatureStatus === "DECLINED" ||
+        contract.signatureStatus === "EXPIRED";
       actions.push({
         key: "send-for-signature",
         icon: Send,
-        title: "Envoyer en signature",
+        title: isResend ? "Renvoyer en signature" : "Envoyer en signature",
         onClick: () => {
           setContractToSend(contract);
           setIsSendModalOpened(true);

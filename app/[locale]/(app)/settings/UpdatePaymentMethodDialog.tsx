@@ -1,6 +1,7 @@
 "use client";
 
 import { FC, FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Elements,
   PaymentElement,
@@ -19,10 +20,16 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { getStripe } from "@/lib/stripe";
 import {
+  isSubscriptionReadOnly,
   useCreateSetupIntentMutation,
   useSetDefaultPaymentMethodMutation,
 } from "@/src/store/api/subscriptionsApiSlice";
-import { operationSuccess } from "@/src/utils/operationsToasts";
+import { resolvePaymentMethodError } from "@/src/helpers/paymentMethodErrors";
+import { buildLoginUrl } from "@/src/helpers/redirect";
+import {
+  operationSuccess,
+  operationWarning,
+} from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 
 interface IUpdatePaymentMethodDialog {
@@ -34,20 +41,73 @@ interface IUpdatePaymentMethodDialog {
 
 interface IPaymentForm {
   isPastDue: boolean;
+  initialMessage: string | null;
   onSuccess: () => void;
   onCancel: () => void;
+  // Repart d'un nouveau SetupIntent (le précédent est consommé ou inutilisable)
+  onRestart: (message: string) => void;
 }
 
 // Les données de carte sont saisies dans un iframe Stripe (PaymentElement):
 // elles ne transitent jamais par notre front ni par notre backend (PCI SAQ A).
-const PaymentForm: FC<IPaymentForm> = ({ isPastDue, onSuccess, onCancel }) => {
+const PaymentForm: FC<IPaymentForm> = ({
+  isPastDue,
+  initialMessage,
+  onSuccess,
+  onCancel,
+  onRestart,
+}) => {
   const stripe = useStripe();
   const elements = useElements();
+  const router = useRouter();
   const [setDefaultPaymentMethod] = useSetDefaultPaymentMethodMutation();
 
   const [isReady, setIsReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    initialMessage,
+  );
+  // Carte déjà confirmée par Stripe dont le PUT a échoué (ex: Stripe indisponible):
+  // on rappelle le PUT sans confirmer à nouveau.
+  const [confirmedPaymentMethodId, setConfirmedPaymentMethodId] = useState<
+    string | null
+  >(null);
+
+  const confirmCard = async (): Promise<string | null> => {
+    if (confirmedPaymentMethodId) {
+      return confirmedPaymentMethodId;
+    }
+    if (!stripe || !elements) {
+      return null;
+    }
+
+    const { error, setupIntent } = await stripe.confirmSetup({
+      elements,
+      // Le 3D Secure s'affiche dans la fenêtre; une redirection n'a lieu que si la
+      // méthode de paiement l'exige.
+      redirect: "if_required",
+      confirmParams: { return_url: `${window.location.origin}/fr/settings` },
+    });
+
+    // Pas de PUT quand Stripe signale une erreur: la carte n'est pas rattachée
+    if (error) {
+      setErrorMessage(error.message ?? "Votre carte a été refusée.");
+      return null;
+    }
+
+    const paymentMethodId =
+      typeof setupIntent.payment_method === "string"
+        ? setupIntent.payment_method
+        : setupIntent.payment_method?.id;
+
+    if (!paymentMethodId) {
+      setErrorMessage("La carte n'a pas pu être enregistrée. Réessayez.");
+      return null;
+    }
+
+    setConfirmedPaymentMethodId(paymentMethodId);
+    return paymentMethodId;
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -59,44 +119,40 @@ const PaymentForm: FC<IPaymentForm> = ({ isPastDue, onSuccess, onCancel }) => {
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    const { error, setupIntent } = await stripe.confirmSetup({
-      elements,
-      // Le 3D Secure s'affiche dans la fenêtre; une redirection n'a lieu que si la
-      // méthode de paiement l'exige.
-      redirect: "if_required",
-      confirmParams: { return_url: `${window.location.origin}/fr/settings` },
-    });
-
-    if (error) {
-      setErrorMessage(error.message ?? "Votre carte a été refusée.");
-      setIsSubmitting(false);
-      return;
-    }
-
-    const paymentMethodId =
-      typeof setupIntent.payment_method === "string"
-        ? setupIntent.payment_method
-        : setupIntent.payment_method?.id;
-
+    const paymentMethodId = await confirmCard();
     if (!paymentMethodId) {
-      setErrorMessage("La carte n'a pas pu être enregistrée. Réessayez.");
       setIsSubmitting(false);
       return;
     }
 
     try {
-      await setDefaultPaymentMethod({ paymentMethodId }).unwrap();
+      const subscription = await setDefaultPaymentMethod({
+        paymentMethodId,
+      }).unwrap();
+      const isRegularized = !isSubscriptionReadOnly(
+        subscription.status,
+        subscription.readOnly,
+      );
       operationSuccess(
-        isPastDue
-          ? "Carte mise à jour, le paiement est en cours de régularisation."
-          : "Votre moyen de paiement a été mis à jour.",
+        !isPastDue
+          ? "Votre moyen de paiement a été mis à jour."
+          : isRegularized
+            ? "Carte mise à jour, votre paiement est régularisé."
+            : "Carte mise à jour, le paiement sera régularisé dans quelques instants.",
       );
       onSuccess();
     } catch (e) {
-      responseErrorApi(e);
-      setErrorMessage(
-        "La carte est enregistrée mais n'a pas pu être définie comme moyen de paiement. Réessayez ou contactez le support.",
-      );
+      const { message, restart, requiresLogin } = resolvePaymentMethodError(e);
+      if (requiresLogin) {
+        operationWarning(message);
+        router.replace(buildLoginUrl("/fr/settings"));
+        return;
+      }
+      if (restart) {
+        onRestart(message);
+        return;
+      }
+      setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -154,6 +210,9 @@ const DialogBody: FC<{
   const [createSetupIntent] = useCreateSetupIntentMutation();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [hasLoadError, setHasLoadError] = useState(false);
+  // Un SetupIntent par formulaire: on en recrée un seulement après un échec du PUT
+  const [attempt, setAttempt] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const stripePromise = getStripe();
 
@@ -177,7 +236,14 @@ const DialogBody: FC<{
     return () => {
       isCancelled = true;
     };
-  }, [createSetupIntent]);
+  }, [createSetupIntent, attempt]);
+
+  const handleRestart = (message: string) => {
+    setNotice(message);
+    setClientSecret(null);
+    setHasLoadError(false);
+    setAttempt((value) => value + 1);
+  };
 
   if (!stripePromise) {
     return (
@@ -224,8 +290,10 @@ const DialogBody: FC<{
     >
       <PaymentForm
         isPastDue={isPastDue}
+        initialMessage={notice}
         onSuccess={onClose}
         onCancel={onClose}
+        onRestart={handleRestart}
       />
     </Elements>
   );

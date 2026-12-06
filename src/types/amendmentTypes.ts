@@ -2,8 +2,9 @@ import { ISignatureRequestResponse } from "./apiResponseType";
 
 // ------------------AVENANTS------------------------//
 
-// Valeurs connues: DRAFT, AWAITING_SIGNATURE puis un état final (signé / appliqué).
-// Tout autre statut est traité comme figé.
+// SIGNED = signé mais pas encore en vigueur (date d'effet future, ou contrat non
+// modifiable); APPLIED = conditions appliquées au contrat. Tout autre statut est
+// traité comme figé.
 export type TAmendmentStatus =
   "DRAFT" | "AWAITING_SIGNATURE" | "SIGNED" | "APPLIED" | (string & {});
 
@@ -68,6 +69,8 @@ export interface IAmendmentResponse {
   // Échéance liée, ou null
   deadlineId: string | null;
   warnings: string[];
+  // Mention légale à afficher avec l'avenant (modèle indicatif)
+  disclaimer?: string;
   createdAt: string;
   modifiedAt: string;
 }
