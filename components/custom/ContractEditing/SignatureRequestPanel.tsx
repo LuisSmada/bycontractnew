@@ -201,7 +201,7 @@ export const SignatureRequestPanel: FC<ISignatureRequestPanel> = ({
               <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">
                 La demande de signature en cours sera annulée et le contrat
                 repassera en brouillon. Pour le renvoyer, enregistrez-le de
-                nouveau comme version finale (« Prêt à signer »).
+                nouveau comme version finale (« Prêt à être signé »).
               </p>
               <div className="flex items-center gap-2">
                 <Button

@@ -85,8 +85,6 @@ export const ContractEditorWrapper: FC<IContractEditorWrapper> = ({
     skip: !idTemplate,
   });
 
-  console.log("idTemplate", idTemplate);
-
   const templateData = {
     id: data?.id,
     name: data?.name,
@@ -454,8 +452,6 @@ const ContractEditor = (props: IContractEditor) => {
 
     return resolvedBody;
   };
-
-  console.log("initialDocument", initialDocument ? true : false);
 
   const handleSaveContract = async (
     status: TDocumentStatus,
