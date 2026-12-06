@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Archive,
-  ArchiveRestore,
-  Ban,
-  FileSignature,
-  Send,
-} from "lucide-react";
+import { ArchiveRestore, Ban, FileSignature, Send, Undo2 } from "lucide-react";
 import { EContractStatus, TTableDocumentType } from "@/src/model/entities";
 import { IListContractResponse } from "@/src/types/apiResponseType";
 import {
@@ -20,8 +14,10 @@ import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import {
   canBeDeleted,
   canBeSentForSignature,
-  isContractEnded,
+  canBeUnarchived,
+  isContractArchived,
   isContractLocked,
+  isTerminationScheduled,
   sanitizeDocumentStatus,
   traductContractStatus,
 } from "@/src/utils/documentsUtils";
@@ -35,6 +31,7 @@ import { TemplateSelectionDialog } from "./components/TemplateSelectionDialog";
 import { MarkAsSignedDialog } from "./components/MarkAsSignedDialog";
 import { SendForSignatureDialog } from "./components/SendForSignatureDialog";
 import { TerminateContractDialog } from "./components/TerminateContractDialog";
+import { CancelTerminationDialog } from "./components/CancelTerminationDialog";
 import { getDefaultSigner } from "@/src/helpers/signature";
 import { getContractTypeLabel } from "@/src/helpers/contractTypes";
 import {
@@ -55,7 +52,10 @@ const displayTier = (contract: IListContractResponse): string => {
 };
 
 const mapContract = (c: IListContractResponse): TTableDocumentType => {
-  const { color, tabClass } = sanitizeDocumentStatus(c.status, c.archived);
+  const { color, tabClass } = sanitizeDocumentStatus(
+    c.status,
+    isContractArchived(c.status, c.archived),
+  );
   const expiration = c.expirationDate
     ? `${sanitizeDate(c.expirationDate)}${c.autoRenew ? " (reconduction)" : ""}`
     : "Sans échéance";
@@ -66,7 +66,7 @@ const mapContract = (c: IListContractResponse): TTableDocumentType => {
     type: c.type,
     tier: displayTier(c),
     status: c.status,
-    archived: c.archived,
+    archived: isContractArchived(c.status, c.archived),
     isAtRisk: isContractAtRisk(c),
     class: tabClass,
     date: expiration,
@@ -109,6 +109,8 @@ export const ContractsPage = () => {
   const [contractToTerminate, setContractToTerminate] =
     useState<TTableDocumentType | null>(null);
   const [isTerminateModalOpened, setIsTerminateModalOpened] = useState(false);
+  const [contractToCancelEnd, setContractToCancelEnd] =
+    useState<TTableDocumentType | null>(null);
 
   // La liste ne donne que l'email du particulier; pour une entreprise, le back
   // retrouve lui-même le contact principal quand aucun signataire n'est précisé.
@@ -117,10 +119,18 @@ export const ContractsPage = () => {
     return getDefaultSigner(null, raw?.particularStakeholder);
   }, [contracts, contractToSend]);
 
-  const handleArchiveToggle = async (id: string, archived: boolean) => {
+  // Date de fin programmée d'un contrat encore en vigueur, sinon null
+  const getScheduledTerminationDate = (id: string): string | null => {
+    const raw = contracts?.find((c) => c.id === id);
+    return raw && isTerminationScheduled(raw.status, raw.terminationDate)
+      ? (raw.terminationDate ?? null)
+      : null;
+  };
+
+  const handleUnarchive = async (id: string) => {
     try {
-      await updateContract({ id, request: { archived } }).unwrap();
-      operationSuccess(archived ? "Contrat archivé." : "Contrat désarchivé.");
+      await updateContract({ id, request: { archived: false } }).unwrap();
+      operationSuccess("Contrat désarchivé.");
     } catch (e) {
       responseErrorApi(e);
     }
@@ -192,8 +202,16 @@ export const ContractsPage = () => {
     }
     if (contract.terminationDate) {
       details.push({
-        label: "Fin annoncée le",
+        label: isTerminationScheduled(contract.status, contract.terminationDate)
+          ? "Fin programmée le"
+          : "Fin annoncée le",
         value: sanitizeDate(contract.terminationDate),
+      });
+    }
+    if (contract.terminationReason) {
+      details.push({
+        label: "Motif de la résiliation",
+        value: contract.terminationReason,
       });
     }
 
@@ -206,7 +224,7 @@ export const ContractsPage = () => {
       { label: "Modifié le", value: sanitizeDate(contract.modifiedAt) },
     );
 
-    if (contract.archived) {
+    if (isContractArchived(contract.status, contract.archived)) {
       details.push({
         label: "Archivage",
         value: `Archivé (${traductContractStatus(contract.status)})`,
@@ -256,7 +274,9 @@ export const ContractsPage = () => {
       actions.push({
         key: "terminate",
         icon: Ban,
-        title: "Résilier le contrat",
+        title: getScheduledTerminationDate(contract.id)
+          ? "Reprogrammer la fin du contrat"
+          : "Résilier le contrat",
         onClick: () => {
           setContractToTerminate(contract);
           setIsTerminateModalOpened(true);
@@ -264,21 +284,21 @@ export const ContractsPage = () => {
       });
     }
 
-    if (!contract.archived && isContractEnded(contract.status)) {
+    // Un contrat résilié ou expiré est archivé d'office: plus d'action « Archiver »
+    if (getScheduledTerminationDate(contract.id)) {
       actions.push({
-        key: "archive",
-        icon: Archive,
-        title: "Archiver",
-        onClick: () => handleArchiveToggle(contract.id, true),
+        key: "cancel-termination",
+        icon: Undo2,
+        title: "Annuler la fin du contrat",
+        onClick: () => setContractToCancelEnd(contract),
       });
     }
-
-    if (contract.archived) {
+    if (canBeUnarchived(contract.status, contract.archived)) {
       actions.push({
         key: "unarchive",
         icon: ArchiveRestore,
         title: "Désarchiver",
-        onClick: () => handleArchiveToggle(contract.id, false),
+        onClick: () => handleUnarchive(contract.id),
       });
     }
 
@@ -355,6 +375,19 @@ export const ContractsPage = () => {
         onClose={() => setIsTerminateModalOpened(false)}
         contractId={contractToTerminate?.id ?? ""}
         contractName={contractToTerminate?.name ?? ""}
+        scheduledDate={getScheduledTerminationDate(
+          contractToTerminate?.id ?? "",
+        )}
+      />
+
+      <CancelTerminationDialog
+        isOpen={contractToCancelEnd !== null}
+        onClose={() => setContractToCancelEnd(null)}
+        contractId={contractToCancelEnd?.id ?? ""}
+        contractName={contractToCancelEnd?.name ?? ""}
+        scheduledDate={getScheduledTerminationDate(
+          contractToCancelEnd?.id ?? "",
+        )}
       />
     </DocumentsListView>
   );

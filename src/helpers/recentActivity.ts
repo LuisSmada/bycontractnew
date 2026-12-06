@@ -1,4 +1,5 @@
 import { EContractStatus } from "../model/entities";
+import { isContractEnded } from "../utils/documentsUtils";
 import { IListContractResponse } from "../types/apiResponseType";
 
 export interface IActivityItem {
@@ -13,7 +14,7 @@ const MIN_EDIT_GAP_MS = 60 * 1000;
 const MAX_ACTIVITIES = 2;
 
 const describeLastChange = (contract: IListContractResponse): string => {
-  if (contract.archived) {
+  if (contract.archived && !isContractEnded(contract.status)) {
     return "archivé";
   }
 

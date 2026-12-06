@@ -51,8 +51,7 @@ import {
   useGuardedRouter,
   useNavigationGuard,
 } from "@/src/navigation/NavigationGuard";
-import { sanitizeDate } from "@/src/helpers/generic";
-import { isFutureDate } from "@/src/helpers/amendments";
+import { isFutureDate, sanitizeDate } from "@/src/helpers/generic";
 import { ESignerStatus } from "@/src/types/apiResponseType";
 import { IAmendmentResponse } from "@/src/types/amendmentTypes";
 import { downloadAmendmentPdf } from "@/src/utils/downloadFiles";

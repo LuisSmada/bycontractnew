@@ -160,7 +160,16 @@ export interface IListContractResponse {
   signatureRequestStatus: ESignatureRequestStatus | null;
   // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
   nonRenewalNotifiedAt?: string | null;
+  // Fin annoncée (future: résiliation programmée) et son motif
   terminationDate?: string | null;
+  terminationReason?: string | null;
+}
+
+// Les deux champs sont facultatifs. Sans date (ou date passée / du jour): résiliation immédiate.
+// Date future: la fin est seulement programmée. Motif: 500 caractères au plus.
+export interface ITerminateContractRequest {
+  terminationDate?: string;
+  reason?: string;
 }
 
 export interface IGetContractsParams {
@@ -196,7 +205,9 @@ export interface IFindContractResponse extends IContractGeneric {
   signatureRequestStatus: ESignatureRequestStatus | null;
   // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
   nonRenewalNotifiedAt?: string | null;
+  // Fin annoncée (future: résiliation programmée) et son motif
   terminationDate?: string | null;
+  terminationReason?: string | null;
 }
 
 export interface IUpdateContractRequest {

@@ -8,14 +8,11 @@ import { DashboardTask } from "./DashboardTask";
 import { DashboardStatusChart } from "./DashboardStatusChart";
 import { DashboardRecentActivity } from "./DashboardRecentActivity";
 import { buildRecentActivity } from "@/src/helpers/recentActivity";
-import {
-  useGetAllContractsQuery,
-  useUpdateContractMutation,
-} from "@/src/store/api/contractsSlice";
-import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
+import { useGetAllContractsQuery } from "@/src/store/api/contractsSlice";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { EContractStatus } from "@/src/model/entities";
+import { isContractArchived } from "@/src/utils/documentsUtils";
 import { currentUserSelector } from "@/src/store/api/authApiSlice";
 import { assertsNonNullable } from "@/src/helpers/generic";
 import {
@@ -27,8 +24,6 @@ import {
   buildDashboardTasks,
   IDashboardTaskItem,
 } from "@/src/helpers/dashboardTasks";
-import { operationSuccess } from "@/src/utils/operationsToasts";
-import { responseErrorApi } from "@/src/utils/responseErrorApi";
 
 const MAX_DISPLAYED_TASKS = 6;
 
@@ -37,8 +32,6 @@ export default function DashboardPage() {
   const currentUser = useAppSelector(currentUserSelector);
   assertsNonNullable(currentUser);
   const { data, isLoading, isError, refetch } = useGetAllContractsQuery();
-  const [updateContract] = useUpdateContractMutation();
-  const { isReadOnly } = useSubscriptionAccess();
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -54,7 +47,9 @@ export default function DashboardPage() {
     );
   }
 
-  const contracts = (data ?? []).filter((c) => !c.archived);
+  const contracts = (data ?? []).filter(
+    (c) => !isContractArchived(c.status, c.archived),
+  );
 
   const activeContracts = contracts.filter(
     (c) =>
@@ -74,26 +69,10 @@ export default function DashboardPage() {
   // L'activité inclut aussi les contrats archivés
   const recentActivities = buildRecentActivity(data ?? []);
 
-  // En lecture seule, seules les tâches de consultation restent proposées.
-  const tasks = buildDashboardTasks(contracts).filter(
-    (task) =>
-      !isReadOnly || task.kind === "DEADLINE" || task.kind === "SIGNATURE",
-  );
+  // Le tableau de bord ne propose que des consultations: elles restent permises en lecture seule
+  const tasks = buildDashboardTasks(contracts);
 
-  const handleTaskAction = async (task: IDashboardTaskItem) => {
-    if (task.kind === "ENDED") {
-      try {
-        await updateContract({
-          id: task.contractId,
-          request: { archived: true },
-        }).unwrap();
-        operationSuccess("Contrat archivé.");
-      } catch (e) {
-        responseErrorApi(e);
-      }
-      return;
-    }
-
+  const handleTaskAction = (task: IDashboardTaskItem) => {
     if (task.kind === "SIGNATURE") {
       router.push("/fr/contracts");
       return;

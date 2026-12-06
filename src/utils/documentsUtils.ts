@@ -5,6 +5,7 @@ import {
   TDocumentStatus,
   TTableDocumentType,
 } from "../model/entities";
+import { isFutureDate } from "../helpers/generic";
 
 export const traductContractStatus = (status: TDocumentStatus): string => {
   switch (status) {
@@ -46,6 +47,29 @@ export const canBeDeleted = (status: TDocumentStatus): boolean =>
 
 export const isContractEnded = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED || status === EContractStatus.TERMINATED;
+
+// Un contrat expiré ou résilié est archivé d'office (le back pose `archived`, le
+// front ne dépend pas de cette valeur): il ne peut jamais être désarchivé.
+// Seul un brouillon abandonné peut l'être.
+export const isContractArchived = (
+  status: TDocumentStatus,
+  archived: boolean,
+): boolean => archived || isContractEnded(status);
+
+export const canBeUnarchived = (
+  status: TDocumentStatus,
+  archived: boolean,
+): boolean => archived && !isContractEnded(status);
+
+// Fin programmée: le contrat reste en vigueur jusqu'à la date de fin annoncée,
+// puis le back le résilie (le lendemain de cette date).
+export const isTerminationScheduled = (
+  status: TDocumentStatus,
+  terminationDate: string | null | undefined,
+  today: Date = new Date(),
+): boolean =>
+  (status === EContractStatus.SIGNED || status === EContractStatus.ACTIVE) &&
+  isFutureDate(terminationDate, today);
 
 // Le statut AWAITING_SIGNATURE couvre deux situations: le document est prêt
 // (rien n'est parti) ou il a été envoyé en signature. Seule la demande de
