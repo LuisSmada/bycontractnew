@@ -32,4 +32,8 @@ export const LETTER_STATUS_LABELS: Record<
     label: "Signée",
     className: "bg-emerald-100 text-emerald-700",
   },
+  [ELetterStatus.SENT]: {
+    label: "Envoyée",
+    className: "bg-teal-100 text-teal-700",
+  },
 };

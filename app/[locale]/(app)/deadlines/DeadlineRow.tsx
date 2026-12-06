@@ -11,6 +11,7 @@ import {
   Lock,
   Eye,
   RotateCcw,
+  Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,9 +20,11 @@ import {
 } from "../contracts/components/RowActionsMenu";
 import { sanitizeDate } from "@/src/helpers/generic";
 import {
+  canConfirmLetterSent,
   canPrepareDocuments,
   canReopen,
   getLinkedDocument,
+  isLateSentLetter,
   isSystemClosed,
   OUTCOME_LABELS,
   WORKFLOW_BADGES,
@@ -44,6 +47,7 @@ interface IDeadlineRow {
   isReopening: boolean;
   onPrepareLetter: (deadline: IDeadlineResponse) => void;
   onPrepareAmendment: (deadline: IDeadlineResponse) => void;
+  onConfirmSent: (deadline: IDeadlineResponse) => void;
   onClose: (deadline: IDeadlineResponse, mode: TCloseMode) => void;
   onReopen: (deadline: IDeadlineResponse) => void;
 }
@@ -57,6 +61,7 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
   isReopening,
   onPrepareLetter,
   onPrepareAmendment,
+  onConfirmSent,
   onClose,
   onReopen,
 }) => {
@@ -71,11 +76,10 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
   const openContract = () =>
     router.push(`/fr/contracts/contract/${deadline.contractId}`);
 
-  // Dernière étape du circuit: le document est signé, il reste à clore l'échéance
-  const isReadyToClose =
-    isOpen &&
-    (deadline.workflowState === "LETTER_SIGNED" ||
-      deadline.workflowState === "AMENDMENT_SIGNED");
+  // Lettre signée: il reste à confirmer son envoi (l'échéance se clôt alors seule si c'est dans les délais)
+  const needsSentConfirmation = canConfirmLetterSent(deadline);
+  // Lettre envoyée hors délai: l'échéance reste ouverte, clôture manuelle
+  const isReadyToClose = isLateSentLetter(deadline);
 
   const menuItems: IRowMenuItem[] = [
     {
@@ -237,12 +241,22 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
             <Button
               onClick={() => router.push(linkedDocument.href)}
               className={`px-4 py-2 text-xs font-bold rounded-lg shadow-sm cursor-pointer ${
-                isReadyToClose
+                isReadyToClose || needsSentConfirmation
                   ? OUTLINE_BUTTON
                   : "bg-ui-brand hover:bg-ui-brandHover text-white"
               }`}
             >
               {linkedDocument.label}
+            </Button>
+          )}
+
+          {needsSentConfirmation && canWrite && (
+            <Button
+              onClick={() => onConfirmSent(deadline)}
+              className="px-4 py-2 text-xs font-bold rounded-lg shadow-sm cursor-pointer bg-ui-brand hover:bg-ui-brandHover text-white flex items-center gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Confirmer l&apos;envoi
             </Button>
           )}
 

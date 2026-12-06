@@ -19,6 +19,8 @@ import { CloseDeadlineDialog, TCloseMode } from "./CloseDeadlineDialog";
 import { DeadlineRow } from "./DeadlineRow";
 import { CreateLetterDialog } from "../letters/components/CreateLetterDialog";
 import { AmendmentTermsDialog } from "../amendments/components/AmendmentTermsDialog";
+import { ConfirmLetterSentDialog } from "../letters/components/ConfirmLetterSentDialog";
+import { ESendingMethod } from "@/src/types/deadlineLetterTypes";
 
 // Page ouverte depuis un email de rappel: /fr/deadlines/{id}
 //   ?action=letter -> ouvre la préparation de la lettre
@@ -45,6 +47,7 @@ export const DeadlineDetailPage = () => {
   );
   const [amendmentTarget, setAmendmentTarget] =
     useState<IDeadlineResponse | null>(null);
+  const [sentTarget, setSentTarget] = useState<IDeadlineResponse | null>(null);
   const [closeTarget, setCloseTarget] = useState<{
     deadline: IDeadlineResponse;
     mode: TCloseMode;
@@ -136,6 +139,7 @@ export const DeadlineDetailPage = () => {
           isReopening={isReopening}
           onPrepareLetter={setLetterTarget}
           onPrepareAmendment={setAmendmentTarget}
+          onConfirmSent={setSentTarget}
           onClose={(target, mode) => setCloseTarget({ deadline: target, mode })}
           onReopen={handleReopen}
         />
@@ -161,6 +165,15 @@ export const DeadlineDetailPage = () => {
         contractName={deadline.contractName}
         deadlineId={deadline.id}
       />
+
+      {sentTarget?.letter && (
+        <ConfirmLetterSentDialog
+          isOpen
+          onClose={() => setSentTarget(null)}
+          letterId={sentTarget.letter.id}
+          defaultMethod={ESendingMethod.REGISTERED_EMAIL}
+        />
+      )}
 
       {amendmentTarget && (
         <AmendmentTermsDialog

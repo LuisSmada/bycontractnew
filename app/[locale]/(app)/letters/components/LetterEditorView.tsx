@@ -9,6 +9,7 @@ import {
   Download,
   FileSignature,
   Save,
+  Send,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -48,6 +49,7 @@ import { sanitizeDate } from "@/src/helpers/generic";
 import { ESignerStatus } from "@/src/types/apiResponseType";
 import {
   ELetterStatus,
+  ESendingMethod,
   ILetterResponse,
 } from "@/src/types/deadlineLetterTypes";
 import { downloadLetterPdf } from "@/src/utils/downloadFiles";
@@ -58,8 +60,13 @@ import {
 } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { SendLetterSignatureDialog } from "./SendLetterSignatureDialog";
+import { ConfirmLetterSentDialog } from "./ConfirmLetterSentDialog";
 import { LinkedDeadlineBanner } from "@/app/[locale]/(app)/deadlines/LinkedDeadlineBanner";
-import { LETTER_KIND_LABELS, LETTER_STATUS_LABELS } from "./letterLabels";
+import {
+  LETTER_KIND_LABELS,
+  LETTER_STATUS_LABELS,
+  SENDING_METHOD_LABELS,
+} from "./letterLabels";
 
 interface ILetterEditorView {
   letter: ILetterResponse;
@@ -100,6 +107,7 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
   const baselineBodyRef = useRef<string | null>(null);
 
   const [isSendOpen, setIsSendOpen] = useState(false);
+  const [isSentOpen, setIsSentOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isUnsavedOpen, setIsUnsavedOpen] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -204,6 +212,14 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
   const statusLabel = LETTER_STATUS_LABELS[letter.status];
   const signature = letter.signature;
   const canWrite = isDraft && !isSubscriptionReadOnly;
+  const isSigned = letter.status === ELetterStatus.SIGNED;
+  // Lettre signée, ou brouillon posté par courrier (sans signature électronique)
+  const canConfirmSent = !isSubscriptionReadOnly && (isSigned || isDraft);
+  const linkedDeadlineHint = isSigned
+    ? "La lettre est signée : envoyez-la au cocontractant, puis cliquez sur « Confirmer l'envoi ». L'échéance est clôturée automatiquement si l'envoi est dans les délais."
+    : letter.status === ELetterStatus.SENT
+      ? "Lettre envoyée mais échéance restée ouverte : l'envoi est hors délai. Marquez-la comme traitée une fois la situation réglée avec le cocontractant."
+      : undefined;
 
   return (
     <>
@@ -244,6 +260,29 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
                 {letter.hasSignedPdf ? "PDF signé" : "Télécharger"}
               </span>
             </Button>
+
+            {canConfirmSent && (
+              <Button
+                variant={isSigned ? "default" : "outline"}
+                onClick={() => setIsSentOpen(true)}
+                disabled={isDirty || isSaving}
+                title={
+                  isDirty
+                    ? "Enregistrez vos modifications avant de confirmer l'envoi."
+                    : isSigned
+                      ? undefined
+                      : "À utiliser si vous avez envoyé cette lettre par courrier, sans signature électronique."
+                }
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer ${
+                  isSigned
+                    ? "bg-ui-brand hover:bg-ui-brandHover text-white font-bold"
+                    : ""
+                }`}
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Confirmer l&apos;envoi</span>
+              </Button>
+            )}
 
             {canWrite && (
               <>
@@ -346,9 +385,30 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
 
             <LinkedDeadlineBanner
               deadlineId={letter.deadlineId ?? null}
-              isSigned={letter.status === ELetterStatus.SIGNED}
-              signedHint="La lettre est signée : envoyez-la au cocontractant (recommandé, email ou remise en main propre), puis marquez l'échéance comme traitée."
+              canClose={letter.status === ELetterStatus.SENT}
+              hint={linkedDeadlineHint}
             />
+
+            {letter.status === ELetterStatus.SENT && (
+              <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2">
+                <p className="flex items-center gap-2 text-xs font-bold text-teal-800">
+                  <Send className="w-4 h-4" />
+                  Lettre envoyée
+                </p>
+                {letter.sentAt && (
+                  <InfoRow
+                    label="Envoyée le"
+                    value={sanitizeDate(letter.sentAt)}
+                  />
+                )}
+                {letter.sentMethod && (
+                  <InfoRow
+                    label="Mode d'envoi"
+                    value={SENDING_METHOD_LABELS[letter.sentMethod]}
+                  />
+                )}
+              </div>
+            )}
 
             {letter.warnings.length > 0 && (
               <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl space-y-1.5">
@@ -405,6 +465,13 @@ export const LetterEditorView: FC<ILetterEditorView> = ({ letter }) => {
         isOpen={isSendOpen}
         onClose={() => setIsSendOpen(false)}
         letter={letter}
+      />
+
+      <ConfirmLetterSentDialog
+        isOpen={isSentOpen}
+        onClose={() => setIsSentOpen(false)}
+        letterId={letter.id}
+        defaultMethod={isSigned ? ESendingMethod.REGISTERED_EMAIL : undefined}
       />
 
       <Dialog

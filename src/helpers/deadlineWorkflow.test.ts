@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EContractStatus } from "../model/entities";
 import {
+  canConfirmLetterSent,
   canPrepareDocuments,
   canReopen,
   getLinkedDocument,
+  isLateSentLetter,
   isSystemClosed,
   suggestOutcome,
 } from "./deadlineWorkflow";
@@ -69,5 +71,42 @@ describe("getLinkedDocument", () => {
       getLinkedDocument({ status: "OPEN", letter, amendment: null })?.href,
     ).toBe("/fr/letters/l");
     expect(getLinkedDocument({ status: "DONE", letter, amendment })).toBeNull();
+  });
+});
+
+describe("étapes de la lettre", () => {
+  const letter = { id: "l", status: "SIGNED", kind: "NON_RENEWAL" };
+
+  it("propose de confirmer l'envoi d'une lettre signée seulement", () => {
+    expect(
+      canConfirmLetterSent({
+        status: "OPEN",
+        workflowState: "LETTER_SIGNED",
+        letter,
+      }),
+    ).toBe(true);
+    expect(
+      canConfirmLetterSent({
+        status: "OPEN",
+        workflowState: "LETTER_DRAFT",
+        letter,
+      }),
+    ).toBe(false);
+    expect(
+      canConfirmLetterSent({
+        status: "DONE",
+        workflowState: "LETTER_SIGNED",
+        letter,
+      }),
+    ).toBe(false);
+  });
+
+  it("reconnaît une lettre envoyée hors délai", () => {
+    expect(
+      isLateSentLetter({ status: "OPEN", workflowState: "LETTER_SENT" }),
+    ).toBe(true);
+    expect(
+      isLateSentLetter({ status: "DONE", workflowState: "LETTER_SENT" }),
+    ).toBe(false);
   });
 });

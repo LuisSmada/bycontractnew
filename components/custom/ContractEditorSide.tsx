@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
-import { assertsNonNullable } from "@/src/helpers/generic";
+import { assertsNonNullable, sanitizeDate } from "@/src/helpers/generic";
 import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { ContractModality } from "./ContractEditing/ContractModality";
 import { ContractSystemInformations } from "./ContractEditing/ContractSystemInformations";
@@ -209,6 +209,29 @@ export const ContractEditorSide = ({
               isSubscriptionReadOnly={isSubscriptionReadOnly}
             />
           )}
+
+          {isDocumentContract &&
+            document.id &&
+            (document.nonRenewalNotifiedAt || document.terminationDate) && (
+              <div className="p-3 border border-teal-200 bg-teal-50 rounded-xl space-y-1">
+                {document.nonRenewalNotifiedAt && (
+                  <p className="text-xs text-teal-900">
+                    Non-reconduction notifiée le{" "}
+                    <span className="font-bold">
+                      {sanitizeDate(document.nonRenewalNotifiedAt)}
+                    </span>
+                  </p>
+                )}
+                {document.terminationDate && (
+                  <p className="text-xs text-teal-900">
+                    Fin du contrat annoncée le{" "}
+                    <span className="font-bold">
+                      {sanitizeDate(document.terminationDate)}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
 
           {isDocumentContract && document.id && canPrepareLetters && (
             <AmendmentsPanel

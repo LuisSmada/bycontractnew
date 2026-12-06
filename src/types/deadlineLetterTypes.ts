@@ -29,6 +29,8 @@ export type TDeadlineWorkflowState =
   | "LETTER_DRAFT"
   | "LETTER_AWAITING_SIGNATURE"
   | "LETTER_SIGNED"
+  // Lettre envoyée mais échéance restée ouverte: l'envoi est hors délai
+  | "LETTER_SENT"
   | "AMENDMENT_DRAFT"
   | "AMENDMENT_AWAITING_SIGNATURE"
   | "AMENDMENT_SIGNED"
@@ -107,6 +109,8 @@ export enum ELetterStatus {
   DRAFT = "DRAFT",
   AWAITING_SIGNATURE = "AWAITING_SIGNATURE",
   SIGNED = "SIGNED",
+  // Envoi confirmé par l'utilisateur (date et mode)
+  SENT = "SENT",
 }
 
 export enum ESendingMethod {
@@ -166,8 +170,18 @@ export interface ILetterResponse {
   signature: ISignatureRequestResponse | null;
   // Échéance liée, ou null
   deadlineId: string | null;
+  // Renseignés une fois l'envoi confirmé (POST /letters/{id}/sent), sinon null
+  sentAt: string | null;
+  sentMethod: ESendingMethod | null;
   createdAt: string;
   modifiedAt: string;
+}
+
+// POST /letters/{id}/sent
+export interface IMarkLetterSentRequest {
+  // YYYY-MM-DD, pas dans le futur
+  sentAt: string;
+  sentMethod: ESendingMethod;
 }
 
 // Les champs absents ne changent pas. title et dueDate ne sont modifiables que

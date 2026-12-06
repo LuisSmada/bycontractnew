@@ -11,18 +11,18 @@ import { formatLongDate, parseDueDate, TYPE_LABELS } from "./deadlineDisplay";
 interface ILinkedDeadlineBanner {
   // Échéance liée au document (null: aucune)
   deadlineId: string | null;
-  // Le document est signé: l'échéance peut être marquée comme traitée
-  isSigned: boolean;
-  // Texte affiché une fois le document signé
-  signedHint: string;
+  // Propose « Marquer l'échéance comme traitée » (clôture manuelle)
+  canClose: boolean;
+  // Explication de la prochaine étape, affichée sous l'échéance
+  hint?: string;
 }
 
-// Rappelle l'échéance à laquelle répond une lettre ou un avenant et, une fois le
-// document signé, propose de la clore (la clôture reste manuelle).
+// Rappelle l'échéance à laquelle répond une lettre ou un avenant et, quand la
+// clôture automatique ne suffit pas, propose de la clore à la main.
 export const LinkedDeadlineBanner: FC<ILinkedDeadlineBanner> = ({
   deadlineId,
-  isSigned,
-  signedHint,
+  canClose,
+  hint,
 }) => {
   const { isReadOnly } = useSubscriptionAccess();
   const { data: deadlines } = useGetDeadlinesQuery(undefined, {
@@ -46,19 +46,15 @@ export const LinkedDeadlineBanner: FC<ILinkedDeadlineBanner> = ({
           {deadline.title || TYPE_LABELS[deadline.type]} du{" "}
           {formatLongDate(parseDueDate(deadline.dueDate))}.
         </p>
-        {isSigned && (
-          <>
-            <p className="text-[11px] text-ui-textSubtle">{signedHint}</p>
-            {!isReadOnly && (
-              <Button
-                onClick={() => setIsCloseOpen(true)}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Marquer l&apos;échéance comme traitée
-              </Button>
-            )}
-          </>
+        {hint && <p className="text-[11px] text-ui-textSubtle">{hint}</p>}
+        {canClose && !isReadOnly && (
+          <Button
+            onClick={() => setIsCloseOpen(true)}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Marquer l&apos;échéance comme traitée
+          </Button>
         )}
       </div>
 
