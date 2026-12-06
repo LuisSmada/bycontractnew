@@ -11,7 +11,7 @@ export const traductContractStatus = (status: TDocumentStatus): string => {
     case EContractStatus.DRAFT:
       return "Brouillon";
     case EContractStatus.AWAITING_SIGNATURE:
-      return "Prêt à signer";
+      return "Prêt à être signé";
     case EContractStatus.SIGNED:
       return "Signé";
     case EContractStatus.ACTIVE:
@@ -34,7 +34,7 @@ export const isContractLocked = (status: TDocumentStatus): boolean =>
   status === EContractStatus.EXPIRED ||
   status === EContractStatus.TERMINATED;
 
-// Seul un document final (statut « Prêt à signer ») peut être envoyé en signature
+// Seul un document final (statut « Prêt à être signé ») peut être envoyé en signature
 // électronique: un brouillon doit d'abord être enregistré comme version finale.
 export const canBeSentForSignature = (status: TDocumentStatus): boolean =>
   status === EContractStatus.AWAITING_SIGNATURE;
@@ -83,7 +83,7 @@ export const getAwaitingSignatureBadge = (
     // null (jamais envoyé) ou CANCELED: le document est de nouveau prêt
     default:
       return {
-        label: "Prêt à signer",
+        label: "Prêt à être signé",
         color: "bg-teal-100 text-teal-700",
         isSent: false,
       };

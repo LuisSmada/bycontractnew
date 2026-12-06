@@ -10,8 +10,6 @@ interface IContractActor {
 }
 
 export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
-  // console.log(JSON.stringify(editor?.get()));
-
   const providerValue = useMemo(() => ({ editor }), [editor]);
 
   return (
