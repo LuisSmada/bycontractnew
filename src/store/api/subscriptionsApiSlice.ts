@@ -12,6 +12,8 @@ import { apiSlice } from "./apiSlice";
 import { createSelector } from "@reduxjs/toolkit";
 import { EUserRole } from "@/src/model/entities";
 import { useGetCurrentUserQuery } from "./authApiSlice";
+import { getApiErrorCode } from "@/src/utils/responseErrorApi";
+import { PAYMENT_FAILED_CODE } from "@/src/helpers/paymentMethodErrors";
 
 export const subscriptionsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -52,8 +54,11 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    // La réponse est le statut à jour (même corps que GET /subscriptions/status):
+    // on le range dans le cache sans rappeler le back. Un 400 PAYMENT_FAILED
+    // enregistre quand même la carte: on relit le statut pour l'afficher.
     setDefaultPaymentMethod: builder.mutation<
-      void,
+      ISubscriptionStatusResponse,
       ISetDefaultPaymentMethodRequest
     >({
       query: (body) => ({
@@ -61,7 +66,24 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["Subscription", "User"],
+      invalidatesTags: (result, error) =>
+        result || getApiErrorCode(error) === PAYMENT_FAILED_CODE
+          ? ["Subscription", "User"]
+          : [],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            subscriptionsApiSlice.util.updateQueryData(
+              "getSubscriptionStatus",
+              undefined,
+              () => data,
+            ),
+          );
+        } catch {
+          // Erreur gérée par l'appelant
+        }
+      },
     }),
 
     getInvoices: builder.query<ISubscriptionInvoiceResponse[], void>({

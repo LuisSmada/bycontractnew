@@ -7,10 +7,13 @@ import {
   useGetNotificationPreferencesQuery,
   useUpdateNotificationPreferencesMutation,
 } from "@/src/store/api/usersApiSlice";
-import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import {
   ALLOWED_REMINDER_OFFSETS,
+  buildEmailToggleRequest,
+  DEFAULT_REMINDER_OFFSETS,
+  describeReminderVolume,
   formatReminderOffset,
+  isDefaultReminderOffsets,
   toggleReminderOffset,
 } from "@/src/helpers/notificationPreferences";
 import { INotificationPreferences } from "@/src/types/apiResponseType";
@@ -35,7 +38,6 @@ export const NotificationPreferencesSection: FC<
   } = useGetNotificationPreferencesQuery();
   const [updatePreferences, { isLoading: isUpdating }] =
     useUpdateNotificationPreferencesMutation();
-  const { isReadOnly } = useSubscriptionAccess();
 
   // Si les préférences détaillées ne sont pas disponibles, on garde l'interrupteur simple
   if (isError) {
@@ -68,7 +70,8 @@ export const NotificationPreferencesSection: FC<
     save({ reminderOffsetsDays: next }, "Jours de rappel mis à jour.");
   };
 
-  const isDisabled = isLoading || isUpdating || !preferences || isReadOnly;
+  // Les préférences restent modifiables en lecture seule (abonnement inactif)
+  const isDisabled = isLoading || isUpdating || !preferences;
 
   return (
     <div className="mt-10 pt-6 border-t border-ui-separator/60 space-y-5">
@@ -86,7 +89,10 @@ export const NotificationPreferencesSection: FC<
           checked={preferences?.emailNotifications ?? false}
           onCheckedChange={(checked) =>
             save(
-              { emailNotifications: checked },
+              buildEmailToggleRequest(
+                checked,
+                preferences?.reminderOffsetsDays ?? [],
+              ),
               checked
                 ? "Les rappels par email sont activés."
                 : "Les rappels par email sont désactivés.",
@@ -162,13 +168,29 @@ export const NotificationPreferencesSection: FC<
           « J-30 » envoie un rappel 30 jours avant l&apos;échéance ; « Jour J »
           (valeur 0) l&apos;envoie le jour même de l&apos;échéance.
         </p>
+        {preferences?.emailNotifications && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ui-bg border border-ui-separator/60 px-3 py-2">
+            <p className="text-[11px] text-ui-text/80">
+              {describeReminderVolume(preferences.reminderOffsetsDays.length)}
+            </p>
+            {!isDefaultReminderOffsets(preferences.reminderOffsetsDays) && (
+              <button
+                type="button"
+                disabled={isDisabled}
+                onClick={() =>
+                  save(
+                    { reminderOffsetsDays: DEFAULT_REMINDER_OFFSETS },
+                    "Jours de rappel remis par défaut.",
+                  )
+                }
+                className="text-[11px] font-semibold text-ui-brand hover:underline cursor-pointer disabled:opacity-50"
+              >
+                Rétablir les jours par défaut
+              </button>
+            )}
+          </div>
+        )}
       </div>
-
-      {isReadOnly && (
-        <p className="text-[11px] text-ui-textSubtle">
-          Modification indisponible : abonnement inactif.
-        </p>
-      )}
     </div>
   );
 };

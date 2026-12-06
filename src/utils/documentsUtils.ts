@@ -10,8 +10,6 @@ export const traductContractStatus = (status: TDocumentStatus): string => {
   switch (status) {
     case EContractStatus.DRAFT:
       return "Brouillon";
-    case EContractStatus.IN_REVIEW:
-      return "En relecture";
     case EContractStatus.AWAITING_SIGNATURE:
       return "Prêt à signer";
     case EContractStatus.SIGNED:
@@ -44,7 +42,6 @@ export const canBeSentForSignature = (status: TDocumentStatus): boolean =>
 // La suppression n'est possible que tant que le contrat n'a pas été signé
 export const canBeDeleted = (status: TDocumentStatus): boolean =>
   status === EContractStatus.DRAFT ||
-  status === EContractStatus.IN_REVIEW ||
   status === EContractStatus.AWAITING_SIGNATURE;
 
 export const isContractEnded = (status: TDocumentStatus): boolean =>
@@ -60,7 +57,7 @@ export const getAwaitingSignatureBadge = (
   switch (signatureStatus) {
     case "PENDING":
       return {
-        label: "Envoyé en signature",
+        label: "En attente de signature",
         color: "bg-amber-100 text-amber-700",
         isSent: true,
       };
@@ -72,10 +69,18 @@ export const getAwaitingSignatureBadge = (
       };
     case "EXPIRED":
       return {
-        label: "Signature expirée",
+        label: "Demande expirée",
         color: "bg-ui-separator text-ui-text/80",
         isSent: true,
       };
+    // Transitoire: le contrat passe alors à SIGNED ou ACTIVE au prochain rechargement
+    case "COMPLETED":
+      return {
+        label: "Signature terminée",
+        color: "bg-emerald-100 text-emerald-700",
+        isSent: true,
+      };
+    // null (jamais envoyé) ou CANCELED: le document est de nouveau prêt
     default:
       return {
         label: "Prêt à signer",
@@ -97,11 +102,6 @@ export const sanitizeDocumentStatus = (
   }
 
   switch (status) {
-    case EContractStatus.IN_REVIEW:
-      return {
-        tabClass: EContractsListTabs.DRAFT,
-        color: "bg-violet-100 text-violet-700",
-      };
     case EContractStatus.AWAITING_SIGNATURE:
       return {
         tabClass: EContractsListTabs.AWAITING_SIGNATURE,

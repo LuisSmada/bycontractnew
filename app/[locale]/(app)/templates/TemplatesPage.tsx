@@ -43,6 +43,7 @@ const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
     modifiedAt: t.modifiedAt,
     isGlobal: isGlobalTemplate(t),
     isEditable: t.editable,
+    signatureStatus: null,
   };
 };
 

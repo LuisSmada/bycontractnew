@@ -5,6 +5,7 @@ import {
   FetchBaseQueryError,
 } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
+import { isSubscriptionRequiredError } from "@/src/utils/responseErrorApi";
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: process.env.NEXT_PUBLIC_API_URL,
@@ -34,7 +35,7 @@ const baseQuery: BaseQueryFn<
     };
   }
 
-  if (result.error?.status === 402) {
+  if (isSubscriptionRequiredError(result.error?.status, result.error?.data)) {
     api.dispatch({
       type: "api/invalidateTags",
       payload: ["Subscription"],

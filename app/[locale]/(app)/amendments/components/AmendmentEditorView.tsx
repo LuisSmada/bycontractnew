@@ -41,6 +41,7 @@ import { MarkAsSignedDialog } from "@/app/[locale]/(app)/contracts/components/Ma
 import {
   AMENDMENT_AWAITING_SIGNATURE,
   AMENDMENT_DRAFT,
+  AMENDMENT_SIGNED,
   useCancelAmendmentSignatureMutation,
   useDeleteAmendmentMutation,
   useUpdateAmendmentMutation,
@@ -51,6 +52,7 @@ import {
   useNavigationGuard,
 } from "@/src/navigation/NavigationGuard";
 import { sanitizeDate } from "@/src/helpers/generic";
+import { isFutureDate } from "@/src/helpers/amendments";
 import { ESignerStatus } from "@/src/types/apiResponseType";
 import { IAmendmentResponse } from "@/src/types/amendmentTypes";
 import { downloadAmendmentPdf } from "@/src/utils/downloadFiles";
@@ -344,12 +346,14 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
 
             <div className="bg-ui-bg rounded-xl border border-ui-separator/60 p-3 space-y-2.5">
               <InfoRow label="Contrat" value={amendment.contractName} />
-              {amendment.effectiveDate && (
-                <InfoRow
-                  label="Date d'effet"
-                  value={sanitizeDate(amendment.effectiveDate)}
-                />
-              )}
+              <InfoRow
+                label="Date d'effet"
+                value={
+                  amendment.effectiveDate
+                    ? sanitizeDate(amendment.effectiveDate)
+                    : "À la signature"
+                }
+              />
               {amendment.signedAt && (
                 <InfoRow
                   label="Signé le"
@@ -415,6 +419,14 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
               )}
             </div>
 
+            {amendment.status === AMENDMENT_SIGNED && (
+              <p className="text-[11px] font-semibold text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                {isFutureDate(amendment.effectiveDate)
+                  ? `Signé, pas encore en vigueur : les modifications s'appliqueront au contrat le ${sanitizeDate(amendment.effectiveDate as string)}.`
+                  : "Signé, mais pas appliqué : le contrat n'est peut-être plus modifiable (expiré, résilié ou archivé). Vérifiez son état."}
+              </p>
+            )}
+
             <LinkedDeadlineBanner
               deadlineId={amendment.deadlineId ?? null}
               canClose={false}
@@ -470,8 +482,8 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
             )}
 
             <p className="text-[11px] text-ui-textSubtle italic leading-relaxed">
-              Modèle de texte indicatif : faites-le relire par un juriste avant
-              de le faire signer.
+              {amendment.disclaimer ??
+                "Modèle de texte indicatif : faites-le relire par un juriste avant de le faire signer."}
             </p>
           </aside>
         </div>

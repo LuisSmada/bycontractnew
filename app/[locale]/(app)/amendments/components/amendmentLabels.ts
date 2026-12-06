@@ -9,8 +9,14 @@ export const AMENDMENT_STATUS_LABELS: Record<
     label: "En attente de signature",
     className: "bg-amber-100 text-amber-700",
   },
-  SIGNED: { label: "Signé", className: "bg-emerald-100 text-emerald-700" },
-  APPLIED: { label: "Appliqué", className: "bg-emerald-100 text-emerald-700" },
+  SIGNED: {
+    label: "Signé, pas encore en vigueur",
+    className: "bg-sky-100 text-sky-700",
+  },
+  APPLIED: {
+    label: "En vigueur",
+    className: "bg-emerald-100 text-emerald-700",
+  },
 };
 
 // Un statut inconnu du front s'affiche tel quel

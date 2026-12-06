@@ -1,6 +1,5 @@
 import { sanitizeDate } from "@/src/helpers/generic";
 import { EContractStatus } from "@/src/model/entities";
-import { useGetCurrentSignatureRequestQuery } from "@/src/store/api/contractsSlice";
 import { TContractEditorDocument } from "@/src/types/apiResponseType";
 import {
   getAwaitingSignatureBadge,
@@ -22,18 +21,16 @@ export const ContractSystemInformations = (
   const isNewDocument = path.includes("new");
 
   const status = props.document?.status ?? EContractStatus.DRAFT;
+  // Le détail du contrat fournit le statut de la dernière demande de signature
   const isSavedAwaitingContract =
     !!props.document &&
     !props.document.isTemplate &&
     !!props.document.id &&
     status === EContractStatus.AWAITING_SIGNATURE;
-  const { data: signatureRequest } = useGetCurrentSignatureRequestQuery(
-    props.document?.id ?? "",
-    { skip: !isSavedAwaitingContract },
-  );
-  const statusLabel = isSavedAwaitingContract
-    ? getAwaitingSignatureBadge(signatureRequest?.status ?? null).label
-    : traductContractStatus(status);
+  const statusLabel =
+    isSavedAwaitingContract && props.document && !props.document.isTemplate
+      ? getAwaitingSignatureBadge(props.document.signatureRequestStatus).label
+      : traductContractStatus(status);
 
   return (
     <div className="space-y-3 pt-6 border-t border-ui-separator/60">

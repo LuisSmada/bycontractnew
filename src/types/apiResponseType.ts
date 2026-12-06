@@ -154,8 +154,10 @@ export interface IListContractResponse {
   noticePeriodDays: number | null;
   idTemplate: string | null;
   value: number;
-  // Statut de la dernière demande de signature, s'il est fourni par le back
-  signatureRequestStatus?: ESignatureRequestStatus | null;
+  // Statut de la dernière demande de signature du contrat (jamais celui d'une
+  // lettre ou d'un avenant): null si rien n'a été envoyé. À lire seulement quand
+  // le statut est AWAITING_SIGNATURE.
+  signatureRequestStatus: ESignatureRequestStatus | null;
   // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
   nonRenewalNotifiedAt?: string | null;
   terminationDate?: string | null;
@@ -190,6 +192,8 @@ export interface IFindContractResponse extends IContractGeneric {
   // Avenants appliqués, et avenant en cours (null s'il n'y en a pas)
   amendmentCount?: number;
   openAmendmentId?: string | null;
+  // Statut de la dernière demande de signature du contrat (null: jamais envoyé)
+  signatureRequestStatus: ESignatureRequestStatus | null;
   // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
   nonRenewalNotifiedAt?: string | null;
   terminationDate?: string | null;
@@ -269,6 +273,8 @@ export interface IApiErrorBody {
   status: number;
   error: string;
   message?: string;
+  // Code métier éventuel (ex: PAYMENT_FAILED, SUBSCRIPTION_READ_ONLY)
+  code?: string;
   timestamp: string;
 }
 
@@ -368,13 +374,13 @@ export enum ESubscriptionStatus {
 
 export interface ISubscriptionStatusResponse {
   status: ESubscriptionStatus;
-  trialEndDate: string;
+  trialEndDate: string | null;
   cardBrand: string;
   cardLast4: string;
   planName: string;
   planPrice: string;
   currentPeriodEnd: string;
-  // Calculé par le back: l'écriture est refusée (402) quand c'est vrai
+  // Calculé par le back: l'écriture est refusée (403 SUBSCRIPTION_READ_ONLY) quand c'est vrai
   readOnly: boolean;
 }
 

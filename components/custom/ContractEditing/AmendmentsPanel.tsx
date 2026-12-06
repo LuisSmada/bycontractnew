@@ -6,6 +6,7 @@ import { ChevronDown, FilePlus2, FileText, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  AMENDMENT_APPLIED,
   isAmendmentOpen,
   useGetContractAmendmentsQuery,
   useGetContractVersionsQuery,
@@ -98,7 +99,7 @@ export const AmendmentsPanel: FC<IAmendmentsPanel> = ({
 
   const openAmendment = amendments?.find(isAmendmentOpen);
   const appliedCount = (amendments ?? []).filter(
-    (a) => !isAmendmentOpen(a),
+    (a) => a.status === AMENDMENT_APPLIED,
   ).length;
 
   return (
@@ -127,7 +128,9 @@ export const AmendmentsPanel: FC<IAmendmentsPanel> = ({
 
       {openAmendment && (
         <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-          Avenant en cours : terminez-le avant d&apos;en créer un autre.
+          {openAmendment.status === "SIGNED"
+            ? "Un avenant signé n'est pas encore en vigueur : attendez son application avant d'en créer un autre."
+            : "Avenant en cours : terminez-le avant d'en créer un autre."}
         </p>
       )}
 

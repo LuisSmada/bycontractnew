@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAmendmentTermsRequest, EMPTY_AMENDMENT_FORM } from "./amendments";
+import {
+  buildAmendmentTermsRequest,
+  EMPTY_AMENDMENT_FORM,
+  isFutureDate,
+} from "./amendments";
 
 describe("buildAmendmentTermsRequest", () => {
   it("n'envoie que les champs renseignés", () => {
@@ -52,5 +56,16 @@ describe("buildAmendmentTermsRequest", () => {
     });
 
     expect(errors.expirationDate).toBeDefined();
+  });
+});
+
+describe("isFutureDate", () => {
+  const today = new Date(2026, 11, 6);
+
+  it("distingue une date d'effet future d'une date passée ou du jour", () => {
+    expect(isFutureDate("2026-12-07", today)).toBe(true);
+    expect(isFutureDate("2026-12-06", today)).toBe(false);
+    expect(isFutureDate("2026-01-01", today)).toBe(false);
+    expect(isFutureDate(null, today)).toBe(false);
   });
 });
