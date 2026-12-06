@@ -156,6 +156,9 @@ export interface IListContractResponse {
   value: number;
   // Statut de la dernière demande de signature, s'il est fourni par le back
   signatureRequestStatus?: ESignatureRequestStatus | null;
+  // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
+  nonRenewalNotifiedAt?: string | null;
+  terminationDate?: string | null;
 }
 
 export interface IGetContractsParams {
@@ -187,6 +190,9 @@ export interface IFindContractResponse extends IContractGeneric {
   // Avenants appliqués, et avenant en cours (null s'il n'y en a pas)
   amendmentCount?: number;
   openAmendmentId?: string | null;
+  // Date de notification d'une non-reconduction, et fin de contrat annoncée (null par défaut)
+  nonRenewalNotifiedAt?: string | null;
+  terminationDate?: string | null;
 }
 
 export interface IUpdateContractRequest {

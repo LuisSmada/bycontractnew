@@ -74,6 +74,10 @@ export const WORKFLOW_BADGES: Record<
     label: "Lettre signée : à envoyer",
     className: "bg-emerald-100 text-emerald-700",
   },
+  LETTER_SENT: {
+    label: "Lettre envoyée hors délai",
+    className: "bg-amber-100 text-amber-700",
+  },
   AMENDMENT_DRAFT: {
     label: "Avenant en brouillon",
     className: "bg-ui-brand/10 text-ui-brandHover",
@@ -127,13 +131,28 @@ export const suggestOutcome = (
     return "RENEGOTIATED";
   }
   if (
-    deadline.workflowState === "LETTER_SIGNED" &&
+    (deadline.workflowState === "LETTER_SIGNED" ||
+      deadline.workflowState === "LETTER_SENT") &&
     deadline.letter?.kind === "TERMINATION"
   ) {
     return "TERMINATED";
   }
   return "NOT_RENEWED";
 };
+
+// Lettre signée: la prochaine étape est de confirmer son envoi
+export const canConfirmLetterSent = (
+  deadline: Pick<IDeadlineResponse, "status" | "workflowState" | "letter">,
+): boolean =>
+  deadline.status === "OPEN" &&
+  deadline.workflowState === "LETTER_SIGNED" &&
+  deadline.letter !== null;
+
+// Lettre envoyée mais échéance restée ouverte (envoi hors délai): clôture manuelle
+export const isLateSentLetter = (
+  deadline: Pick<IDeadlineResponse, "status" | "workflowState">,
+): boolean =>
+  deadline.status === "OPEN" && deadline.workflowState === "LETTER_SENT";
 
 // Document en cours à ouvrir depuis la ligne
 export const getLinkedDocument = (

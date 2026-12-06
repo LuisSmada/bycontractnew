@@ -417,8 +417,12 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
 
             <LinkedDeadlineBanner
               deadlineId={amendment.deadlineId ?? null}
-              isSigned={!isDraft && !isAwaiting}
-              signedHint="L'avenant est signé : une fois ses modifications en vigueur, marquez l'échéance comme traitée."
+              canClose={false}
+              hint={
+                !isDraft && !isAwaiting
+                  ? "L'avenant est signé : l'échéance est clôturée automatiquement quand ses modifications sont appliquées au contrat (elle passe alors dans « Traitées »)."
+                  : undefined
+              }
             />
 
             {amendment.warnings.length > 0 && (

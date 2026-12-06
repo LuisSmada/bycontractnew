@@ -5,6 +5,7 @@ import {
   ELetterStatus,
   ICreateLetterRequest,
   ILetterResponse,
+  IMarkLetterSentRequest,
   ISendLetterSignatureRequest,
   IUpdateLetterRequest,
 } from "@/src/types/deadlineLetterTypes";
@@ -47,6 +48,19 @@ export const lettersApiSlice = apiSlice.injectEndpoints({
       query: (id) => ({ url: `/letters/${id}`, method: "DELETE" }),
       invalidatesTags: ["Letter", "Deadline"],
     }),
+    // Confirme l'envoi de la lettre (signée, ou brouillon posté par courrier).
+    // Les échéances et le contrat changent: on les relit.
+    markLetterSent: builder.mutation<
+      ILetterResponse,
+      { id: string; request: IMarkLetterSentRequest }
+    >({
+      query: ({ id, request }) => ({
+        url: `/letters/${id}/sent`,
+        method: "POST",
+        body: request,
+      }),
+      invalidatesTags: ["Letter", "Deadline", "Contract"],
+    }),
     // Sans corps, seul l'utilisateur signe (par email DocuSeal)
     sendLetterForSignature: builder.mutation<
       ILetterResponse,
@@ -77,6 +91,7 @@ export const {
   useUpdateLetterMutation,
   useDeleteLetterMutation,
   useSendLetterForSignatureMutation,
+  useMarkLetterSentMutation,
   useCancelLetterSignatureMutation,
 } = lettersApiSlice;
 

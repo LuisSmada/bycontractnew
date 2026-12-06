@@ -184,6 +184,19 @@ export const ContractsPage = () => {
       });
     }
 
+    if (contract.nonRenewalNotifiedAt) {
+      details.push({
+        label: "Non-reconduction notifiée le",
+        value: sanitizeDate(contract.nonRenewalNotifiedAt),
+      });
+    }
+    if (contract.terminationDate) {
+      details.push({
+        label: "Fin annoncée le",
+        value: sanitizeDate(contract.terminationDate),
+      });
+    }
+
     details.push(
       {
         label: "Auteur",
