@@ -1,7 +1,7 @@
 "use client";
 
 import { FC, useState } from "react";
-import { AlertCircle, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronDown, Plus, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,25 +12,28 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { ITemplateVariable } from "@/src/types/apiResponseType";
+import {
+  ITemplateVariable,
+  TTemplateVariableType,
+} from "@/src/types/apiResponseType";
 import {
   EMPTY_VARIABLE,
   MAX_VARIABLE_KEY_LENGTH,
   MAX_VARIABLE_OPTIONS,
+  slugifyKey,
   validateVariable,
   VARIABLE_TYPE_LABELS,
   VARIABLE_TYPES,
 } from "@/src/helpers/templateVariables";
-import { TTemplateVariableType } from "@/src/types/apiResponseType";
 
 interface ITemplateVariableDialog {
   isOpen: boolean;
   onClose: () => void;
-  // Renseigné: modification de cette variable (sinon création)
+  // Renseigné: modification de ce champ (sinon création)
   variable?: ITemplateVariable | null;
-  // Clé proposée à la création (variable utilisée dans le texte mais non définie)
+  // Repère proposé à la création (utilisé dans le texte mais non défini)
   suggestedKey?: string;
-  // Les autres variables du modèle: sert au contrôle d'unicité des clés
+  // Les autres champs du modèle: sert au contrôle d'unicité des identifiants
   others: ITemplateVariable[];
   onSave: (variable: ITemplateVariable) => void;
 }
@@ -40,6 +43,21 @@ const FIELD_CLASS =
 
 const fieldBorder = (hasError: boolean) =>
   hasError ? "border-red-500" : "border-ui-border";
+
+const TYPE_HINTS: Record<TTemplateVariableType, string> = {
+  TEXT: "Une courte réponse : un nom, une ville, une référence...",
+  LONG_TEXT:
+    "Une réponse de plusieurs lignes : une adresse, une description...",
+  NUMBER: "Un nombre : une quantité, une durée...",
+  CURRENCY: "Un montant en euros, affiché par exemple « 1 500,00 € ».",
+  DATE: "Une date, affichée sous la forme 01/03/2027.",
+  BOOLEAN: "Oui ou Non.",
+  SELECT: "Un choix parmi une liste que vous définissez.",
+};
+
+const HelpText: FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="text-[10px] text-ui-textSubtle leading-relaxed">{children}</p>
+);
 
 // Monté seulement quand le dialogue est ouvert: le formulaire repart de zéro
 const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
@@ -54,6 +72,10 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
     variable ?? { ...EMPTY_VARIABLE, key: suggestedKey ?? "" },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // L'identifiant suit le nom du champ tant qu'on n'y a pas touché; une
+  // modification ou un repère déjà présent dans le texte le fige.
+  const [isKeyCustom, setIsKeyCustom] = useState(isEdit || !!suggestedKey);
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
 
   const setField = <K extends keyof ITemplateVariable>(
     field: K,
@@ -67,7 +89,25 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
     });
   };
 
-  // Changer de type remet à zéro la valeur par défaut; les options n'existent que pour SELECT
+  const changeLabel = (label: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      label,
+      key: isKeyCustom ? prev.key : slugifyKey(label),
+    }));
+    setErrors((prev) => {
+      const { key: _key, ...rest } = prev;
+      void _key;
+      return rest;
+    });
+  };
+
+  const changeKey = (key: string) => {
+    setIsKeyCustom(true);
+    setField("key", key);
+  };
+
+  // Changer de type remet à zéro la valeur par défaut; les choix n'existent que pour SELECT
   const changeType = (type: TTemplateVariableType) => {
     setDraft((prev) => ({
       ...prev,
@@ -88,6 +128,10 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
     const validationErrors = validateVariable(draft, others);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      // L'identifiant n'est visible que dans les options avancées
+      if (validationErrors.key && draft.key.trim()) {
+        setIsAdvancedOpen(true);
+      }
       return;
     }
     onSave({
@@ -152,57 +196,55 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
         }
         value={value}
         onChange={(e) => setField("defaultValue", e.target.value || null)}
+        placeholder={draft.type === "TEXT" ? "Ex : Jules Martin" : undefined}
         className={className}
       />
     );
   };
 
+  // Sans identifiant, c'est le nom du champ qui manque côté utilisateur
+  const labelError = errors.key && !draft.key.trim() ? errors.key : null;
+  const keyError = errors.key && draft.key.trim() ? errors.key : null;
+  const placeholderText = `{{${draft.key || "..."}}}`;
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <label
-            htmlFor="variable-key"
-            className="text-[11px] font-semibold text-ui-text"
-          >
-            Clé
-          </label>
-          <Input
-            id="variable-key"
-            value={draft.key}
-            maxLength={MAX_VARIABLE_KEY_LENGTH}
-            onChange={(e) => setField("key", e.target.value)}
-            placeholder="client.nom"
-            className={`text-xs font-mono ${fieldBorder(!!errors.key)}`}
-          />
-          {errors.key ? (
-            <p className="text-[10px] text-red-500 font-medium">{errors.key}</p>
-          ) : (
-            <p className="text-[10px] text-ui-textSubtle">
-              Utilisée dans le texte : {"{{"}
-              {draft.key || "cle"}
-              {"}}"}
-            </p>
-          )}
-        </div>
+      <div className="space-y-1.5">
+        <label
+          htmlFor="variable-label"
+          className="text-[11px] font-semibold text-ui-text"
+        >
+          Nom du champ
+        </label>
+        <Input
+          id="variable-label"
+          value={draft.label}
+          maxLength={200}
+          onChange={(e) => changeLabel(e.target.value)}
+          placeholder="Ex : Nom du client"
+          className={`text-xs ${fieldBorder(!!labelError)}`}
+        />
+        {labelError ? (
+          <p className="text-[10px] text-red-500 font-medium">
+            Donnez un nom au champ.
+          </p>
+        ) : (
+          <HelpText>
+            C&apos;est la question posée à la personne qui crée un contrat à
+            partir de ce modèle.
+          </HelpText>
+        )}
+      </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="variable-label"
-            className="text-[11px] font-semibold text-ui-text"
-          >
-            Libellé
-          </label>
-          <Input
-            id="variable-label"
-            value={draft.label}
-            maxLength={200}
-            onChange={(e) => setField("label", e.target.value)}
-            placeholder="Nom du client"
-            className="text-xs"
-          />
-          <p className="text-[10px] text-ui-textSubtle">Par défaut : la clé.</p>
-        </div>
+      <div className="rounded-lg bg-ui-brand/5 border border-ui-brand/20 px-3 py-2 space-y-1">
+        <p className="text-[11px] text-ui-text">
+          Dans le texte du modèle, ce champ apparaîtra sous la forme{" "}
+          <code className="font-semibold">{placeholderText}</code>.
+        </p>
+        <HelpText>
+          À la création d&apos;un contrat, ce repère est remplacé par la valeur
+          saisie.
+        </HelpText>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -211,7 +253,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
             htmlFor="variable-type"
             className="text-[11px] font-semibold text-ui-text"
           >
-            Type
+            Type de réponse
           </label>
           <select
             id="variable-type"
@@ -227,6 +269,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
               </option>
             ))}
           </select>
+          <HelpText>{TYPE_HINTS[draft.type]}</HelpText>
         </div>
 
         <div className="space-y-1.5">
@@ -234,13 +277,18 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
             htmlFor="variable-default"
             className="text-[11px] font-semibold text-ui-text"
           >
-            Valeur par défaut
+            Valeur pré-remplie (facultatif)
           </label>
           {renderDefaultValueField()}
-          {errors.defaultValue && (
+          {errors.defaultValue ? (
             <p className="text-[10px] text-red-500 font-medium">
               {errors.defaultValue}
             </p>
+          ) : (
+            <HelpText>
+              Proposée automatiquement à la création du contrat. Elle peut être
+              modifiée.
+            </HelpText>
           )}
         </div>
       </div>
@@ -248,15 +296,16 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
       {draft.type === "SELECT" && (
         <div className="space-y-2">
           <p className="text-[11px] font-semibold text-ui-text">
-            Options ({(draft.options ?? []).length}/{MAX_VARIABLE_OPTIONS})
+            Choix proposés ({(draft.options ?? []).length}/
+            {MAX_VARIABLE_OPTIONS})
           </p>
           {(draft.options ?? []).map((option, index) => (
             <div key={index} className="flex items-center gap-2">
               <Input
                 value={option}
                 onChange={(e) => updateOption(index, e.target.value)}
-                placeholder={`Option ${index + 1}`}
-                aria-label={`Option ${index + 1}`}
+                placeholder={`Choix ${index + 1}`}
+                aria-label={`Choix ${index + 1}`}
                 className="text-xs"
               />
               <Button
@@ -269,7 +318,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
                   )
                 }
                 className="h-8 w-8 p-0 text-ui-textSubtle hover:text-red-600"
-                title="Retirer cette option"
+                title="Retirer ce choix"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
@@ -285,7 +334,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
               className="text-xs font-semibold text-ui-brand flex items-center gap-1.5 px-2"
             >
               <Plus className="w-3.5 h-3.5" />
-              Ajouter une option
+              Ajouter un choix
             </Button>
           )}
           {errors.options && (
@@ -301,7 +350,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
           htmlFor="variable-description"
           className="text-[11px] font-semibold text-ui-text"
         >
-          Description (facultatif)
+          Aide à la saisie (facultatif)
         </label>
         <textarea
           id="variable-description"
@@ -309,7 +358,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
           maxLength={500}
           value={draft.description ?? ""}
           onChange={(e) => setField("description", e.target.value || null)}
-          placeholder="Aide affichée à la personne qui remplit le contrat"
+          placeholder="Ex : Raison sociale telle qu'elle figure sur le Kbis"
           className={`${FIELD_CLASS} border-ui-border`}
         />
       </div>
@@ -321,14 +370,55 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
           className="w-4 h-4 cursor-pointer data-checked:bg-ui-brand"
         />
         <span className="text-xs font-semibold text-ui-text">
-          Valeur obligatoire
+          Réponse obligatoire
         </span>
       </label>
+
+      <div className="border-t border-ui-separator pt-3 space-y-2">
+        <button
+          type="button"
+          onClick={() => setIsAdvancedOpen((prev) => !prev)}
+          className="flex items-center gap-1.5 text-[11px] font-semibold text-ui-textSubtle hover:text-ui-text cursor-pointer"
+        >
+          Options avancées
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${isAdvancedOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+        {isAdvancedOpen && (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="variable-key"
+              className="text-[11px] font-semibold text-ui-text"
+            >
+              Identifiant dans le texte
+            </label>
+            <Input
+              id="variable-key"
+              value={draft.key}
+              maxLength={MAX_VARIABLE_KEY_LENGTH}
+              onChange={(e) => changeKey(e.target.value)}
+              placeholder="client.nom"
+              className={`text-xs font-mono ${fieldBorder(!!keyError)}`}
+            />
+            {keyError ? (
+              <p className="text-[10px] text-red-500 font-medium">{keyError}</p>
+            ) : (
+              <HelpText>
+                Généré à partir du nom du champ. Lettres, chiffres, « _ » ou « .
+                » uniquement, sans espace. Utile seulement pour écrire le repère
+                à la main dans le texte.
+              </HelpText>
+            )}
+          </div>
+        )}
+      </div>
 
       {isEdit && draft.key !== variable?.key && (
         <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-px" />
-          Renommer la clé ne modifie pas le texte : remplacez aussi {"{{"}
+          Changer l&apos;identifiant ne modifie pas le texte : remplacez aussi{" "}
+          {"{{"}
           {variable?.key}
           {"}}"} dans le document.
         </div>
@@ -348,7 +438,7 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
           onClick={handleSubmit}
           className="bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold px-6"
         >
-          {isEdit ? "Enregistrer la variable" : "Ajouter la variable"}
+          {isEdit ? "Enregistrer le champ" : "Ajouter le champ"}
         </Button>
       </div>
     </div>
@@ -371,10 +461,13 @@ export const TemplateVariableDialog: FC<ITemplateVariableDialog> = ({
     <DialogContent className="sm:max-w-lg bg-ui-surface rounded-2xl max-h-[90vh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle className="text-lg font-bold text-ui-text">
-          {rest.variable ? "Modifier la variable" : "Nouvelle variable"}
+          {rest.variable ? "Modifier le champ" : "Nouveau champ à remplir"}
         </DialogTitle>
-        <DialogDescription className="text-xs text-ui-textSubtle">
-          Champ à remplir à chaque création d&apos;un contrat depuis ce modèle.
+        <DialogDescription className="text-xs text-ui-textSubtle leading-relaxed">
+          Un champ est une information qui change d&apos;un contrat à
+          l&apos;autre (nom du client, montant, date de début...). Vous
+          l&apos;insérez dans le texte du modèle ; à chaque nouveau contrat, la
+          valeur saisie prend sa place.
         </DialogDescription>
       </DialogHeader>
 

@@ -58,7 +58,7 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h4 className="text-[10px] font-extrabold text-ui-textSubtle uppercase tracking-widest">
-          Variables
+          Champs à remplir
         </h4>
         <span className="text-[9px] bg-ui-brand/10 text-ui-brand px-1.5 py-0.5 rounded font-bold">
           {variables.length}
@@ -78,16 +78,18 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
           className="w-full border border-dashed border-ui-border rounded-lg px-3 py-2 bg-ui-bg flex items-center justify-center gap-2 hover:bg-ui-surface hover:border-ui-brand hover:text-ui-brand text-ui-textSubtle text-xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          Ajouter une variable
+          Ajouter un champ
         </Button>
       )}
 
-      {variables.length === 0 ? (
-        <p className="text-[11px] text-ui-textSubtle">
-          Définissez les champs à remplir (nom du client, montant, date...),
-          puis insérez-les dans le texte avec {"{{cle}}"}.
-        </p>
-      ) : (
+      <p className="text-[11px] text-ui-textSubtle leading-relaxed">
+        Un champ est une information qui change d&apos;un contrat à l&apos;autre
+        (nom du client, montant, date...). Insérez-le dans le texte : il y
+        apparaît sous la forme <code>{"{{repère}}"}</code>, remplacée par la
+        valeur saisie quand vous créez un contrat à partir de ce modèle.
+      </p>
+
+      {variables.length === 0 ? null : (
         <ul className="space-y-2">
           {variables.map((variable, index) => (
             <li
@@ -95,23 +97,22 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
               className="p-2.5 rounded-xl border border-ui-separator bg-ui-bg space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <code className="text-xs font-semibold text-ui-text truncate">
-                  {`{{${variable.key}}}`}
-                </code>
+                <span className="text-xs font-semibold text-ui-text truncate">
+                  {variable.label || variable.key}
+                </span>
                 <div className="flex items-center shrink-0">
                   {!isReadOnly && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => onInsertVariable(variable.key)}
-                      className="h-6 w-6 p-0 text-ui-textSubtle hover:text-ui-brand"
-                      title="Insérer dans le texte"
-                    >
-                      <Braces className="w-3.5 h-3.5" />
-                    </Button>
-                  )}
-                  {!isReadOnly && (
                     <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onInsertVariable(variable.key)}
+                        className="h-6 px-1.5 gap-1 text-[11px] font-semibold text-ui-brand"
+                        title="Insérer ce champ dans le texte, à l'endroit du curseur"
+                      >
+                        <Braces className="w-3.5 h-3.5" />
+                        Insérer
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost"
@@ -137,10 +138,15 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
                 </div>
               </div>
               <p className="text-[11px] text-ui-textSubtle">
-                {variable.label || variable.key} ·{" "}
                 {VARIABLE_TYPE_LABELS[variable.type]}
                 {variable.required ? " · obligatoire" : ""}
+                {variable.defaultValue
+                  ? ` · pré-rempli : ${variable.defaultValue}`
+                  : ""}
               </p>
+              <code className="block text-[10px] text-ui-textSubtle/80 truncate">
+                {`{{${variable.key}}}`}
+              </code>
             </li>
           ))}
         </ul>
@@ -154,7 +160,8 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
           {undefinedVariables.length > 0 && (
             <div className="space-y-1">
               <p className="text-[11px] text-amber-900">
-                Utilisées dans le texte mais non définies :
+                Repères présents dans le texte sans champ associé (cliquez pour
+                créer le champ) :
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {undefinedVariables.map((key) =>
@@ -172,7 +179,7 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
                       onClick={() =>
                         setDialog({ index: null, suggestedKey: key })
                       }
-                      title="Définir cette variable"
+                      title="Créer le champ correspondant"
                       className="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 cursor-pointer"
                     >
                       <code>{`{{${key}}}`}</code>
@@ -184,7 +191,8 @@ export const TemplateVariablesPanel: FC<ITemplateVariablesPanel> = ({
           )}
           {unusedVariables.length > 0 && (
             <p className="text-[11px] text-amber-900">
-              Définies mais jamais utilisées : {unusedVariables.join(", ")}.
+              Champs jamais insérés dans le texte : {unusedVariables.join(", ")}
+              .
             </p>
           )}
         </div>
