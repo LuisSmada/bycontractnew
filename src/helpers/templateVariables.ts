@@ -193,3 +193,117 @@ export const crossCheckVariables = (
       .filter((k) => k && !usedLower.has(k.toLowerCase())),
   };
 };
+
+// Identifiant technique proposé à partir du nom du champ ("Nom du client" -> "nom_du_client")
+export const slugifyKey = (label: string): string => {
+  const slug = label
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, MAX_VARIABLE_KEY_LENGTH);
+
+  return slug && !/^[a-z]/.test(slug)
+    ? `champ_${slug}`.slice(0, MAX_VARIABLE_KEY_LENGTH)
+    : slug;
+};
+
+// Valeurs proposées au départ du formulaire de création d'un contrat
+export const initialVariableValues = (
+  variables: ITemplateVariable[],
+): Record<string, string> =>
+  Object.fromEntries(variables.map((v) => [v.key, v.defaultValue ?? ""]));
+
+// Erreur éventuelle d'une valeur saisie à la création d'un contrat
+export const validateVariableValue = (
+  variable: ITemplateVariable,
+  rawValue: string,
+): string | null => {
+  const value = rawValue.trim();
+  if (!value) {
+    return variable.required ? "Ce champ est obligatoire." : null;
+  }
+
+  switch (variable.type) {
+    case "NUMBER":
+    case "CURRENCY":
+      return Number.isFinite(Number(value.replace(",", ".")))
+        ? null
+        : "Saisissez un nombre.";
+    case "DATE":
+      return isValidIsoDate(value) ? null : "Saisissez une date valide.";
+    case "SELECT":
+      return variable.options?.includes(value)
+        ? null
+        : "Choisissez l'une des propositions.";
+    default:
+      return null;
+  }
+};
+
+const EURO_FORMAT = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+});
+
+// Texte inséré dans le contrat à la place du repère
+export const formatVariableValue = (
+  variable: ITemplateVariable,
+  rawValue: string,
+): string => {
+  const value = rawValue.trim();
+
+  switch (variable.type) {
+    case "DATE": {
+      const [year, month, day] = value.split("-");
+      return `${day}/${month}/${year}`;
+    }
+    case "CURRENCY":
+      return EURO_FORMAT.format(Number(value.replace(",", ".")));
+    case "BOOLEAN":
+      return value === "true" ? "Oui" : "Non";
+    default:
+      return value;
+  }
+};
+
+const PLACEHOLDER_PATTERN = /\{\{\s*([A-Za-z][A-Za-z0-9_.]*)\s*\}\}/g;
+
+// Remplace les repères {{clé}} du texte Tiptap par les valeurs saisies (casse
+// ignorée). Un champ laissé vide garde son repère: il reste visible à compléter.
+// Un repère coupé par une mise en forme (ex: moitié en gras) n'est pas remplacé.
+export const applyVariableValues = <T>(
+  node: T,
+  variables: ITemplateVariable[],
+  values: Record<string, string>,
+): T => {
+  const byKey = new Map<string, string>();
+  for (const variable of variables) {
+    const raw = values[variable.key] ?? "";
+    if (raw.trim()) {
+      byKey.set(variable.key.toLowerCase(), formatVariableValue(variable, raw));
+    }
+  }
+
+  const walk = (current: unknown): unknown => {
+    if (!current || typeof current !== "object") {
+      return current;
+    }
+    const record = current as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...record };
+
+    if (record.type === "text" && typeof record.text === "string") {
+      next.text = record.text.replace(
+        PLACEHOLDER_PATTERN,
+        (match, key: string) => byKey.get(key.toLowerCase()) ?? match,
+      );
+    }
+    if (Array.isArray(record.content)) {
+      next.content = record.content.map(walk);
+    }
+    return next;
+  };
+
+  return walk(node) as T;
+};

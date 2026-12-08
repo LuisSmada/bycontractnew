@@ -43,7 +43,12 @@ import {
   TToastType,
 } from "@/src/model/entities";
 import { canModifyTemplate } from "@/src/helpers/templates";
-import { toVariableRequest } from "@/src/helpers/templateVariables";
+import {
+  applyVariableValues,
+  normalizeVariable,
+  toVariableRequest,
+} from "@/src/helpers/templateVariables";
+import { FillTemplateVariablesForm } from "./FillTemplateVariablesForm";
 import {
   isContractLocked,
   canBeSentForSignature,
@@ -81,19 +86,49 @@ export const ContractEditorWrapper: FC<IContractEditorWrapper> = ({
   idTemplate,
   isForCreateTemplate,
 }) => {
+  const router = useRouter();
   const { data, isLoading } = useGetTemplateByIdQuery(idTemplate ?? "", {
     skip: !idTemplate,
   });
+  // Texte du modèle dont les repères {{clé}} ont été remplacés (étape « Informations »)
+  const [filledContent, setFilledContent] = useState<object | null>(null);
+  const [isFormDone, setIsFormDone] = useState(false);
+
+  const templateVariables = (data?.variables ?? []).map(normalizeVariable);
+  // Seulement pour un nouveau contrat: un contrat existant garde son texte
+  const needsVariablesForm =
+    !!idTemplate &&
+    !document &&
+    !isForCreateTemplate &&
+    templateVariables.length > 0 &&
+    !isFormDone;
 
   const templateData = {
     id: data?.id,
     name: data?.name,
-    content: data?.body,
+    content: filledContent ?? data?.body,
     contractType: data?.contractType ?? null,
   };
 
   if (isLoading) {
     return <LoadingScreen message="Chargement du modèle sélectionné..." />;
+  }
+
+  if (needsVariablesForm && data) {
+    return (
+      <FillTemplateVariablesForm
+        templateName={data.name}
+        variables={templateVariables}
+        onSubmit={(values) => {
+          setFilledContent(
+            applyVariableValues(data.body, templateVariables, values),
+          );
+          setIsFormDone(true);
+        }}
+        onSkip={() => setIsFormDone(true)}
+        onBack={() => router.back()}
+      />
+    );
   }
 
   return (
