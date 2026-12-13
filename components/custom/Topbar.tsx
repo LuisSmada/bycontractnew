@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import React, { useMemo, useState } from "react";
-import { Avatar, AvatarBadge, AvatarFallback } from "../ui/avatar";
+import { useMemo } from "react";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 import { useAppSelector } from "@/src/store/reduxHooks";
 import {
   DropdownMenu,
@@ -12,17 +12,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import {
-  SettingsIcon,
-  LogOutIcon,
-  ChevronDown,
-  Search,
-  Bell,
-} from "lucide-react";
+import { SettingsIcon, LogOutIcon, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
-import { motion } from "motion/react";
-import { Button } from "../ui/button";
+
 import {
   currentUserSelector,
   useLogoutMutation,
@@ -49,7 +42,7 @@ export const Topbar = () => {
 
   const [logout, { isLoading }] = useLogoutMutation();
 
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  // const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const avatarInitials = useMemo(() => {
     const firstName = currentUser["firstName"];
@@ -73,6 +66,14 @@ export const Topbar = () => {
   };
 
   const getBillingBadge = () => {
+    if (currentUser.role === EUserRole.SUPER_ADMIN) {
+      return {
+        text: "Pro",
+        style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+        dot: "bg-emerald-400",
+      };
+    }
+
     switch (billingStatus) {
       case ESubscriptionStatus.ACTIVE:
       case ESubscriptionStatus.CANCEL_AT_THE_END:
@@ -105,7 +106,7 @@ export const Topbar = () => {
     <div className="fixed top-0 left-0 right-0 h-14 bg-[#0a0e1a] border-b border-ui-text flex items-center justify-between px-6 z-40 shadow-md">
       <Image src={"/svg/BYC_white.svg"} alt="BYC Logo" width={53} height={53} />
 
-      <motion.div
+      {/* <motion.div
         initial={{ width: 400 }}
         animate={{
           width: isSearchFocused ? 480 : 400,
@@ -134,7 +135,7 @@ export const Topbar = () => {
         <span className="text-[10px] text-ui-textSubtle bg-ui-text border border-ui-text/90 px-1.5 py-0.5 rounded-md font-mono">
           ⌘K
         </span>
-      </motion.div>
+      </motion.div> */}
 
       <div className="flex space-x-5 justify-between items-center">
         <div
@@ -144,7 +145,7 @@ export const Topbar = () => {
           {badge.text}
         </div>
 
-        <Button
+        {/* <Button
           onClick={() => {}}
           className="p-2 text-ui-textSubtle/80 hover:text-white hover:bg-white/5 rounded-xl transition-all-custom relative cursor-pointer"
           title="Journaux système d'audit"
@@ -154,7 +155,7 @@ export const Topbar = () => {
             id="notif-badge"
             className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 border-2 border-[#0a0e1a] rounded-full"
           ></span>
-        </Button>
+        </Button> */}
 
         <div className="h-6 w-px bg-ui-text/90 hidden md:block"></div>
 
