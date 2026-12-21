@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import {
@@ -11,14 +11,17 @@ import {
   Sparkles,
   Settings,
   LayoutTemplate,
+  LifeBuoy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils"; // Utilitaire de fusion de classes standard Shadcn
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { SupportDialog } from "./SupportDialog";
 
 export const Sidebar = () => {
   const pathname = usePathname();
   const router = useGuardedRouter();
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const entries = [
     {
@@ -134,6 +137,31 @@ export const Sidebar = () => {
           );
         })}
       </div>
+
+      <div className="p-2 pb-4 w-full">
+        <Tooltip>
+          <TooltipTrigger
+            onClick={() => setIsSupportOpen(true)}
+            className="w-full flex flex-col items-center justify-center gap-1.5 p-3 h-auto rounded-xl transition-all duration-200 text-center cursor-pointer bg-transparent text-ui-textSubtle/80 hover:text-white hover:bg-white/5"
+          >
+            <LifeBuoy className="w-5 h-5" />
+            <span className="text-[10px] font-medium tracking-wide leading-none">
+              Aide
+            </span>
+          </TooltipTrigger>
+          <TooltipContent
+            side="right"
+            className="bg-ui-text text-white text-xs px-2.5 py-1.5 left-5"
+          >
+            Contacter le support
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
+      <SupportDialog
+        isOpen={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+      />
 
       {/* Bouton réglages en bas de page */}
       {/* <div className="p-2 border-t border-ui-text w-full">
