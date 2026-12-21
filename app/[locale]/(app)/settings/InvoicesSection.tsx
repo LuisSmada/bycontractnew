@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  ChevronDown,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   FileText,
@@ -16,7 +16,15 @@ import {
   ISubscriptionInvoiceResponse,
 } from "@/src/types/apiResponseType";
 import { useGetInvoicesQuery } from "@/src/store/api/subscriptionsApiSlice";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { getPageItems } from "@/src/helpers/pagination";
+import {
+  clampPage,
+  getPageSlice,
+  getTotalPages,
+  INVOICES_PER_PAGE,
+  sortInvoicesByDateDesc,
+} from "@/src/helpers/invoices";
 
 const STATUS_CONFIG: Record<
   EInvoiceStatus,
@@ -59,18 +67,27 @@ const formatAmount = (amount: number, currency: string) => {
   }).format(amount);
 };
 
-const INITIAL_VISIBLE_COUNT = 5;
-
 export const InvoicesSection = () => {
   const { data: invoices, isLoading, isError } = useGetInvoicesQuery();
 
-  const [showAll, setShowAll] = useState(false);
+  const [requestedPage, setRequestedPage] = useState(1);
 
-  const visibleInvoices = showAll
-    ? invoices
-    : invoices?.slice(0, INITIAL_VISIBLE_COUNT);
-
-  const hasMore = (invoices?.length ?? 0) > INITIAL_VISIBLE_COUNT;
+  const sortedInvoices = useMemo(
+    () => sortInvoicesByDateDesc(invoices ?? []),
+    [invoices],
+  );
+  const totalPages = getTotalPages(sortedInvoices.length, INVOICES_PER_PAGE);
+  const currentPage = clampPage(requestedPage, totalPages);
+  const pageInvoices = getPageSlice(
+    sortedInvoices,
+    currentPage,
+    INVOICES_PER_PAGE,
+  );
+  const startIndex = (currentPage - 1) * INVOICES_PER_PAGE;
+  const endIndex = Math.min(
+    startIndex + INVOICES_PER_PAGE,
+    sortedInvoices.length,
+  );
 
   return (
     <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -131,7 +148,7 @@ export const InvoicesSection = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-separator/60 text-sm">
-                {invoices.map((invoice: ISubscriptionInvoiceResponse) => {
+                {pageInvoices.map((invoice: ISubscriptionInvoiceResponse) => {
                   const statusInfo =
                     STATUS_CONFIG[invoice.status] ?? STATUS_CONFIG.open;
 
@@ -203,26 +220,69 @@ export const InvoicesSection = () => {
                 })}
               </tbody>
             </table>
-            {hasMore && (
-              <div className="pt-4 mt-2 border-t border-ui-separator/60 flex justify-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAll((prev) => !prev)}
-                  className="text-xs font-semibold text-ui-textSubtle hover:text-ui-text gap-1.5"
+            {sortedInvoices.length > INVOICES_PER_PAGE && (
+              <div className="pt-4 mt-2 border-t border-ui-separator/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-xs font-medium text-ui-textSubtle">
+                  <span className="font-bold text-ui-text/80">
+                    {startIndex + 1} à {endIndex}
+                  </span>{" "}
+                  sur{" "}
+                  <span className="font-bold text-ui-text/80">
+                    {sortedInvoices.length}
+                  </span>{" "}
+                  factures
+                </p>
+
+                <nav
+                  aria-label="Pagination des factures"
+                  className="flex items-center gap-1.5"
                 >
-                  {showAll ? (
-                    <>
-                      Réduire la liste
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </>
-                  ) : (
-                    <>
-                      Voir toutes les factures ({invoices?.length})
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </>
+                  <button
+                    type="button"
+                    onClick={() => setRequestedPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    aria-label="Page précédente"
+                    className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  {getPageItems(currentPage, totalPages).map((item, index) =>
+                    item === "..." ? (
+                      <span
+                        key={`gap-${index}`}
+                        className="px-1.5 text-xs font-bold text-ui-textSubtle/80"
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setRequestedPage(item)}
+                        aria-label={`Page ${item}`}
+                        aria-current={item === currentPage ? "page" : undefined}
+                        className={`min-w-8 h-8 px-2 text-xs font-bold rounded-lg border transition-colors cursor-pointer ${
+                          item === currentPage
+                            ? "bg-ui-brand border-ui-brand text-white"
+                            : "bg-white border-ui-separator text-ui-textSubtle hover:bg-ui-bg"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    ),
                   )}
-                </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => setRequestedPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    aria-label="Page suivante"
+                    className="p-2 text-ui-textSubtle bg-white border border-ui-separator rounded-lg hover:bg-ui-bg disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </nav>
               </div>
             )}
           </div>
