@@ -49,10 +49,14 @@ import {
   toVariableRequest,
 } from "@/src/helpers/templateVariables";
 import { FillTemplateVariablesForm } from "./FillTemplateVariablesForm";
+import { resolveTemplateContent } from "@/src/helpers/editorContent";
 import {
   isContractLocked,
+  isContractArchived,
   canBeSentForSignature,
 } from "@/src/utils/documentsUtils";
+import { validateContractTerms } from "@/src/helpers/contractTerms";
+import { getMediaUrl } from "@/src/helpers/media";
 import { getDefaultSigner } from "@/src/helpers/signature";
 import { useNavigationGuard } from "@/src/navigation/NavigationGuard";
 import { SendForSignatureDialog } from "@/app/[locale]/(app)/contracts/components/SendForSignatureDialog";
@@ -107,7 +111,7 @@ export const ContractEditorWrapper: FC<IContractEditorWrapper> = ({
   const templateData = {
     id: data?.id,
     name: data?.name,
-    content: filledContent ?? data?.body,
+    content: resolveTemplateContent(!!document, filledContent, data?.body),
     contractType: data?.contractType ?? null,
   };
 
@@ -120,9 +124,14 @@ export const ContractEditorWrapper: FC<IContractEditorWrapper> = ({
       <FillTemplateVariablesForm
         templateName={data.name}
         variables={templateVariables}
-        onSubmit={(values) => {
+        onSubmit={(values, currencies) => {
           setFilledContent(
-            applyVariableValues(data.body, templateVariables, values),
+            applyVariableValues(
+              data.body,
+              templateVariables,
+              values,
+              currencies,
+            ),
           );
           setIsFormDone(true);
         }}
@@ -295,7 +304,36 @@ const ContractEditor = (props: IContractEditor) => {
     isTemplateLocked ||
     (!workingDocument?.isTemplate &&
       !!workingDocument?.status &&
-      isContractLocked(workingDocument.status));
+      (isContractLocked(workingDocument.status) ||
+        isContractArchived(workingDocument.status, workingDocument.archived)));
+
+  // Contrôles avant enregistrement: nom, cohérence des dates, montant, préavis.
+  // Un modèle n'a que son nom à contrôler.
+  const [hasTriedSave, setHasTriedSave] = useState(false);
+  const validationErrors = useMemo(() => {
+    if (!workingDocument) {
+      return {};
+    }
+    return workingDocument.isTemplate
+      ? validateContractTerms({ name: workingDocument.name })
+      : validateContractTerms(workingDocument);
+  }, [workingDocument]);
+  // Le nom n'est signalé qu'après une tentative d'enregistrement
+  const visibleErrors = hasTriedSave
+    ? validationErrors
+    : Object.fromEntries(
+        Object.entries(validationErrors).filter(([field]) => field !== "name"),
+      );
+
+  const handleRequestSave = () => {
+    setHasTriedSave(true);
+    const [firstError] = Object.values(validationErrors);
+    if (firstError) {
+      operationWarning(firstError);
+      return;
+    }
+    setIsSaveModalOpened(true);
+  };
 
   const insertLocalImage = (
     currentEditor: Editor,
@@ -465,10 +503,8 @@ const ContractEditor = (props: IContractEditor) => {
 
         const res = await uploadMedia(formData).unwrap();
 
-        // Construit l'URL permanente pointant vers GET /api/v1/media/view
-        const permanentUrl =
-          res.url ??
-          `${apiBaseUrl}/api/v1/media/view?key=${encodeURIComponent(res.key)}`;
+        // Construit l'URL permanente pointant vers GET /media/view (NEXT_PUBLIC_API_URL porte déjà /api/v1)
+        const permanentUrl = getMediaUrl(res, apiBaseUrl);
 
         uploadedMap.set(blobUrl, permanentUrl);
         URL.revokeObjectURL(blobUrl);
@@ -555,6 +591,8 @@ const ContractEditor = (props: IContractEditor) => {
           noticePeriodDays: workingDocument.noticePeriodDays ?? null,
           name: workingDocument.name,
           value: workingDocument?.value,
+          // Absente tant que l'utilisateur n'y touche pas (et que le back ne la renvoie pas)
+          currency: workingDocument.currency ?? undefined,
           idCompany: workingDocument.company
             ? workingDocument.company.id
             : null,
@@ -615,13 +653,12 @@ const ContractEditor = (props: IContractEditor) => {
         <ContractEditorContextBar
           workingDocument={workingDocument}
           isDocumentModified={isDocumentModified}
-          setIsSaveModalOpened={setIsSaveModalOpened}
+          onRequestSave={handleRequestSave}
           updateField={updateField}
           cannotSave={cannotSave}
           isProcessing={isProcessing}
-          isLocked={
-            isSubscriptionReadOnly || isSignaturePending || isTemplateLocked
-          }
+          isLocked={isNotEditable}
+          nameError={visibleErrors.name}
           signatureAction={signatureAction}
         />
 
@@ -641,6 +678,7 @@ const ContractEditor = (props: IContractEditor) => {
             isSubscriptionReadOnly={isSubscriptionReadOnly}
             isSignaturePending={isSignaturePending}
             isTemplateLocked={isTemplateLocked}
+            termsErrors={visibleErrors}
             isSuperAdmin={currentUser.role === EUserRole.SUPER_ADMIN}
             onInsertVariable={(key) =>
               editor?.chain().focus().insertContent(`{{${key}}}`).run()

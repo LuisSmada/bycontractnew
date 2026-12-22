@@ -23,6 +23,7 @@ import {
 } from "@/src/utils/documentsUtils";
 import { isContractAtRisk } from "@/src/helpers/deadlines";
 import { sanitizeDate } from "@/src/helpers/generic";
+import { formatMoney } from "@/src/helpers/currency";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { GroupedContractsActions } from "./GroupedContractsActions";
@@ -155,11 +156,6 @@ export const ContractsPage = () => {
     }
   };
 
-  const currencyFormatter = new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  });
-
   const getInspectDetails = (
     document: TTableDocumentType,
   ): IInspectDetail[] => {
@@ -174,7 +170,10 @@ export const ContractsPage = () => {
         value: getContractTypeLabel(contract.type, contractTypes),
       },
       { label: "Tiers", value: document.tier },
-      { label: "Valeur", value: currencyFormatter.format(contract.value ?? 0) },
+      {
+        label: "Valeur",
+        value: formatMoney(contract.value ?? 0, contract.currency),
+      },
       {
         label: "Échéance",
         value: contract.expirationDate

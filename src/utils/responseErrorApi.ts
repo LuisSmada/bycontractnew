@@ -61,9 +61,11 @@ const resolveErrorMessage = (e: unknown): string => {
   switch (error?.status) {
     case 400:
     case 422:
-      return serverMessage
-        ? `Données invalides : ${serverMessage}`
-        : "Des informations sont manquantes ou invalides. Veuillez vérifier les champs.";
+      // Le serveur reste l'autorité: son message est affiché tel quel
+      return (
+        serverMessage ??
+        "Des informations sont manquantes ou invalides. Veuillez vérifier les champs."
+      );
     case 401:
       return "Votre session a expiré. Veuillez vous reconnecter.";
     case 402:

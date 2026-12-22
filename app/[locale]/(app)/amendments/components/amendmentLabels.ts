@@ -1,4 +1,5 @@
 import { TAmendmentStatus } from "@/src/types/amendmentTypes";
+import { formatMoney } from "@/src/helpers/currency";
 
 export const AMENDMENT_STATUS_LABELS: Record<
   string,
@@ -28,11 +29,17 @@ export const getAmendmentStatusLabel = (
     className: "bg-ui-separator text-ui-text/80",
   };
 
+// `field` et `currency` servent à afficher un montant avec sa devise
 export const formatChangeValue = (
   value: string | number | boolean | null,
+  field?: string,
+  currency?: string | null,
 ): string => {
   if (value === null || value === "") {
     return "Non défini";
+  }
+  if (field === "value" && Number.isFinite(Number(value))) {
+    return formatMoney(Number(value), currency);
   }
   if (typeof value === "boolean") {
     return value ? "Oui" : "Non";

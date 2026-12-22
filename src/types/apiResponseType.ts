@@ -119,6 +119,8 @@ interface IContractGeneric {
   id: UniqueID | null;
   name: string;
   value: string;
+  // ISO 4217: EUR, GBP, USD, CAD ou AUD. Absente (ancien back) ou null = EUR.
+  currency?: string | null;
   status: EContractStatus;
   idTemplate: string | null;
 }
@@ -154,6 +156,7 @@ export interface IListContractResponse {
   noticePeriodDays: number | null;
   idTemplate: string | null;
   value: number;
+  currency?: string | null;
   // Statut de la dernière demande de signature du contrat (jamais celui d'une
   // lettre ou d'un avenant): null si rien n'a été envoyé. À lire seulement quand
   // le statut est AWAITING_SIGNATURE.
@@ -212,6 +215,7 @@ export interface IFindContractResponse extends IContractGeneric {
 
 export interface IUpdateContractRequest {
   name: string;
+  currency: string;
   idCompany: string;
   bodyText: string;
   bodyJson: object;
@@ -427,6 +431,8 @@ export interface IFacturationInformations {
 // ------------------MEDIA  ------------------------//
 
 export interface IUploadMediaResponse {
-  key: string;
+  s3Key: string;
   url?: string;
+  // Ancien nom du champ
+  key?: string;
 }

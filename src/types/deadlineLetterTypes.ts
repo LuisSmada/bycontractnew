@@ -61,7 +61,9 @@ export interface IDeadlineResponse {
   // Null si l'échéance n'est plus ouverte
   daysLeft: number | null;
   urgency: TDeadlineApiUrgency | null;
-  // Valeur du contrat en euros
+  // Devise du contrat (absente = EUR)
+  currency?: string | null;
+  // Valeur du contrat, dans sa devise
   contractValue: number | null;
   // Valeur du contrat pour une échéance ouverte RENEWAL ou NOTICE_PERIOD, sinon null
   amountAtStake: number | null;
@@ -76,13 +78,20 @@ export interface IAmountAtStake {
   total: number;
 }
 
+export interface IAmountAtStakeByCurrency extends IAmountAtStake {
+  currency: string;
+}
+
 export interface IDeadlineSummaryResponse {
   overdue: number;
   urgent: number;
   upcoming: number;
   totalOpen: number;
   next: IDeadlineResponse | null;
+  // Anciens totaux (euros seulement, ou toutes devises confondues sur un vieux back)
   amountAtStake: IAmountAtStake;
+  // Un total par devise: à préférer quand il est présent
+  amountAtStakeByCurrency?: IAmountAtStakeByCurrency[];
 }
 
 // ------------------CALENDRIER------------------------//

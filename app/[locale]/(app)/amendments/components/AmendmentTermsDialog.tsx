@@ -17,6 +17,8 @@ import {
   useUpdateAmendmentMutation,
 } from "@/src/store/api/amendmentsApiSlice";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
+import { useGetContractByIdQuery } from "@/src/store/api/contractsSlice";
+import { getCurrencyInfo } from "@/src/helpers/currency";
 import { IAmendmentResponse } from "@/src/types/amendmentTypes";
 import {
   amendmentToForm,
@@ -60,6 +62,9 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
     useUpdateAmendmentMutation();
   const isLoading = isCreating || isUpdating;
   const isEdit = !!amendment;
+  // Un avenant ne change pas la devise: le montant reste dans celle du contrat
+  const { data: contract } = useGetContractByIdQuery(contractId);
+  const currencyInfo = getCurrencyInfo(contract?.currency);
 
   const [form, setForm] = useState<IAmendmentTermsForm>(
     amendment ? amendmentToForm(amendment) : EMPTY_AMENDMENT_FORM,
@@ -183,7 +188,7 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
             htmlFor="amendment-value"
             className="text-[11px] font-semibold text-ui-text/80"
           >
-            Nouveau montant (EUR)
+            Nouveau montant ({currencyInfo.code}, {currencyInfo.tax.short})
           </label>
           <Input
             id="amendment-value"

@@ -21,6 +21,7 @@ import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
 import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";
 import { CancelTerminationDialog } from "@/app/[locale]/(app)/contracts/components/CancelTerminationDialog";
 import {
+  isContractArchived,
   isContractLocked,
   isTerminationScheduled,
 } from "@/src/utils/documentsUtils";
@@ -32,6 +33,8 @@ interface IContractEditorSide {
   isSignaturePending: boolean;
   // Modèle de l'application consulté par un utilisateur non SUPER_ADMIN
   isTemplateLocked: boolean;
+  // Erreurs de validation des modalités du contrat (dates, montant, préavis)
+  termsErrors?: Record<string, string>;
   isSuperAdmin: boolean;
   // Insère {{clé}} à la position du curseur dans le texte
   onInsertVariable: (key: string) => void;
@@ -48,6 +51,7 @@ export const ContractEditorSide = ({
   isSubscriptionReadOnly,
   isSignaturePending,
   isTemplateLocked,
+  termsErrors,
   isSuperAdmin,
   onInsertVariable,
 }: IContractEditorSide) => {
@@ -87,7 +91,9 @@ export const ContractEditorSide = ({
     isSubscriptionReadOnly ||
     isSignaturePending ||
     isTemplateLocked ||
-    (isDocumentContract && isContractLocked(document.status));
+    (isDocumentContract &&
+      (isContractLocked(document.status) ||
+        isContractArchived(document.status, document.archived)));
 
   // Lettres de non-reconduction / résiliation: contrat signé ou actif, non archivé
   const canPrepareLetters =
@@ -187,8 +193,12 @@ export const ContractEditorSide = ({
             <ContractModality
               document={document}
               isReadOnly={isReadOnly}
+              errors={termsErrors}
               onContractValueChange={(value: string) =>
                 updateContractField("value", value)
+              }
+              onContractCurrencyChange={(value: string) =>
+                updateContractField("currency", value)
               }
               onContractEffectiveDateChange={(date: string) =>
                 updateContractField("effectiveDate", date)

@@ -23,17 +23,18 @@ import {
   WORKFLOW_BADGES,
 } from "@/src/helpers/deadlineWorkflow";
 import { IDeadlineResponse } from "@/src/types/deadlineLetterTypes";
+import {
+  formatMoneyTotals,
+  getStakesByCurrency,
+  normalizeCurrency,
+  sumStakes,
+} from "@/src/helpers/currency";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { CalendarSyncDialog } from "./CalendarSyncDialog";
 import { CloseDeadlineDialog, TCloseMode } from "./CloseDeadlineDialog";
 import { DeadlineRow } from "./DeadlineRow";
-import {
-  formatEuros,
-  formatLongDate,
-  parseDueDate,
-  TYPE_LABELS,
-} from "./deadlineDisplay";
+import { formatLongDate, parseDueDate, TYPE_LABELS } from "./deadlineDisplay";
 import { CreateLetterDialog } from "../letters/components/CreateLetterDialog";
 import { AmendmentTermsDialog } from "../amendments/components/AmendmentTermsDialog";
 import { ConfirmLetterSentDialog } from "../letters/components/ConfirmLetterSentDialog";
@@ -66,7 +67,8 @@ const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
       "Tiers",
       "Date",
       "Jours restants",
-      "Montant en jeu (EUR)",
+      "Montant en jeu",
+      "Devise",
       "État",
       "Résultat",
     ],
@@ -77,6 +79,7 @@ const exportDeadlinesCsv = (deadlines: IDeadlineResponse[]) => {
       formatLongDate(parseDueDate(d.dueDate)),
       d.daysLeft === null ? "" : String(d.daysLeft),
       d.amountAtStake === null ? "" : String(d.amountAtStake),
+      d.amountAtStake === null ? "" : normalizeCurrency(d.currency),
       d.status === "OPEN" ? WORKFLOW_BADGES[d.workflowState].label : "Clôturée",
       d.outcome ? OUTCOME_LABELS[d.outcome] : "",
     ]),
@@ -139,9 +142,9 @@ export const DeadlinesPage = () => {
   );
 
   const criticalCount = summary ? summary.overdue + summary.urgent : 0;
-  const criticalAmount = summary
-    ? summary.amountAtStake.overdue + summary.amountAtStake.urgent
-    : 0;
+  // Un montant par devise: des euros et des livres ne s'additionnent pas
+  const stakes = summary ? getStakesByCurrency(summary) : [];
+  const criticalAmounts = sumStakes(stakes, ["overdue", "urgent"]);
 
   const handleReopen = async (deadline: IDeadlineResponse) => {
     try {
@@ -211,7 +214,8 @@ export const DeadlinesPage = () => {
           <div>
             <h3 className="text-sm font-bold text-rose-900">
               {criticalCount} échéance(s) nécessite(nt) une action
-              {criticalAmount > 0 && ` : ${formatEuros(criticalAmount)} en jeu`}
+              {criticalAmounts.length > 0 &&
+                ` : ${formatMoneyTotals(criticalAmounts, 0)} en jeu`}
             </h3>
             <p className="text-xs text-rose-700 mt-1">
               Ces échéances sont dépassées ou interviennent dans moins de 30
@@ -221,22 +225,22 @@ export const DeadlinesPage = () => {
         </div>
       )}
 
-      {isOpenView && summary && summary.amountAtStake.total > 0 && (
+      {isOpenView && summary && sumStakes(stakes, ["total"]).length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             {
               label: "En retard",
-              amount: summary.amountAtStake.overdue,
+              amounts: sumStakes(stakes, ["overdue"]),
               className: "text-rose-600",
             },
             {
               label: "Urgent",
-              amount: summary.amountAtStake.urgent,
+              amounts: sumStakes(stakes, ["urgent"]),
               className: "text-amber-600",
             },
             {
               label: "À venir",
-              amount: summary.amountAtStake.upcoming,
+              amounts: sumStakes(stakes, ["upcoming"]),
               className: "text-ui-text/80",
             },
           ].map((item) => (
@@ -248,7 +252,7 @@ export const DeadlinesPage = () => {
                 {item.label}
               </p>
               <p className={`text-xl font-bold mt-1 ${item.className}`}>
-                {formatEuros(item.amount)}
+                {formatMoneyTotals(item.amounts, 0)}
               </p>
               <p className="text-[10px] text-ui-textSubtle/80 mt-0.5">
                 en jeu (reconductions et préavis)

@@ -1,7 +1,8 @@
 "use client";
 
 import { useAppSelector } from "@/src/store/reduxHooks";
-import { CircleCheck, Euro, Pencil, TriangleAlert } from "lucide-react";
+import { CircleCheck, Pencil, TriangleAlert, Wallet } from "lucide-react";
+import { formatMoneyTotals, sumByCurrency } from "@/src/helpers/currency";
 import { useRouter } from "next/navigation";
 import { DashboardCard } from "./DashboardCard";
 import { DashboardTask } from "./DashboardTask";
@@ -81,16 +82,23 @@ export default function DashboardPage() {
     router.push(`/fr/contracts/contract/${task.contractId}`);
   };
 
-  const walletValue = contracts.reduce((acc, contract) => {
-    if (
-      contract.status === EContractStatus.ACTIVE ||
-      contract.status === EContractStatus.SIGNED ||
-      contract.status === EContractStatus.AWAITING_SIGNATURE
-    ) {
-      acc = acc + contract.value;
-    }
-    return acc;
-  }, 0);
+  // Un total par devise: on n'additionne jamais des euros et des livres
+  const walletValue = formatMoneyTotals(
+    sumByCurrency(
+      contracts
+        .filter(
+          (contract) =>
+            contract.status === EContractStatus.ACTIVE ||
+            contract.status === EContractStatus.SIGNED ||
+            contract.status === EContractStatus.AWAITING_SIGNATURE,
+        )
+        .map((contract) => ({
+          amount: contract.value,
+          currency: contract.currency,
+        })),
+    ),
+    0,
+  );
 
   // Un contrat actif à surveiller n'est compté qu'une fois dans le graphique.
   const healthyContractsCount = activeContractsCount - atRiskContractsCount;
@@ -164,10 +172,10 @@ export default function DashboardPage() {
 
         <DashboardCard
           title={"Valeur du portefeuille"}
-          Icon={Euro}
+          Icon={Wallet}
           textColor={"text-ui-brand"}
           bgColor={"bg-ui-brand/10"}
-          statsNumber={`${walletValue}€`}
+          statsNumber={walletValue}
           // statsDescription={"+8.1%"}
         />
       </div>

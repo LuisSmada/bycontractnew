@@ -1,6 +1,7 @@
 import { EContractStatus, EContractType } from "../model/entities";
 import { IListContractResponse } from "../types/apiResponseType";
 import { isContractArchived } from "../utils/documentsUtils";
+import { formatMoney } from "./currency";
 import {
   DEADLINE_TYPE_LABELS,
   deriveDeadlines,
@@ -34,23 +35,18 @@ const daysSince = (isoDate: string, now: Date): number => {
   return Math.max(0, Math.floor((now.getTime() - time) / MS_PER_DAY));
 };
 
-const eurFormatter = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
 // Pour une reconduction ou un préavis, le montant du contrat est ce qui est en jeu
 const describeDeadlineTask = (
   partyName: string,
   type: EDeadlineType,
   value: number,
+  currency?: string | null,
 ): string => {
   const base = `Tiers : ${partyName}. Décidez de la suite à donner avant cette date.`;
   const isRenewalRelated =
     type === EDeadlineType.RENEWAL || type === EDeadlineType.NOTICE_PERIOD;
   return isRenewalRelated && value > 0
-    ? `${eurFormatter.format(value)} en jeu. ${base}`
+    ? `${formatMoney(value, currency, 0)} en jeu. ${base}`
     : base;
 };
 
@@ -76,6 +72,7 @@ export const buildDashboardTasks = (
         deadline.partyName,
         deadline.type,
         byId.get(deadline.contractId)?.value ?? 0,
+        byId.get(deadline.contractId)?.currency,
       ),
       severity:
         deadline.urgency === EDeadlineUrgency.OVERDUE || deadline.daysLeft <= 7

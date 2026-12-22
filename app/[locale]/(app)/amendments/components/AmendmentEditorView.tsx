@@ -47,6 +47,7 @@ import {
   useUpdateAmendmentMutation,
 } from "@/src/store/api/amendmentsApiSlice";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
+import { useGetContractByIdQuery } from "@/src/store/api/contractsSlice";
 import {
   useGuardedRouter,
   useNavigationGuard,
@@ -99,6 +100,7 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
   const [cancelSignature, { isLoading: isCanceling }] =
     useCancelAmendmentSignatureMutation();
 
+  const { data: contract } = useGetContractByIdQuery(amendment.contractId);
   const isDraft = amendment.status === AMENDMENT_DRAFT;
   const isAwaiting = amendment.status === AMENDMENT_AWAITING_SIGNATURE;
   const isEditable = isDraft && !isSubscriptionReadOnly;
@@ -406,10 +408,18 @@ export const AmendmentEditorView: FC<IAmendmentEditorView> = ({
                         {change.label}
                       </p>
                       <p className="text-ui-textSubtle mt-0.5">
-                        {formatChangeValue(change.before)}
+                        {formatChangeValue(
+                          change.before,
+                          change.field,
+                          contract?.currency,
+                        )}
                         <span className="mx-1.5 text-ui-border">→</span>
                         <span className="font-semibold text-ui-text/90">
-                          {formatChangeValue(change.after)}
+                          {formatChangeValue(
+                            change.after,
+                            change.field,
+                            contract?.currency,
+                          )}
                         </span>
                       </p>
                     </li>

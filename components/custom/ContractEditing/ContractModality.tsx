@@ -1,36 +1,53 @@
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatForDateInput } from "@/src/helpers/generic";
-import { TContractEditorContract } from "@/src/types/apiResponseType";
 import {
-  BellRing,
-  CalendarDays,
-  DollarSign,
-  Euro,
-  RefreshCw,
-} from "lucide-react";
-import React, { FC, useState } from "react";
+  getCurrencyInfo,
+  getCurrencySymbol,
+  normalizeCurrency,
+  SUPPORTED_CURRENCIES,
+} from "@/src/helpers/currency";
+import { TContractEditorContract } from "@/src/types/apiResponseType";
+import { BellRing, CalendarDays, RefreshCw } from "lucide-react";
+import React, { FC } from "react";
 
 interface IContractModality {
   isReadOnly: boolean;
   document: TContractEditorContract | null;
+  // Erreurs par champ (dates, montant, préavis)
+  errors?: Record<string, string>;
   onContractValueChange: (val: string) => void;
+  onContractCurrencyChange: (val: string) => void;
   onContractEffectiveDateChange: (val: string) => void;
   onContractExpirationDateChange: (val: string) => void;
   onContractAutoRenewChange: (val: boolean) => void;
   onContractNoticePeriodChange: (val: number | null) => void;
 }
 
+const FIELD_ERROR_CLASS = "border-red-500";
+
+const FieldError: FC<{ message?: string }> = ({ message }) =>
+  message ? (
+    <p role="alert" className="text-[10px] text-red-500 font-medium">
+      {message}
+    </p>
+  ) : null;
+
 export const ContractModality: FC<IContractModality> = ({
   document,
   isReadOnly,
+  errors = {},
   onContractValueChange,
+  onContractCurrencyChange,
   onContractEffectiveDateChange,
   onContractExpirationDateChange,
   onContractAutoRenewChange,
   onContractNoticePeriodChange,
 }) => {
-  const [currency, setCurrency] = useState<string>("EUR");
+  // Un contrat sans devise est en euros
+  const currency = normalizeCurrency(document?.currency);
+  const currencyInfo = getCurrencyInfo(currency);
+  const symbol = getCurrencySymbol(currency);
 
   return (
     <div className="space-y-4">
@@ -40,36 +57,50 @@ export const ContractModality: FC<IContractModality> = ({
 
       {/* Valeur du Contrat & Devise */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-ui-text/80">
-          Valeur du contrat (HT)
+        <label
+          htmlFor="contract-value"
+          className="text-xs font-semibold text-ui-text/80"
+        >
+          Valeur du contrat ({currencyInfo.tax.short})
         </label>
         <div className="flex gap-2">
           <div className="relative flex-1 flex items-center">
-            {currency === "EUR" && (
-              <Euro className="w-3.5 h-3.5 text-ui-textSubtle/80 absolute left-3" />
-            )}
-            {currency === "USD" && (
-              <DollarSign className="w-3.5 h-3.5 text-ui-textSubtle/80 absolute left-3" />
-            )}
+            <span
+              aria-hidden="true"
+              className="absolute left-3 text-xs font-bold text-ui-textSubtle/80"
+            >
+              {symbol}
+            </span>
             <Input
+              id="contract-value"
               type="number"
+              min={0}
               onChange={(e) => onContractValueChange(e.target.value)}
               value={document?.value ?? ""}
               placeholder="0.00"
               disabled={isReadOnly}
-              className="w-full text-xs font-medium border border-ui-separator rounded-lg pl-8 pr-3 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60"
+              className={`w-full text-xs font-medium border border-ui-separator rounded-lg ${symbol.length > 1 ? "pl-12" : "pl-8"} pr-3 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60 ${errors.value ? FIELD_ERROR_CLASS : ""}`}
             />
           </div>
           <select
+            aria-label="Devise du contrat"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
+            onChange={(e) => onContractCurrencyChange(e.target.value)}
             disabled={isReadOnly}
             className="w-20 text-xs font-bold border border-ui-separator rounded-lg px-2 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none text-ui-textSubtle disabled:opacity-60"
           >
-            <option value="EUR">EUR</option>
-            <option value="USD">USD</option>
+            {SUPPORTED_CURRENCIES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.code}
+              </option>
+            ))}
           </select>
         </div>
+        <p className="text-[9px] text-ui-textSubtle">
+          {currencyInfo.label} ({currencyInfo.country}) · montant{" "}
+          {currencyInfo.tax.long}
+        </p>
+        <FieldError message={errors.value} />
       </div>
 
       {/* Dates d'Effet et Expiration */}
@@ -94,13 +125,15 @@ export const ContractModality: FC<IContractModality> = ({
           </label>
           <input
             type="date"
+            min={formatForDateInput(document?.effectiveDate ?? "") || undefined}
             onChange={(e) => onContractExpirationDateChange(e.target.value)}
             disabled={isReadOnly}
             value={formatForDateInput(document?.expirationDate ?? "")}
-            className="w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none transition-all disabled:opacity-60 text-ui-text/80"
+            className={`w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none transition-all disabled:opacity-60 text-ui-text/80 ${errors.expirationDate ? FIELD_ERROR_CLASS : ""}`}
           />
         </div>
       </div>
+      <FieldError message={errors.expirationDate} />
 
       {/* Préavis */}
       <div className="space-y-1.5">
@@ -121,11 +154,12 @@ export const ContractModality: FC<IContractModality> = ({
           }
           placeholder="Ex : 90"
           disabled={isReadOnly}
-          className="w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60"
+          className={`w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60 ${errors.noticePeriodDays ? FIELD_ERROR_CLASS : ""}`}
         />
+        <FieldError message={errors.noticePeriodDays} />
         <p className="text-[9px] text-ui-textSubtle">
-          Vous serez alerté avant la date limite pour résilier ou s opposer à la
-          reconduction.
+          Vous serez alerté avant la date limite pour résilier ou s&apos;opposer
+          à la reconduction.
         </p>
       </div>
 

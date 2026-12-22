@@ -33,7 +33,7 @@ import { IDeadlineResponse } from "@/src/types/deadlineLetterTypes";
 import {
   CLOSED_STYLE,
   describeDaysLeft,
-  formatEuros,
+  formatStake,
   formatLongDate,
   parseDueDate,
   TYPE_LABELS,
@@ -156,7 +156,7 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
           <div className="mt-1.5 flex items-center gap-2 flex-wrap">
             {deadline.amountAtStake !== null && deadline.amountAtStake > 0 && (
               <span className="text-xs font-semibold text-ui-text/90">
-                {formatEuros(deadline.amountAtStake)} en jeu
+                {formatStake(deadline.amountAtStake, deadline.currency)} en jeu
               </span>
             )}
             {workflowBadge && (

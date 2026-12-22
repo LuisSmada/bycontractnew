@@ -49,7 +49,8 @@ const TYPE_HINTS: Record<TTemplateVariableType, string> = {
   LONG_TEXT:
     "Une réponse de plusieurs lignes : une adresse, une description...",
   NUMBER: "Un nombre : une quantité, une durée...",
-  CURRENCY: "Un montant en euros, affiché par exemple « 1 500,00 € ».",
+  CURRENCY:
+    "Un montant. La devise (euro, livre, dollar...) est choisie à la création du contrat.",
   DATE: "Une date, affichée sous la forme 01/03/2027.",
   BOOLEAN: "Oui ou Non.",
   SELECT: "Un choix parmi une liste que vous définissez.",

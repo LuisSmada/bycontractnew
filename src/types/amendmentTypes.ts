@@ -85,6 +85,8 @@ export interface IUploadSignedAmendmentRequest {
 export interface IContractVersionTerms {
   expirationDate: string | null;
   value: number | null;
+  // Devise du contrat (un avenant ne la change pas)
+  currency?: string | null;
   noticePeriodDays: number | null;
   autoRenew: boolean | null;
   renewalPeriodMonths: number | null;

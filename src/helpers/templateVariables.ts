@@ -1,3 +1,4 @@
+import { formatMoney } from "./currency";
 import {
   ITemplateVariable,
   TTemplateVariableType,
@@ -14,7 +15,7 @@ export const VARIABLE_TYPE_LABELS: Record<TTemplateVariableType, string> = {
   TEXT: "Texte court",
   LONG_TEXT: "Texte long",
   NUMBER: "Nombre",
-  CURRENCY: "Montant (EUR)",
+  CURRENCY: "Montant",
   DATE: "Date",
   BOOLEAN: "Oui / Non",
   SELECT: "Liste de choix",
@@ -242,15 +243,12 @@ export const validateVariableValue = (
   }
 };
 
-const EURO_FORMAT = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-});
-
 // Texte inséré dans le contrat à la place du repère
+// `currency`: devise choisie pour un montant (euros par défaut)
 export const formatVariableValue = (
   variable: ITemplateVariable,
   rawValue: string,
+  currency?: string | null,
 ): string => {
   const value = rawValue.trim();
 
@@ -260,7 +258,7 @@ export const formatVariableValue = (
       return `${day}/${month}/${year}`;
     }
     case "CURRENCY":
-      return EURO_FORMAT.format(Number(value.replace(",", ".")));
+      return formatMoney(Number(value.replace(",", ".")), currency);
     case "BOOLEAN":
       return value === "true" ? "Oui" : "Non";
     default:
@@ -277,12 +275,17 @@ export const applyVariableValues = <T>(
   node: T,
   variables: ITemplateVariable[],
   values: Record<string, string>,
+  // Devise choisie par champ de type montant, indexée par clé
+  currencies: Record<string, string> = {},
 ): T => {
   const byKey = new Map<string, string>();
   for (const variable of variables) {
     const raw = values[variable.key] ?? "";
     if (raw.trim()) {
-      byKey.set(variable.key.toLowerCase(), formatVariableValue(variable, raw));
+      byKey.set(
+        variable.key.toLowerCase(),
+        formatVariableValue(variable, raw, currencies[variable.key]),
+      );
     }
   }
 

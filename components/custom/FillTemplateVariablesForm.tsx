@@ -5,6 +5,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ITemplateVariable } from "@/src/types/apiResponseType";
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from "@/src/helpers/currency";
 import {
   initialVariableValues,
   validateVariableValue,
@@ -13,7 +14,10 @@ import {
 interface IFillTemplateVariablesForm {
   templateName: string;
   variables: ITemplateVariable[];
-  onSubmit: (values: Record<string, string>) => void;
+  onSubmit: (
+    values: Record<string, string>,
+    currencies: Record<string, string>,
+  ) => void;
   // Ouvre le contrat sans rien remplacer: les repères restent à compléter dans le texte
   onSkip: () => void;
   onBack: () => void;
@@ -31,6 +35,14 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
 }) => {
   const [values, setValues] = useState(() => initialVariableValues(variables));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Devise de chaque champ de type montant (euros par défaut)
+  const [currencies, setCurrencies] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      variables
+        .filter((v) => v.type === "CURRENCY")
+        .map((v) => [v.key, DEFAULT_CURRENCY]),
+    ),
+  );
 
   const setValue = (key: string, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -53,7 +65,7 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
       setErrors(nextErrors);
       return;
     }
-    onSubmit(values);
+    onSubmit(values, currencies);
   };
 
   const renderInput = (variable: ITemplateVariable) => {
@@ -62,6 +74,36 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
     const className = `${FIELD_CLASS} ${errors[variable.key] ? "border-red-500" : "border-ui-border"}`;
 
     switch (variable.type) {
+      case "CURRENCY":
+        return (
+          <div className="flex gap-2">
+            <Input
+              id={id}
+              value={value}
+              inputMode="decimal"
+              placeholder="Ex : 1500"
+              onChange={(e) => setValue(variable.key, e.target.value)}
+              className={`text-sm flex-1 ${errors[variable.key] ? "border-red-500" : ""}`}
+            />
+            <select
+              aria-label={`Devise de ${variable.label || variable.key}`}
+              value={currencies[variable.key] ?? DEFAULT_CURRENCY}
+              onChange={(e) =>
+                setCurrencies((prev) => ({
+                  ...prev,
+                  [variable.key]: e.target.value,
+                }))
+              }
+              className="w-24 text-sm font-semibold border border-ui-border rounded-lg px-2 bg-ui-bg focus:bg-ui-surface focus:border-ui-brand outline-none text-ui-text"
+            >
+              {SUPPORTED_CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.code}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
       case "LONG_TEXT":
         return (
           <textarea
@@ -116,12 +158,7 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
           <Input
             id={id}
             value={value}
-            inputMode={
-              variable.type === "NUMBER" || variable.type === "CURRENCY"
-                ? "decimal"
-                : undefined
-            }
-            placeholder={variable.type === "CURRENCY" ? "Ex : 1500" : undefined}
+            inputMode={variable.type === "NUMBER" ? "decimal" : undefined}
             onChange={(e) => setValue(variable.key, e.target.value)}
             className={`text-sm ${errors[variable.key] ? "border-red-500" : ""}`}
           />

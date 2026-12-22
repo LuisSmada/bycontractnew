@@ -12,6 +12,7 @@ import {
   useGetContractVersionsQuery,
 } from "@/src/store/api/amendmentsApiSlice";
 import { sanitizeDate } from "@/src/helpers/generic";
+import { useGetContractByIdQuery } from "@/src/store/api/contractsSlice";
 import { AmendmentTermsDialog } from "@/app/[locale]/(app)/amendments/components/AmendmentTermsDialog";
 import {
   formatChangeValue,
@@ -26,6 +27,7 @@ interface IAmendmentsPanel {
 
 const VersionsHistory: FC<{ contractId: string }> = ({ contractId }) => {
   const { data: versions, isLoading } = useGetContractVersionsQuery(contractId);
+  const { data: contract } = useGetContractByIdQuery(contractId);
 
   if (isLoading) {
     return <Spinner className="size-4 text-ui-textSubtle/80" />;
@@ -67,9 +69,19 @@ const VersionsHistory: FC<{ contractId: string }> = ({ contractId }) => {
                   key={change.field}
                   className="text-[11px] text-ui-textSubtle"
                 >
-                  {change.label} : {formatChangeValue(change.before)} →{" "}
+                  {change.label} :{" "}
+                  {formatChangeValue(
+                    change.before,
+                    change.field,
+                    version.terms?.currency ?? contract?.currency,
+                  )}{" "}
+                  →{" "}
                   <span className="font-semibold text-ui-text/90">
-                    {formatChangeValue(change.after)}
+                    {formatChangeValue(
+                      change.after,
+                      change.field,
+                      version.terms?.currency ?? contract?.currency,
+                    )}
                   </span>
                 </li>
               ))}

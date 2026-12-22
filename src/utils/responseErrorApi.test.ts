@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { isSubscriptionRequiredError } from "./responseErrorApi";
+import {
+  getApiErrorMessage,
+  isSubscriptionRequiredError,
+} from "./responseErrorApi";
 
 describe("isSubscriptionRequiredError", () => {
   it("reconnaît un 402 et un 403 portant SUBSCRIPTION_READ_ONLY", () => {
@@ -19,6 +22,20 @@ describe("isSubscriptionRequiredError", () => {
     );
     expect(isSubscriptionRequiredError(409, "SUBSCRIPTION_READ_ONLY")).toBe(
       false,
+    );
+  });
+});
+
+describe("getApiErrorMessage", () => {
+  it("renvoie le message du serveur, prêt à afficher", () => {
+    expect(
+      getApiErrorMessage({
+        status: 400,
+        data: { message: "La date d'échéance doit suivre la date d'effet." },
+      }),
+    ).toBe("La date d'échéance doit suivre la date d'effet.");
+    expect(getApiErrorMessage({ status: 400, data: { message: "  " } })).toBe(
+      undefined,
     );
   });
 });

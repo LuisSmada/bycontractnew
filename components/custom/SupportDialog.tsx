@@ -1,8 +1,8 @@
 "use client";
 
 import { FC, useState } from "react";
-import { usePathname } from "next/navigation";
-import { Copy, LifeBuoy, Mail } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Copy, LifeBuoy, Mail, Send } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,15 +11,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
+import { useSendSupportMessageMutation } from "@/src/store/api/supportApiSlice";
 import {
   buildSupportMailto,
   MAX_SUPPORT_MESSAGE_LENGTH,
+  resolveSupportError,
   SUPPORT_CATEGORIES,
   SUPPORT_EMAIL,
   TSupportCategory,
 } from "@/src/helpers/support";
-import { operationInfo, operationSuccess } from "@/src/utils/operationsToasts";
+import { buildLoginUrl } from "@/src/helpers/redirect";
+import {
+  operationInfo,
+  operationSuccess,
+  operationWarning,
+} from "@/src/utils/operationsToasts";
 
 interface ISupportDialog {
   isOpen: boolean;
@@ -32,16 +40,18 @@ const FIELD_CLASS =
 // Monté seulement quand le dialogue est ouvert: le formulaire repart de zéro
 const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: user } = useGetCurrentUserQuery();
-  const [category, setCategory] = useState<TSupportCategory>("question");
+  const [sendSupportMessage, { isLoading }] = useSendSupportMessageMutation();
+  const [category, setCategory] = useState<TSupportCategory>("QUESTION");
   const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // API indisponible (5xx, réseau): on propose d'envoyer depuis la messagerie
+  const [useMailFallback, setUseMailFallback] = useState(false);
 
-  const canSend = message.trim().length > 0;
+  const canSend = message.trim().length > 0 && !isLoading;
 
-  const handleSend = () => {
-    if (!canSend) {
-      return;
-    }
+  const openMailClient = () => {
     window.location.href = buildSupportMailto({
       category,
       message,
@@ -53,6 +63,36 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
       "Votre application de messagerie s'ouvre pour envoyer le message.",
     );
     onClose();
+  };
+
+  const handleSend = async () => {
+    if (!canSend) {
+      return;
+    }
+    if (useMailFallback) {
+      openMailClient();
+      return;
+    }
+
+    setErrorMessage(null);
+    try {
+      await sendSupportMessage({
+        category,
+        message: message.trim(),
+        pagePath: pathname,
+      }).unwrap();
+      operationSuccess("Message envoyé. Nous vous répondons par e-mail.");
+      onClose();
+    } catch (e) {
+      const { kind, message: errorText } = resolveSupportError(e);
+      if (kind === "login") {
+        operationWarning(errorText);
+        router.replace(buildLoginUrl(pathname));
+        return;
+      }
+      setErrorMessage(errorText);
+      setUseMailFallback(kind === "unavailable");
+    }
   };
 
   // Sans application de messagerie installée (webmail), le lien mailto n'ouvre rien
@@ -78,6 +118,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           id="support-category"
           value={category}
           onChange={(e) => setCategory(e.target.value as TSupportCategory)}
+          disabled={isLoading}
           className={FIELD_CLASS}
         >
           {SUPPORT_CATEGORIES.map((item) => (
@@ -100,7 +141,11 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           rows={6}
           maxLength={MAX_SUPPORT_MESSAGE_LENGTH}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          disabled={isLoading}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setErrorMessage(null);
+          }}
           placeholder="Décrivez votre question ou le problème rencontré (ce que vous avez fait, ce que vous attendiez)."
           className={FIELD_CLASS}
         />
@@ -109,9 +154,19 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         </p>
       </div>
 
+      {errorMessage && (
+        <div
+          role="alert"
+          className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl text-xs font-medium"
+        >
+          {errorMessage}
+        </div>
+      )}
+
       <p className="text-[11px] text-ui-textSubtle leading-relaxed">
-        Le message est préparé dans votre messagerie, avec votre adresse e-mail
-        et la page où vous étiez. Aucun contenu de contrat n&apos;est joint.
+        Nous vous répondons à l&apos;adresse e-mail de votre compte
+        {user?.email ? ` (${user.email})` : ""}. La page où vous étiez est
+        jointe ; aucun contenu de contrat ne l&apos;est.
       </p>
 
       <div className="rounded-lg bg-ui-bg border border-ui-separator px-3 py-2 flex items-center justify-between gap-2">
@@ -135,6 +190,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           type="button"
           variant="ghost"
           onClick={onClose}
+          disabled={isLoading}
           className="text-xs font-semibold"
         >
           Annuler
@@ -145,8 +201,19 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           disabled={!canSend}
           className="bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold px-6 gap-2"
         >
-          <Mail className="w-3.5 h-3.5" />
-          Envoyer par e-mail
+          {isLoading ? (
+            <Spinner className="size-4" />
+          ) : useMailFallback ? (
+            <>
+              <Mail className="w-3.5 h-3.5" />
+              Ouvrir ma messagerie
+            </>
+          ) : (
+            <>
+              <Send className="w-3.5 h-3.5" />
+              Envoyer
+            </>
+          )}
         </Button>
       </div>
     </div>

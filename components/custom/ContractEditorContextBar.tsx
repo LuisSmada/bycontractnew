@@ -1,4 +1,4 @@
-import React, { FC, SetStateAction } from "react";
+import React, { FC } from "react";
 import { Button } from "../ui/button";
 import { ArrowLeft, FileSignature, Save } from "lucide-react";
 import { Input } from "../ui/input";
@@ -23,7 +23,10 @@ interface IContractEditorContextBar {
     value: TContractEditorDocument[K],
   ) => void;
   cannotSave: boolean | null;
-  setIsSaveModalOpened: (value: SetStateAction<boolean>) => void;
+  // Contrôle le document puis ouvre le choix du statut d'enregistrement
+  onRequestSave: () => void;
+  // Erreur sur le nom (obligatoire pour enregistrer)
+  nameError?: string;
   isProcessing: boolean;
   // Abonnement en lecture seule ou signature en cours: plus de modification
   isLocked: boolean;
@@ -35,7 +38,8 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
   workingDocument,
   isDocumentModified,
   updateField,
-  setIsSaveModalOpened,
+  onRequestSave,
+  nameError,
   cannotSave,
   isProcessing,
   isLocked,
@@ -65,7 +69,9 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
           placeholder="Nouveau document sans titre"
           onChange={(e) => updateField("name", e.target.value)}
           readOnly={isLocked}
-          className="text-lg font-bold font-sans text-ui-text bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-ui-bg"
+          aria-invalid={!!nameError}
+          title={nameError}
+          className={`text-lg font-bold font-sans text-ui-text bg-transparent border-none outline-none focus-visible:ring-ui-brand rounded px-2 w-80 transition-all hover:bg-ui-bg ${nameError ? "ring-2 ring-red-500" : ""}`}
         />
       </div>
 
@@ -100,7 +106,7 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
         {!isLocked && (
           <Button
             className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2"
-            onClick={() => setIsSaveModalOpened(true)}
+            onClick={onRequestSave}
             disabled={
               (cannotSave || !isDocumentModified || isProcessing) ?? false
             }

@@ -1,3 +1,4 @@
+import { formatMoney } from "@/src/helpers/currency";
 import {
   TDeadlineApiType,
   TDeadlineApiUrgency,
@@ -55,12 +56,9 @@ export const formatLongDate = (date: Date): string =>
     year: "numeric",
   });
 
-export const formatEuros = (amount: number): string =>
-  new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+// Montant en jeu, sans centimes, dans la devise du contrat (euros si absente)
+export const formatStake = (amount: number, currency?: string | null): string =>
+  formatMoney(amount, currency, 0);
 
 export const describeDaysLeft = (daysLeft: number | null): string => {
   if (daysLeft === null) {

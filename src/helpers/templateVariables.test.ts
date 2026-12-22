@@ -156,6 +156,31 @@ describe("applyVariableValues", () => {
     expect(first.text).toBe("Entre Jules et {{prix}}, ");
   });
 
+  it("met un montant dans la devise choisie, euros par défaut", () => {
+    const amount = [variable({ key: "prix", type: "CURRENCY" })];
+    const text = (currencies: Record<string, string>) =>
+      (
+        applyVariableValues(
+          {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "{{prix}}" }],
+              },
+            ],
+          },
+          amount,
+          { prix: "1500" },
+          currencies,
+        ).content[0].content as { text: string }[]
+      )[0].text.replace(/\s/g, " ");
+
+    expect(text({})).toBe("1 500,00 €");
+    expect(text({ prix: "GBP" })).toContain("£");
+    expect(text({ prix: "USD" })).toContain("$");
+  });
+
   it("propose la valeur par défaut au départ du formulaire", () => {
     expect(initialVariableValues(variables)).toEqual({
       "client.nom": "Jules",
