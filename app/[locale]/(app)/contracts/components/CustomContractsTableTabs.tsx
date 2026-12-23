@@ -24,7 +24,6 @@ interface ICustomContractsTableTabs {
   setActiveTab: (
     activeTab: EContractsListTabs | ETemplateListTabs | string,
   ) => void;
-  setSelectedIds: (ids: string[]) => void;
   setCurrentPage: (value: number) => void;
   isForTemplates: boolean;
   filters: IDocumentFilters;
@@ -38,7 +37,6 @@ export const CustomContractsTableTabs = ({
   setSearchQuery,
   activeTab,
   setActiveTab,
-  setSelectedIds,
   setCurrentPage,
   isForTemplates,
   filters,
@@ -168,7 +166,6 @@ export const CustomContractsTableTabs = ({
               key={tab.id}
               onClick={() => {
                 setActiveTab(tab.id);
-                setSelectedIds([]);
                 setCurrentPage(1);
               }}
               className={`relative px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer ${isTabActiveClass}`}
@@ -214,7 +211,6 @@ export const CustomContractsTableTabs = ({
           filters={filters}
           onChange={(next) => {
             onFiltersChange(next);
-            setSelectedIds([]);
             setCurrentPage(1);
           }}
           isForTemplates={isForTemplates}

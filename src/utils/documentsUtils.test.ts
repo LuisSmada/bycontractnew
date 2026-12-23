@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EContractsListTabs, EContractStatus } from "../model/entities";
 import {
+  canBeTerminated,
   canBeUnarchived,
+  getTerminationNote,
   isContractArchived,
   isTerminationScheduled,
   sanitizeDocumentStatus,
@@ -53,5 +55,37 @@ describe("isTerminationScheduled", () => {
     expect(
       isTerminationScheduled(EContractStatus.TERMINATED, "2027-01-01", today),
     ).toBe(false);
+  });
+});
+
+describe("résiliation d'un contrat", () => {
+  it("n'est possible que pour un contrat signé ou actif, non archivé", () => {
+    expect(canBeTerminated(EContractStatus.SIGNED, false)).toBe(true);
+    expect(canBeTerminated(EContractStatus.ACTIVE, false)).toBe(true);
+    expect(canBeTerminated(EContractStatus.ACTIVE, true)).toBe(false);
+    expect(canBeTerminated(EContractStatus.DRAFT, false)).toBe(false);
+    expect(canBeTerminated(EContractStatus.AWAITING_SIGNATURE, false)).toBe(
+      false,
+    );
+    expect(canBeTerminated(EContractStatus.TERMINATED, true)).toBe(false);
+  });
+
+  it("explique pourquoi elle est impossible, et se tait quand elle est possible", () => {
+    expect(getTerminationNote(EContractStatus.DRAFT, false)).toContain(
+      "supprimez-le",
+    );
+    expect(
+      getTerminationNote(EContractStatus.AWAITING_SIGNATURE, false),
+    ).toContain("pas encore signé");
+    expect(getTerminationNote(EContractStatus.TERMINATED, true)).toContain(
+      "définitive",
+    );
+    expect(getTerminationNote(EContractStatus.EXPIRED, true)).toContain(
+      "expiré",
+    );
+    expect(getTerminationNote(EContractStatus.ACTIVE, false)).toBeNull();
+    expect(getTerminationNote(EContractStatus.ACTIVE, true)).toContain(
+      "archivé",
+    );
   });
 });

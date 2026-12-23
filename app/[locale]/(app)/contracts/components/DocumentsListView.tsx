@@ -1,8 +1,7 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence } from "motion/react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,7 +13,6 @@ import {
   PenTool,
   Trash2,
 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Drawer,
   DrawerContent,
@@ -88,8 +86,6 @@ interface IDocumentsListView {
   getExtraActions?: (document: TTableDocumentType) => IDocumentRowAction[];
   // Remplace le téléchargement PDF par défaut
   onDownload?: (document: TTableDocumentType) => void;
-  // Barre d'actions groupées, affichée dès qu'une ligne est cochée
-  renderSelectionBar?: (selectedIds: string[]) => ReactNode;
   // Modales et tiroirs propres à la page
   children?: ReactNode;
 }
@@ -109,21 +105,17 @@ export const DocumentsListView = ({
   getInspectDetails,
   getExtraActions,
   onDownload,
-  renderSelectionBar,
   children,
 }: IDocumentsListView) => {
   const router = useRouter();
   const { isReadOnly } = useSubscriptionAccess();
   const isTemplates = kind === "template";
 
-  const globalCheckBoxRef = useRef<HTMLInputElement | null>(null);
-
   const [activeTab, setActiveTab] = useState<EContractsListTabs | string>(
     EContractsListTabs.ALL,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selection, setSelection] = useState<string[]>([]);
   const [documentToDelete, setDocumentToDelete] =
     useState<TTableDocumentType | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -131,12 +123,6 @@ export const DocumentsListView = ({
   const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   const inspectedDocument = documents.find((d) => d.id === inspectedId);
-
-  // Ignore les lignes sélectionnées qui ont disparu (suppression, refetch)
-  const selectedIds = useMemo(() => {
-    const existingIds = new Set(documents.map((d) => d.id));
-    return selection.filter((id) => existingIds.has(id));
-  }, [selection, documents]);
 
   // Les compteurs des onglets suivent les filtres et la recherche en cours
   const scopedDocuments = useMemo(() => {
@@ -172,28 +158,6 @@ export const DocumentsListView = ({
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const paginatedDocuments = filteredDocuments.slice(startIndex, endIndex);
-
-  const isAllSelected =
-    filteredDocuments.length > 0 &&
-    selectedIds.length === filteredDocuments.length;
-  const isSomeSelected =
-    selectedIds.length > 0 && selectedIds.length < filteredDocuments.length;
-
-  useEffect(() => {
-    if (globalCheckBoxRef.current) {
-      globalCheckBoxRef.current.indeterminate = isSomeSelected;
-    }
-  }, [isSomeSelected]);
-
-  const handleSelectAll = (value: boolean) => {
-    setSelection(value ? filteredDocuments.map((d) => d.id) : []);
-  };
-
-  const handleSelectOne = (id: string) => {
-    setSelection((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
 
   // Actions du menu « trois points »: celles du métier d'abord, puis consulter,
   // télécharger et, isolée en bas, la suppression.
@@ -256,7 +220,7 @@ export const DocumentsListView = ({
     );
   }
 
-  const columnsCount = isTemplates ? 5 : 6;
+  const columnsCount = isTemplates ? 4 : 5;
 
   return (
     <>
@@ -279,7 +243,6 @@ export const DocumentsListView = ({
           setSearchQuery={setSearchQuery}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          setSelectedIds={setSelection}
           setCurrentPage={setCurrentPage}
           isForTemplates={isTemplates}
           filters={filters}
@@ -290,15 +253,9 @@ export const DocumentsListView = ({
           <Table className="w-full text-left border-collapse table-fixed">
             <TableHeader>
               <TableRow className="bg-ui-bg/70 border-b border-ui-separator">
-                <TableHead className="p-4 pl-6 w-12">
-                  <Checkbox
-                    checked={isAllSelected}
-                    ref={globalCheckBoxRef}
-                    onCheckedChange={(value) => handleSelectAll(value)}
-                    className="w-4 h-4  border-ui-border rounded cursor-pointer data-checked:bg-ui-brand"
-                  />
+                <TableHead className={`${HEAD_CLASS} pl-6`}>
+                  Nom du document
                 </TableHead>
-                <TableHead className={HEAD_CLASS}>Nom du document</TableHead>
                 {!isTemplates && (
                   <TableHead className={`${HEAD_CLASS} w-44`}>Tiers</TableHead>
                 )}
@@ -323,7 +280,6 @@ export const DocumentsListView = ({
                 </TableRow>
               ) : (
                 paginatedDocuments.map((document) => {
-                  const isSelected = selectedIds.includes(document.id);
                   const iconClass = isTemplates
                     ? "bg-ui-brand/10 text-ui-brand group-hover:bg-ui-brand/20"
                     : "bg-ui-separator/60 text-ui-textSubtle group-hover:bg-ui-brand/5 group-hover:text-ui-brand";
@@ -333,16 +289,9 @@ export const DocumentsListView = ({
                   return (
                     <TableRow
                       key={document.id}
-                      className={`border-b border-ui-separator/60 hover:bg-ui-bg/70 transition-colors group text-ui-text/90 h-16 ${isSelected ? "bg-ui-brand/30" : ""}`}
+                      className={`border-b border-ui-separator/60 hover:bg-ui-bg/70 transition-colors group text-ui-text/90 h-16`}
                     >
-                      <TableCell className="p-4 pl-6 align-middle">
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={() => handleSelectOne(document.id)}
-                          className="w-4 h-4  cursor-pointer data-checked:bg-ui-brand"
-                        />
-                      </TableCell>
-                      <TableCell className="p-4 align-middle overflow-hidden">
+                      <TableCell className="p-4 pl-6 align-middle overflow-hidden">
                         <div className="flex items-center gap-3 min-w-0">
                           <div
                             className={`w-10 h-10 rounded-lg flex items-center justify-center font-semibold text-xs transition-colors shrink-0 ${iconClass}`}
@@ -466,12 +415,6 @@ export const DocumentsListView = ({
             </div>
           )}
         </div>
-
-        {renderSelectionBar && (
-          <AnimatePresence>
-            {selectedIds.length > 0 && renderSelectionBar(selectedIds)}
-          </AnimatePresence>
-        )}
       </div>
 
       <ConfirmationDeleteModal

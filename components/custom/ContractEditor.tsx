@@ -679,6 +679,7 @@ const ContractEditor = (props: IContractEditor) => {
             isSignaturePending={isSignaturePending}
             isTemplateLocked={isTemplateLocked}
             termsErrors={visibleErrors}
+            hasUnsavedChanges={isDocumentModified}
             isSuperAdmin={currentUser.role === EUserRole.SUPER_ADMIN}
             onInsertVariable={(key) =>
               editor?.chain().focus().insertContent(`{{${key}}}`).run()

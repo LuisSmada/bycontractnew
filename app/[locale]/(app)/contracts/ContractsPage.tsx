@@ -14,7 +14,9 @@ import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import {
   canBeDeleted,
   canBeSentForSignature,
+  canBeTerminated,
   canBeUnarchived,
+  getTerminationNote,
   isContractArchived,
   isContractLocked,
   isTerminationScheduled,
@@ -26,7 +28,6 @@ import { sanitizeDate } from "@/src/helpers/generic";
 import { formatMoney } from "@/src/helpers/currency";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { operationSuccess } from "@/src/utils/operationsToasts";
-import { GroupedContractsActions } from "./GroupedContractsActions";
 import { CreateDocumentDropdown } from "./components/CreateDocumentDropdown";
 import { TemplateSelectionDialog } from "./components/TemplateSelectionDialog";
 import { MarkAsSignedDialog } from "./components/MarkAsSignedDialog";
@@ -223,6 +224,17 @@ export const ContractsPage = () => {
       { label: "Modifié le", value: sanitizeDate(contract.modifiedAt) },
     );
 
+    // Contrat non signé: on dit pourquoi il ne peut pas être résilié
+    if (
+      contract.status === EContractStatus.DRAFT ||
+      contract.status === EContractStatus.AWAITING_SIGNATURE
+    ) {
+      const note = getTerminationNote(contract.status, contract.archived);
+      if (note) {
+        details.push({ label: "Résiliation", value: note });
+      }
+    }
+
     if (isContractArchived(contract.status, contract.archived)) {
       details.push({
         label: "Archivage",
@@ -265,11 +277,7 @@ export const ContractsPage = () => {
       });
     }
 
-    if (
-      !contract.archived &&
-      (contract.status === EContractStatus.SIGNED ||
-        contract.status === EContractStatus.ACTIVE)
-    ) {
+    if (canBeTerminated(contract.status, contract.archived)) {
       actions.push({
         key: "terminate",
         icon: Ban,
@@ -345,9 +353,6 @@ export const ContractsPage = () => {
           ? handleDownloadSignedContract(contract.id, contract.name)
           : downloadContractPdf(contract.id, false)
       }
-      renderSelectionBar={(selectedIds) => (
-        <GroupedContractsActions selectedIds={selectedIds} />
-      )}
     >
       <TemplateSelectionDialog
         isTemplateModalOpened={isTemplateModalOpened}

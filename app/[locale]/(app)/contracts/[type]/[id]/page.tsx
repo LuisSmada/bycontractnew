@@ -100,7 +100,7 @@ export default function ContractUnit() {
   // de signature évolue (envoyée, refusée...): l'éditeur repart de l'état à jour.
   return (
     <ContractEditorWrapper
-      key={`${document.status}:${document.signatureRequestStatus ?? "none"}`}
+      key={`${document.status}:${document.signatureRequestStatus ?? "none"}:${document.terminationDate ?? ""}`}
       document={document}
       idTemplate={document.idTemplate}
     />

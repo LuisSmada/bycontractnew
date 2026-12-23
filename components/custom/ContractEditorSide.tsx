@@ -19,6 +19,7 @@ import { EContractStatus, EContractType } from "@/src/model/entities";
 import { LettersPanel } from "./ContractEditing/LettersPanel";
 import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
 import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";
+import { ContractEndPanel } from "./ContractEditing/ContractEndPanel";
 import { CancelTerminationDialog } from "@/app/[locale]/(app)/contracts/components/CancelTerminationDialog";
 import {
   isContractArchived,
@@ -35,6 +36,8 @@ interface IContractEditorSide {
   isTemplateLocked: boolean;
   // Erreurs de validation des modalités du contrat (dates, montant, préavis)
   termsErrors?: Record<string, string>;
+  // Modifications non enregistrées: elles bloquent les actions qui rechargent le contrat
+  hasUnsavedChanges?: boolean;
   isSuperAdmin: boolean;
   // Insère {{clé}} à la position du curseur dans le texte
   onInsertVariable: (key: string) => void;
@@ -52,6 +55,7 @@ export const ContractEditorSide = ({
   isSignaturePending,
   isTemplateLocked,
   termsErrors,
+  hasUnsavedChanges = false,
   isSuperAdmin,
   onInsertVariable,
 }: IContractEditorSide) => {
@@ -263,7 +267,13 @@ export const ContractEditorSide = ({
                     <button
                       type="button"
                       onClick={() => setIsCancelTerminationOpen(true)}
-                      className="text-xs font-semibold text-ui-brand hover:underline cursor-pointer"
+                      disabled={hasUnsavedChanges}
+                      title={
+                        hasUnsavedChanges
+                          ? "Enregistrez vos modifications avant d'annuler la fin du contrat."
+                          : undefined
+                      }
+                      className="text-xs font-semibold text-ui-brand hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Annuler la fin du contrat
                     </button>
@@ -294,6 +304,14 @@ export const ContractEditorSide = ({
               contractId={document.id}
               contractName={document.name}
               isSubscriptionReadOnly={isSubscriptionReadOnly}
+            />
+          )}
+
+          {isDocumentContract && document.id && (
+            <ContractEndPanel
+              contract={document}
+              isSubscriptionReadOnly={isSubscriptionReadOnly}
+              hasUnsavedChanges={hasUnsavedChanges}
             />
           )}
 

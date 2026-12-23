@@ -170,3 +170,35 @@ export const matchesDocumentTab = (
       return document.class === tab;
   }
 };
+
+// Seul un contrat signé ou actif, non archivé, peut être résilié. Un brouillon ou
+// un contrat en attente de signature se supprime; un contrat expiré ou résilié
+// est terminé pour de bon.
+export const canBeTerminated = (
+  status: TDocumentStatus,
+  archived: boolean,
+): boolean =>
+  !archived &&
+  (status === EContractStatus.SIGNED || status === EContractStatus.ACTIVE);
+
+// Explication à donner quand la résiliation n'est pas possible (null: elle l'est,
+// ou il n'y a rien à dire)
+export const getTerminationNote = (
+  status: TDocumentStatus,
+  archived: boolean,
+): string | null => {
+  switch (status) {
+    case EContractStatus.DRAFT:
+      return "Ce contrat est un brouillon : il ne peut pas être résilié. Pour l'abandonner, supprimez-le depuis la liste des contrats.";
+    case EContractStatus.AWAITING_SIGNATURE:
+      return "Ce contrat n'est pas encore signé : il ne peut pas être résilié. Pour l'abandonner, annulez l'éventuelle demande de signature puis supprimez-le depuis la liste des contrats.";
+    case EContractStatus.TERMINATED:
+      return "Ce contrat est résilié et archivé. Cette décision est définitive : il ne peut plus être modifié, réactivé ni désarchivé.";
+    case EContractStatus.EXPIRED:
+      return "Ce contrat est expiré et archivé. Il ne peut plus être modifié, réactivé ni désarchivé.";
+    default:
+      return archived
+        ? "Ce contrat est archivé : il ne peut plus être résilié."
+        : null;
+  }
+};
