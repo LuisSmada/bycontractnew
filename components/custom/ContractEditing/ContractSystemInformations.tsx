@@ -1,6 +1,5 @@
 import { sanitizeDate } from "@/src/helpers/generic";
-import { EContractStatus } from "@/src/model/entities";
-import { TContractEditorDocument } from "@/src/types/apiResponseType";
+import { EContractStatus, TContractEditorDocument } from "@/src/model/entities";
 import {
   getAwaitingSignatureBadge,
   traductContractStatus,

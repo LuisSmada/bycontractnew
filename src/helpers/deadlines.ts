@@ -1,26 +1,16 @@
-import { EContractStatus } from "../model/entities";
+import {
+  EContractStatus,
+  EDeadlineType,
+  EDeadlineUrgency,
+} from "../model/entities";
 import { IListContractResponse } from "../types/apiResponseType";
-
-export enum EDeadlineType {
-  EXPIRATION = "EXPIRATION",
-  RENEWAL = "RENEWAL",
-  NOTICE_PERIOD = "NOTICE_PERIOD",
-  CUSTOM = "CUSTOM",
-}
-
-export enum EDeadlineUrgency {
-  OVERDUE = "OVERDUE",
-  URGENT = "URGENT",
-  UPCOMING = "UPCOMING",
-  LATER = "LATER",
-}
 
 export const URGENT_THRESHOLD_DAYS = 30;
 export const UPCOMING_THRESHOLD_DAYS = 90;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export type TDeadlineContract = Pick<
+type TDeadlineContract = Pick<
   IListContractResponse,
   | "id"
   | "name"
@@ -33,7 +23,7 @@ export type TDeadlineContract = Pick<
   | "particularStakeholder"
 >;
 
-export interface IDeadline {
+interface IDeadline {
   id: string;
   type: EDeadlineType;
   contractId: string;

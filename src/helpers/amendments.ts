@@ -2,19 +2,9 @@ import {
   IAmendmentResponse,
   IAmendmentTermsRequest,
 } from "../types/amendmentTypes";
+import { IAmendmentTermsForm } from "../model/entities";
 
 export const MAX_AMENDMENT_SUMMARY_LENGTH = 2000;
-
-export interface IAmendmentTermsForm {
-  summary: string;
-  effectiveDate: string;
-  expirationDate: string;
-  value: string;
-  noticePeriodDays: string;
-  // "" = inchangé
-  autoRenew: "" | "true" | "false";
-  renewalPeriodMonths: string;
-}
 
 export const EMPTY_AMENDMENT_FORM: IAmendmentTermsForm = {
   summary: "",

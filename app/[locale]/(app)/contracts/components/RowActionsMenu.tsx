@@ -1,7 +1,7 @@
 "use client";
 
 import { FC } from "react";
-import { EllipsisVertical, LucideIcon } from "lucide-react";
+import { EllipsisVertical } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,14 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-export interface IRowMenuItem {
-  key: string;
-  icon: LucideIcon;
-  label: string;
-  onClick: () => void;
-  isDanger?: boolean;
-}
+import { IRowMenuItem } from "@/src/model/entities";
 
 interface IRowActionsMenu {
   items: IRowMenuItem[];

@@ -20,8 +20,8 @@ import {
   resolveSupportError,
   SUPPORT_CATEGORIES,
   SUPPORT_EMAIL,
-  TSupportCategory,
 } from "@/src/helpers/support";
+import { TSupportCategory } from "@/src/types/apiResponseType";
 import { buildLoginUrl } from "@/src/helpers/redirect";
 import {
   operationInfo,

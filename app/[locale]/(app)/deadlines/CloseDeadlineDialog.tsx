@@ -23,8 +23,7 @@ import {
 } from "@/src/types/deadlineLetterTypes";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
-
-export type TCloseMode = "done" | "dismiss";
+import { TCloseMode } from "@/src/model/entities";
 
 const MAX_NOTE_LENGTH = 500;
 

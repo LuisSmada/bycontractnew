@@ -12,7 +12,6 @@ import {
   Edit,
   Trash2,
 } from "lucide-react";
-import { TStakeholder } from "./StakeholdersPage";
 import { ICompany, IParticularStakeholder } from "@/src/types/apiResponseType";
 import { useDeleteParticularStakeholderMutation } from "@/src/store/api/particularStakeholdersApiSlice";
 import { useDeleteCompanyMutation } from "@/src/store/api/companiesApiSlice";
@@ -20,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
+import { TStakeholder } from "@/src/model/entities";
 
 interface IStakeholderDetailsSheetProps {
   stakeholder: TStakeholder;

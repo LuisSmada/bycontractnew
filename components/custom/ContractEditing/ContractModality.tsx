@@ -7,9 +7,9 @@ import {
   normalizeCurrency,
   SUPPORTED_CURRENCIES,
 } from "@/src/helpers/currency";
-import { TContractEditorContract } from "@/src/types/apiResponseType";
 import { BellRing, CalendarDays, RefreshCw } from "lucide-react";
 import React, { FC } from "react";
+import { TContractEditorContract } from "@/src/model/entities";
 
 interface IContractModality {
   isReadOnly: boolean;

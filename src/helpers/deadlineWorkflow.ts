@@ -17,7 +17,7 @@ export const OUTCOME_LABELS: Record<TDeadlineOutcome, string> = {
   CONTRACT_ENDED: "Contrat terminé",
 };
 
-export interface IOutcomeChoice {
+interface IOutcomeChoice {
   value: TDeadlineOutcome;
   label: string;
   hint: string;

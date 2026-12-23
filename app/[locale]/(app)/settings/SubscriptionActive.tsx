@@ -7,7 +7,7 @@ import { FC, useState } from "react";
 import { CancelSubscriptionDialog } from "./CancelSubscriptionDialog";
 import { UpdatePaymentMethodDialog } from "./UpdatePaymentMethodDialog";
 
-export interface ISubscriptionActive {
+interface ISubscriptionActive {
   planName: string;
   planPrice?: string;
   nextBillingDate?: string;

@@ -5,15 +5,10 @@ import { Input } from "../ui/input";
 import { usePathname } from "next/navigation";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import { downloadContractPdf } from "@/app/[locale]/(app)/contracts/downloadContractPdf";
-import { TContractEditorDocument } from "@/src/types/apiResponseType";
-
-export interface ISignatureAction {
-  label: string;
-  disabled: boolean;
-  // Explique pourquoi l'action est désactivée
-  title?: string;
-  onClick: () => void;
-}
+import {
+  ISignatureAction,
+  TContractEditorDocument,
+} from "@/src/model/entities";
 
 interface IContractEditorContextBar {
   workingDocument: TContractEditorDocument | null;

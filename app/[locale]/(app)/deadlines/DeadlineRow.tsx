@@ -14,10 +14,7 @@ import {
   Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  IRowMenuItem,
-  RowActionsMenu,
-} from "../contracts/components/RowActionsMenu";
+import { RowActionsMenu } from "../contracts/components/RowActionsMenu";
 import { sanitizeDate } from "@/src/helpers/generic";
 import {
   canConfirmLetterSent,
@@ -39,7 +36,7 @@ import {
   TYPE_LABELS,
   URGENCY_STYLES,
 } from "./deadlineDisplay";
-import { TCloseMode } from "./CloseDeadlineDialog";
+import { IRowMenuItem, TCloseMode } from "@/src/model/entities";
 
 interface IDeadlineRow {
   deadline: IDeadlineResponse;

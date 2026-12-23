@@ -305,6 +305,16 @@ export const RegisterForm = () => {
                     >
                       conditions générales d&apos;utilisation
                     </Link>
+                    {" et la "}
+                    <Link
+                      href="/fr/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-ui-brand underline underline-offset-2"
+                    >
+                      politique de confidentialité
+                    </Link>
                   </label>
                 )}
               />

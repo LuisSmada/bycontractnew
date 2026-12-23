@@ -6,6 +6,7 @@ import {
 } from "@reduxjs/toolkit/query";
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { isSubscriptionRequiredError } from "@/src/utils/responseErrorApi";
+import { reportApiFailure } from "@/src/lib/monitoring";
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: process.env.NEXT_PUBLIC_API_URL,
@@ -33,6 +34,15 @@ const baseQuery: BaseQueryFn<
       } as FetchBaseQueryError,
       meta: result.meta,
     };
+  }
+
+  const failedStatus = result.error?.status;
+  if (typeof failedStatus === "number" && failedStatus >= 500) {
+    reportApiFailure(
+      failedStatus,
+      typeof args === "string" ? "GET" : (args.method ?? "GET"),
+      typeof args === "string" ? args : args.url,
+    );
   }
 
   if (isSubscriptionRequiredError(result.error?.status, result.error?.data)) {

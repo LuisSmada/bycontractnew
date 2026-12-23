@@ -13,6 +13,7 @@ import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
 import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
 import { buildLoginUrl } from "@/src/helpers/redirect";
+import { identifyUser } from "@/src/lib/monitoring";
 import { TermsGate } from "./TermsConsentDialog";
 
 interface IAppLayoutContent {
@@ -44,6 +45,12 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
       dispatch(setCurrentUser(user));
     }
   }, [dispatch, user]);
+
+  // Seul l'identifiant technique est transmis au suivi d'erreurs
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    identifyUser(userId);
+  }, [userId]);
 
   // Pendant que le backend vérifie le cookie HttpOnly, on affiche un écran d'attente
 

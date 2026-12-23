@@ -4,8 +4,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ICompany, IParticularStakeholder } from "@/src/types/apiResponseType";
 import { StakeholderDetailsSheet } from "./StakeholderDetailsSheet";
 import { useMemo, useState } from "react";
-import { TStakeholder } from "./StakeholdersPage";
-import { EContractStatus } from "@/src/model/entities";
+import { EContractStatus, TStakeholder } from "@/src/model/entities";
 import { selectAllContracts } from "@/src/store/api/contractsSlice";
 import { useAppSelector } from "@/src/store/reduxHooks";
 

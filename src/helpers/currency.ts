@@ -49,7 +49,7 @@ export const SUPPORTED_CURRENCIES = [
   },
 ] as const;
 
-export type TCurrencyCode = (typeof SUPPORTED_CURRENCIES)[number]["code"];
+type TCurrencyCode = (typeof SUPPORTED_CURRENCIES)[number]["code"];
 
 export const DEFAULT_CURRENCY: TCurrencyCode = "EUR";
 
@@ -95,7 +95,7 @@ export const getCurrencySymbol = (code: string | null | undefined): string =>
     .formatToParts(0)
     .find((part) => part.type === "currency")?.value ?? normalizeCurrency(code);
 
-export interface IStakeByCurrency {
+interface IStakeByCurrency {
   currency: string;
   overdue: number;
   urgent: number;
@@ -125,7 +125,7 @@ export const sumStakes = (
     }))
     .filter((entry) => entry.amount > 0);
 
-export interface IAmountByCurrency {
+interface IAmountByCurrency {
   currency: string;
   amount: number;
 }

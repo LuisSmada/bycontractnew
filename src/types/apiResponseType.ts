@@ -300,21 +300,6 @@ export type TCompanyInfos = Pick<
   "id" | "name" | "mainContact" | "siret"
 >;
 
-export type TContractEditorTemplate = IFindTemplate & {
-  isTemplate: true;
-};
-
-export type TContractEditorContract = Omit<
-  IFindContractResponse,
-  "content" | "version"
-> & {
-  isTemplate: false;
-  body: object;
-};
-
-export type TContractEditorDocument =
-  TContractEditorTemplate | TContractEditorContract;
-
 // ------------------PARTICULAR STAKEHOLDER ------------------------//
 
 export interface ICreateParticularStakeholderRequest extends IMainContactCompany {
@@ -435,4 +420,23 @@ export interface IUploadMediaResponse {
   url?: string;
   // Ancien nom du champ
   key?: string;
+}
+
+// ------------------TIERS------------------------//
+
+// ------------------SUPPORT------------------------//
+
+export type TSupportCategory = "QUESTION" | "BUG" | "BILLING" | "FEATURE";
+
+export interface ISupportMessageRequest {
+  category: TSupportCategory;
+  // 2 000 caractères au plus (après suppression des espaces)
+  message: string;
+  // Chemin seulement: le back retire de toute façon les paramètres et le fragment
+  pagePath?: string;
+}
+
+export interface ISupportMessageResponse {
+  id: string;
+  receivedAt: string;
 }

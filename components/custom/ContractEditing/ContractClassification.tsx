@@ -11,6 +11,7 @@ import {
   EContractType,
   IContractTypeInfo,
   IMainContactCompany,
+  TContractEditorDocument,
 } from "@/src/model/entities";
 import { CATEGORY_LABELS } from "@/src/helpers/contractTypes";
 import { useGetAllMyCompaniesQuery } from "@/src/store/api/companiesApiSlice";
@@ -19,7 +20,6 @@ import {
   ICompany,
   IParticularStakeholder,
   TCompanyInfos,
-  TContractEditorDocument,
 } from "@/src/types/apiResponseType";
 import { Building2, Mail, Plus, Search, User, X } from "lucide-react";
 import { FC, useMemo } from "react";

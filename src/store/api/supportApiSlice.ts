@@ -2,7 +2,7 @@ import { apiSlice } from "./apiSlice";
 import {
   ISupportMessageRequest,
   ISupportMessageResponse,
-} from "@/src/helpers/support";
+} from "@/src/types/apiResponseType";
 
 export const supportApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({

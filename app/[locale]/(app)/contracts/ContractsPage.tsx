@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { ArchiveRestore, Ban, FileSignature, Send, Undo2 } from "lucide-react";
-import { EContractStatus, TTableDocumentType } from "@/src/model/entities";
+import {
+  EContractStatus,
+  TTableDocumentType,
+  IDocumentRowAction,
+  IInspectDetail,
+} from "@/src/model/entities";
 import { IListContractResponse } from "@/src/types/apiResponseType";
 import {
   useContractTypes,
@@ -36,11 +41,7 @@ import { TerminateContractDialog } from "./components/TerminateContractDialog";
 import { CancelTerminationDialog } from "./components/CancelTerminationDialog";
 import { getDefaultSigner } from "@/src/helpers/signature";
 import { getContractTypeLabel } from "@/src/helpers/contractTypes";
-import {
-  DocumentsListView,
-  IDocumentRowAction,
-  IInspectDetail,
-} from "./components/DocumentsListView";
+import { DocumentsListView } from "./components/DocumentsListView";
 import { downloadContractPdf } from "./downloadContractPdf";
 
 const displayTier = (contract: IListContractResponse): string => {

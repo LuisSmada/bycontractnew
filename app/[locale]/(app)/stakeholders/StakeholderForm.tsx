@@ -21,7 +21,6 @@ import {
   useCreateParticularStakeholderMutation,
   useUpdateParticularStakeholderByIdMutation,
 } from "@/src/store/api/particularStakeholdersApiSlice";
-import { TStakeholder } from "./StakeholdersPage";
 import {
   emailSchema,
   MAX_ADDRESS_LENGTH,
@@ -31,6 +30,7 @@ import {
   validatePhone,
   validateSiret,
 } from "@/src/helpers/validation";
+import { TStakeholder } from "@/src/model/entities";
 
 interface IStakeholderFormProps {
   sthToModify?: TStakeholder | null;

@@ -5,7 +5,8 @@ import type { NodeViewProps } from "@tiptap/core";
 import NextImage from "next/image";
 import React, { useRef, useState } from "react";
 
-import { ResizableImageBase, type ImageAlignment } from "./ResizableImageBase";
+import { ResizableImageBase } from "./ResizableImageBase";
+import { ImageAlignment } from "@/src/model/entities";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

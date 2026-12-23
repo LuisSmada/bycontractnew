@@ -15,12 +15,13 @@ import { canPrepareDocuments } from "@/src/helpers/deadlineWorkflow";
 import { IDeadlineResponse } from "@/src/types/deadlineLetterTypes";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
-import { CloseDeadlineDialog, TCloseMode } from "./CloseDeadlineDialog";
+import { CloseDeadlineDialog } from "./CloseDeadlineDialog";
 import { DeadlineRow } from "./DeadlineRow";
 import { CreateLetterDialog } from "../letters/components/CreateLetterDialog";
 import { AmendmentTermsDialog } from "../amendments/components/AmendmentTermsDialog";
 import { ConfirmLetterSentDialog } from "../letters/components/ConfirmLetterSentDialog";
 import { ESendingMethod } from "@/src/types/deadlineLetterTypes";
+import { TCloseMode } from "@/src/model/entities";
 
 // Page ouverte depuis un email de rappel: /fr/deadlines/{id}
 //   ?action=letter -> ouvre la préparation de la lettre

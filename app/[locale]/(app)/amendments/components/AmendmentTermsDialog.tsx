@@ -24,11 +24,11 @@ import {
   amendmentToForm,
   buildAmendmentTermsRequest,
   EMPTY_AMENDMENT_FORM,
-  IAmendmentTermsForm,
   MAX_AMENDMENT_SUMMARY_LENGTH,
 } from "@/src/helpers/amendments";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
+import { IAmendmentTermsForm } from "@/src/model/entities";
 
 interface IAmendmentTermsDialog {
   isOpen: boolean;

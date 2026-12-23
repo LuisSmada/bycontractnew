@@ -1,7 +1,6 @@
 import Image from "@tiptap/extension-image";
 import { mergeAttributes } from "@tiptap/core";
-
-export type ImageAlignment = "left" | "center" | "right";
+import { ImageAlignment } from "@/src/model/entities";
 
 export const ResizableImageBase = Image.extend({
   addAttributes() {

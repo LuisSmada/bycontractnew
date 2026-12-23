@@ -2,10 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { Activity } from "lucide-react";
-import {
-  formatRelativeTime,
-  IActivityItem,
-} from "@/src/helpers/recentActivity";
+import { formatRelativeTime } from "@/src/helpers/recentActivity";
+import { IActivityItem } from "@/src/model/entities";
 
 interface IDashboardRecentActivity {
   activities: IActivityItem[];

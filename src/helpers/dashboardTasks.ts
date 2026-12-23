@@ -1,4 +1,10 @@
-import { EContractStatus, EContractType } from "../model/entities";
+import {
+  EContractStatus,
+  EContractType,
+  IDashboardTaskItem,
+  EDeadlineType,
+  EDeadlineUrgency,
+} from "../model/entities";
 import { IListContractResponse } from "../types/apiResponseType";
 import { isContractArchived } from "../utils/documentsUtils";
 import { formatMoney } from "./currency";
@@ -6,24 +12,8 @@ import {
   DEADLINE_TYPE_LABELS,
   deriveDeadlines,
   describeDaysLeft,
-  EDeadlineType,
-  EDeadlineUrgency,
   isDeadlineCritical,
 } from "./deadlines";
-
-export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE";
-
-export interface IDashboardTaskItem {
-  id: string;
-  kind: TDashboardTaskKind;
-  contractId: string;
-  contractType: EContractType;
-  title: string;
-  alert: string;
-  description: string;
-  severity: "critical" | "warning" | "info";
-  actionLabel: string;
-}
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

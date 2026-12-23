@@ -7,18 +7,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { TTableDocumentType } from "@/src/model/entities";
+import { TTableDocumentType, IDocumentFilters } from "@/src/model/entities";
 import { traductContractStatus } from "@/src/utils/documentsUtils";
 import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { TEMPLATE_NO_TYPE } from "@/src/helpers/templates";
 import { CATEGORY_LABELS, sortByCategory } from "@/src/helpers/contractTypes";
-
-export interface IDocumentFilters {
-  // Utilisé uniquement pour les modèles: pour les contrats, le statut est déjà couvert par les onglets
-  statuses: string[];
-  types: string[];
-  tiers: string[];
-}
 
 export const EMPTY_FILTERS: IDocumentFilters = {
   statuses: [],

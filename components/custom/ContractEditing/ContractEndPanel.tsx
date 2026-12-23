@@ -9,7 +9,7 @@ import {
   getTerminationNote,
   isTerminationScheduled,
 } from "@/src/utils/documentsUtils";
-import { TContractEditorContract } from "@/src/types/apiResponseType";
+import { TContractEditorContract } from "@/src/model/entities";
 
 interface IContractEndPanel {
   contract: TContractEditorContract;

@@ -1,14 +1,6 @@
-import { EContractStatus } from "../model/entities";
+import { EContractStatus, IActivityItem } from "../model/entities";
 import { isContractEnded } from "../utils/documentsUtils";
 import { IListContractResponse } from "../types/apiResponseType";
-
-export interface IActivityItem {
-  id: string;
-  contractId: string;
-  contractName: string;
-  label: string;
-  date: Date;
-}
 
 const MIN_EDIT_GAP_MS = 60 * 1000;
 const MAX_ACTIVITIES = 2;

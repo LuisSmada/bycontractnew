@@ -11,11 +11,14 @@ import { SignatureRequestPanel } from "./ContractEditing/SignatureRequestPanel";
 import {
   IParticularStakeholder,
   TCompanyInfos,
+} from "@/src/types/apiResponseType";
+import {
+  EContractStatus,
+  EContractType,
   TContractEditorContract,
   TContractEditorDocument,
   TContractEditorTemplate,
-} from "@/src/types/apiResponseType";
-import { EContractStatus, EContractType } from "@/src/model/entities";
+} from "@/src/model/entities";
 import { LettersPanel } from "./ContractEditing/LettersPanel";
 import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
 import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";

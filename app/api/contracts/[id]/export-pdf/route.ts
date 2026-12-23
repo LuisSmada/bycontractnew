@@ -11,17 +11,20 @@ import FontFamily from "@tiptap/extension-font-family";
 import { ResizableImageBase } from "@/components/custom/ResizableImageBase";
 import { TableWithBorders } from "@/components/editor/extensions/TableWithBorders";
 import { createPdfHtml } from "@/src/utils/generatePdfUtils";
-import { JSONContent } from "@tiptap/react";
-
-interface ExportPdfRequestBody {
-  name?: string;
-  body: JSONContent;
-}
-
-interface ErrorResponseBody {
-  error: string;
-  message?: string;
-}
+import {
+  createConcurrencyGate,
+  createRateLimiter,
+  isAllowedPdfRequest,
+  isCrossSiteRequest,
+  isTiptapDocument,
+  MAX_PDF_BODY_BYTES,
+  MAX_PDF_NAME_LENGTH,
+  parseHostList,
+  sanitizeFileNamePart,
+  shouldDisableChromeSandbox,
+} from "@/src/server/pdfGuard";
+import { getServerSession } from "@/src/server/session";
+import { EServerSessionStatus } from "@/src/model/entities";
 
 interface RouteContext {
   params: Promise<{
@@ -29,43 +32,91 @@ interface RouteContext {
   }>;
 }
 
+// 10 PDF par minute et par utilisateur, 2 rendus simultanés par instance
+const rateLimiter = createRateLimiter(10, 60_000);
+const renderGate = createConcurrencyGate(2);
+
+// Les messages sont affichés tels quels à l'utilisateur
+const failure = (
+  status: number,
+  message: string,
+  headers?: Record<string, string>,
+) =>
+  NextResponse.json(
+    { error: message, message },
+    { status, headers: { "Cache-Control": "no-store", ...headers } },
+  );
+
 export async function POST(
   request: Request,
   { params }: RouteContext,
 ): Promise<NextResponse> {
-  let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
-  let requestBody: ExportPdfRequestBody;
+  // 1. Ni appel d'un autre site, ni anonyme: la route lance un navigateur
+  if (isCrossSiteRequest(request.headers)) {
+    return failure(403, "Requête refusée.");
+  }
 
+  const session = await getServerSession(request);
+  if (session.status === EServerSessionStatus.UNAVAILABLE) {
+    return failure(
+      503,
+      "Le service est momentanément indisponible. Réessayez dans un instant.",
+    );
+  }
+  if (session.status !== EServerSessionStatus.AUTHENTICATED) {
+    return failure(401, "Votre session a expiré. Veuillez vous reconnecter.");
+  }
+
+  const limit = rateLimiter.check(session.id);
+  if (!limit.allowed) {
+    return failure(
+      429,
+      `Trop de téléchargements. Réessayez dans ${limit.retryAfterSeconds} seconde(s).`,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
+  }
+
+  // 2. Taille et forme du corps
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_PDF_BODY_BYTES) {
+    return failure(413, "Le document est trop volumineux pour être exporté.");
+  }
+
+  let rawBody: string;
   try {
-    const { id: contractId } = await params;
+    rawBody = await request.text();
+  } catch {
+    return failure(400, "La requête est illisible.");
+  }
+  if (rawBody.length > MAX_PDF_BODY_BYTES) {
+    return failure(413, "Le document est trop volumineux pour être exporté.");
+  }
 
-    try {
-      requestBody = (await request.json()) as ExportPdfRequestBody;
-    } catch {
-      return NextResponse.json<ErrorResponseBody>(
-        {
-          error: "Le corps de la requête n'est pas un JSON valide.",
-        },
-        {
-          status: 400,
-        },
-      );
-    }
+  let requestBody: { body?: unknown; name?: unknown };
+  try {
+    requestBody = JSON.parse(rawBody) as { body?: unknown; name?: unknown };
+  } catch {
+    return failure(400, "Le corps de la requête n'est pas un JSON valide.");
+  }
 
-    const { body: jsonBody, name } = requestBody;
+  const { body: jsonBody, name } = requestBody;
+  if (!jsonBody) {
+    return failure(422, "Le document ne contient aucun contenu.");
+  }
+  if (!isTiptapDocument(jsonBody)) {
+    return failure(422, "Le contenu du document est invalide.");
+  }
+  const title =
+    typeof name === "string" && name.trim()
+      ? name.trim().slice(0, MAX_PDF_NAME_LENGTH)
+      : "Document BYCONTRACT";
 
-    if (!jsonBody) {
-      return NextResponse.json(
-        { error: "Le document ne contient aucun contenu." },
-        { status: 422 },
-      );
-    }
+  const { id: contractId } = await params;
 
-    const url = new URL(request.url);
-
-    // 2. TRES IMPORTANT : Convertir le JSON Tiptap en HTML pur CÔTÉ SERVEUR
-    // Pas besoin d'afficher l'éditeur, @tiptap/html fait la traduction !
-    const htmlContent = generateHTML(jsonBody, [
+  // 3. Conversion du JSON Tiptap en HTML côté serveur
+  let htmlContent: string;
+  try {
+    htmlContent = generateHTML(jsonBody, [
       StarterKit,
       ResizableImageBase,
       TextAlign.configure({
@@ -78,50 +129,81 @@ export async function POST(
       TextStyle, // Obligatoire pour utiliser FontFamily
       FontFamily,
     ]);
+  } catch {
+    return failure(422, "Le contenu du document est invalide.");
+  }
 
-    const fullHtmled = createPdfHtml({
-      baseUrl: url.origin,
-      htmlContent,
-      title: name ?? `Document ${contractId}`,
-    });
+  // Seules les images de ces hôtes sont chargées (API, stockage des images)
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const allowedHosts = parseHostList(
+    apiUrl,
+    process.env.PDF_ALLOWED_IMAGE_HOSTS,
+  );
+  const baseUrl = apiUrl ? new URL(apiUrl).origin : new URL(request.url).origin;
 
-    // 4. Lancer Puppeteer (navigateur invisible)
+  const fullHtml = createPdfHtml({ baseUrl, htmlContent, title });
+
+  if (!renderGate.tryEnter()) {
+    return failure(
+      503,
+      "Le service est très sollicité. Réessayez dans quelques secondes.",
+      { "Retry-After": "5" },
+    );
+  }
+
+  let browser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
+
+  try {
+    // Le sandbox de Chrome n'est désactivé que si le processus tourne en root
     browser = await puppeteer.launch({
       headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      args: shouldDisableChromeSandbox()
+        ? ["--no-sandbox", "--disable-setuid-sandbox"]
+        : [],
     });
 
     const page = await browser.newPage();
+    page.setDefaultTimeout(30_000);
 
-    // Injecter notre HTML
-    await page.setContent(fullHtmled, {
+    // Tout ce qui n'est pas du contenu intégré ou une image d'un hôte déclaré est
+    // bloqué: pas d'accès au réseau interne ni aux fichiers de la machine
+    await page.setRequestInterception(true);
+    page.on("request", (interceptedRequest) => {
+      if (isAllowedPdfRequest(interceptedRequest.url(), allowedHosts)) {
+        void interceptedRequest.continue();
+      } else {
+        void interceptedRequest.abort("blockedbyclient");
+      }
+    });
+
+    await page.setContent(fullHtml, {
       waitUntil: "load",
       timeout: 30_000,
     });
 
+    // Attend les polices et les images, au plus 10 secondes
     await page.evaluate(async () => {
       await document.fonts.ready;
 
-      await Promise.all(
+      const imagesLoaded = Promise.all(
         Array.from(document.images).map((image) => {
           if (image.complete) {
             return Promise.resolve();
           }
 
           return new Promise<void>((resolve) => {
-            image.addEventListener("load", () => resolve(), {
-              once: true,
-            });
-
-            image.addEventListener("error", () => resolve(), {
-              once: true,
-            });
+            image.addEventListener("load", () => resolve(), { once: true });
+            image.addEventListener("error", () => resolve(), { once: true });
           });
         }),
       );
+      const timeout = new Promise<void>((resolve) => {
+        setTimeout(resolve, 10_000);
+      });
+
+      await Promise.race([imagesLoaded, timeout]);
     });
 
-    // 5. Générer le PDF
     const pdfBytes = await page.pdf({
       format: "A4",
       printBackground: true,
@@ -129,29 +211,23 @@ export async function POST(
       waitForFonts: true,
     });
 
-    await browser.close();
-
-    const pdfBuffer = Buffer.from(pdfBytes);
-
-    // 6. Renvoyer le fichier PDF au Frontend
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="contrat_${contractId}.pdf"`,
+        "Content-Disposition": `attachment; filename="contrat_${sanitizeFileNamePart(contractId)}.pdf"`,
         "Cache-Control": "no-store",
       },
     });
   } catch (error) {
     console.error("Erreur serveur lors de la génération PDF :", error);
-    return NextResponse.json(
-      {
-        error: "Erreur de génération PDF",
-        message: error instanceof Error ? error.message : "Erreur inconnue",
-      },
-      { status: 500 },
+    // Le détail de l'erreur reste dans les logs: il n'est jamais renvoyé au client
+    return failure(
+      500,
+      "Le PDF n'a pas pu être généré. Réessayez dans un instant.",
     );
   } finally {
+    renderGate.leave();
     await browser?.close();
   }
 }

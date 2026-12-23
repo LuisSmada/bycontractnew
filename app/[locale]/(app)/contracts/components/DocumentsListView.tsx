@@ -9,7 +9,6 @@ import {
   Eye,
   FileBadge2,
   Info,
-  LucideIcon,
   PenTool,
   Trash2,
 } from "lucide-react";
@@ -33,37 +32,27 @@ import {
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ConfirmationDeleteModal } from "@/components/custom/ConfirmationDeleteModal";
-import { EContractsListTabs, TTableDocumentType } from "@/src/model/entities";
+import {
+  EContractsListTabs,
+  TTableDocumentType,
+  IDocumentRowAction,
+  IInspectDetail,
+  IRowMenuItem,
+  IDocumentFilters,
+} from "@/src/model/entities";
 import { matchesDocumentTab } from "@/src/utils/documentsUtils";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { ActionBtn } from "./ActionBtn";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
-import { IRowMenuItem, RowActionsMenu } from "./RowActionsMenu";
+import { RowActionsMenu } from "./RowActionsMenu";
 import { CustomContractsTableTabs } from "./CustomContractsTableTabs";
-import {
-  applyDocumentFilters,
-  EMPTY_FILTERS,
-  IDocumentFilters,
-} from "./DocumentsFilterPopover";
+import { applyDocumentFilters, EMPTY_FILTERS } from "./DocumentsFilterPopover";
 import { downloadContractPdf } from "../downloadContractPdf";
 
 const ITEMS_PER_PAGE = 5;
 
 const HEAD_CLASS =
   "p-4 text-xs font-semibold text-ui-textSubtle/80 uppercase tracking-wider";
-
-export interface IDocumentRowAction {
-  key: string;
-  icon: LucideIcon;
-  title: string;
-  onClick: () => void;
-  isNeutral?: boolean;
-}
-
-export interface IInspectDetail {
-  label: string;
-  value: string;
-}
 
 interface IDocumentsListView {
   kind: "contract" | "template";

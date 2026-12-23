@@ -14,8 +14,7 @@ import { StakeholderForm } from "./StakeholderForm";
 import { useGetAllParticularStakeholdersQuery } from "@/src/store/api/particularStakeholdersApiSlice";
 import { ICompany, IParticularStakeholder } from "@/src/types/apiResponseType";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
-
-export type TStakeholder = ICompany | IParticularStakeholder;
+import { TStakeholder } from "@/src/model/entities";
 
 // 3 colonnes x 2 lignes: la page garde une hauteur fixe quel que soit le nombre de tiers
 const ITEMS_PER_PAGE = 6;

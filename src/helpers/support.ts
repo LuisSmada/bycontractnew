@@ -1,36 +1,23 @@
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { getApiErrorMessage } from "../utils/responseErrorApi";
+import { TSupportCategory } from "../types/apiResponseType";
 
 export const SUPPORT_EMAIL = "contact@inbycontract.com";
 
 // Valeurs attendues par POST /support/messages
-export const SUPPORT_CATEGORIES = [
-  { value: "QUESTION", label: "Une question" },
-  { value: "BUG", label: "Un problème technique" },
-  { value: "BILLING", label: "Abonnement et facturation" },
-  { value: "FEATURE", label: "Une suggestion" },
-] as const;
-
-export type TSupportCategory = (typeof SUPPORT_CATEGORIES)[number]["value"];
+export const SUPPORT_CATEGORIES: { value: TSupportCategory; label: string }[] =
+  [
+    { value: "QUESTION", label: "Une question" },
+    { value: "BUG", label: "Un problème technique" },
+    { value: "BILLING", label: "Abonnement et facturation" },
+    { value: "FEATURE", label: "Une suggestion" },
+  ];
 
 // Limite du back: 2 000 caractères. 1 500 ici, car au-delà certains clients mail
 // tronquent ou refusent le lien mailto de repli.
 export const MAX_SUPPORT_MESSAGE_LENGTH = 1500;
 
-export interface ISupportMessageRequest {
-  category: TSupportCategory;
-  message: string;
-  // Chemin seulement: le back retire de toute façon les paramètres et le fragment
-  pagePath?: string;
-}
-
-export interface ISupportMessageResponse {
-  id: string;
-  receivedAt: string;
-}
-
-export type TSupportErrorKind =
-  "invalid" | "login" | "rate_limited" | "unavailable";
+type TSupportErrorKind = "invalid" | "login" | "rate_limited" | "unavailable";
 
 const formatWait = (seconds: number): string => {
   if (seconds >= 120) {

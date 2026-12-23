@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { ETemplateStatus, TTableDocumentType } from "@/src/model/entities";
+import {
+  ETemplateStatus,
+  TTableDocumentType,
+  IInspectDetail,
+} from "@/src/model/entities";
 import { useGetAllTemplatesQuery } from "@/src/store/api/templatesApiSlice";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { useContractTypes } from "@/src/store/api/contractsSlice";
@@ -15,10 +19,7 @@ import {
   TEMPLATE_NO_TYPE,
 } from "@/src/helpers/templates";
 import { CreateDocumentDropdown } from "../contracts/components/CreateDocumentDropdown";
-import {
-  DocumentsListView,
-  IInspectDetail,
-} from "../contracts/components/DocumentsListView";
+import { DocumentsListView } from "../contracts/components/DocumentsListView";
 
 const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
   const { tabClass } = sanitizeDocumentStatus(t.status);

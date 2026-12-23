@@ -4,13 +4,11 @@ import {
   EContractsListTabs,
   ETemplateListTabs,
   TTableDocumentType,
+  IDocumentFilters,
 } from "@/src/model/entities";
 import { matchesDocumentTab } from "@/src/utils/documentsUtils";
 import { Search } from "lucide-react";
-import {
-  DocumentsFilterPopover,
-  IDocumentFilters,
-} from "./DocumentsFilterPopover";
+import { DocumentsFilterPopover } from "./DocumentsFilterPopover";
 import { motion } from "motion/react";
 import React, { useMemo } from "react";
 

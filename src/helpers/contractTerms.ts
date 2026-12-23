@@ -1,4 +1,4 @@
-export interface IContractTermsInput {
+interface IContractTermsInput {
   name?: string | null;
   effectiveDate?: string | null;
   expirationDate?: string | null;

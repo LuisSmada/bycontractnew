@@ -1,3 +1,11 @@
+import type { LucideIcon } from "lucide-react";
+import type {
+  ICompany,
+  IFindContractResponse,
+  IFindTemplate,
+  IParticularStakeholder,
+} from "../types/apiResponseType";
+
 export interface IGlobalState {
   appliState: IApplicationState;
 }
@@ -23,6 +31,14 @@ export type TAuthorInfos = Pick<IUser, "id" | "firstName" | "lastName">;
 export interface IDashboardTabsListType {
   path: string;
   title: string;
+}
+
+// Résultat du contrôle de session côté serveur Next (voir src/server/session.ts)
+export enum EServerSessionStatus {
+  AUTHENTICATED = "authenticated",
+  UNAUTHENTICATED = "unauthenticated",
+  // Le back ne répond pas: on ne sait pas si la session est valide
+  UNAVAILABLE = "unavailable",
 }
 
 export enum EUserRole {
@@ -151,3 +167,111 @@ export type TTableDocumentType = {
   // Modèle modifiable par l'utilisateur courant (champ `editable` du back)
   isEditable?: boolean;
 };
+
+// ------------------TYPES PARTAGÉS DE L'INTERFACE (sans lien avec le back)------------------------//
+
+export interface IDocumentRowAction {
+  key: string;
+  icon: LucideIcon;
+  title: string;
+  onClick: () => void;
+  isNeutral?: boolean;
+}
+
+export interface IInspectDetail {
+  label: string;
+  value: string;
+}
+
+export interface IRowMenuItem {
+  key: string;
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  isDanger?: boolean;
+}
+
+export interface IDocumentFilters {
+  // Utilisé uniquement pour les modèles: pour les contrats, le statut est déjà couvert par les onglets
+  statuses: string[];
+  types: string[];
+  tiers: string[];
+}
+
+export interface ISignatureAction {
+  label: string;
+  disabled: boolean;
+  // Explique pourquoi l'action est désactivée
+  title?: string;
+  onClick: () => void;
+}
+
+export type TCloseMode = "done" | "dismiss";
+
+export interface IActivityItem {
+  id: string;
+  contractId: string;
+  contractName: string;
+  label: string;
+  date: Date;
+}
+
+export type TDashboardTaskKind = "DEADLINE" | "SIGNATURE";
+
+export interface IDashboardTaskItem {
+  id: string;
+  kind: TDashboardTaskKind;
+  contractId: string;
+  contractType: EContractType;
+  title: string;
+  alert: string;
+  description: string;
+  severity: "critical" | "warning" | "info";
+  actionLabel: string;
+}
+
+export interface IAmendmentTermsForm {
+  summary: string;
+  effectiveDate: string;
+  expirationDate: string;
+  value: string;
+  noticePeriodDays: string;
+  // "" = inchangé
+  autoRenew: "" | "true" | "false";
+  renewalPeriodMonths: string;
+}
+
+export type ImageAlignment = "left" | "center" | "right";
+
+// ------------------DOCUMENT ÉDITÉ ET TIERS (types d'interface)------------------------//
+
+export enum EDeadlineType {
+  EXPIRATION = "EXPIRATION",
+  RENEWAL = "RENEWAL",
+  NOTICE_PERIOD = "NOTICE_PERIOD",
+  CUSTOM = "CUSTOM",
+}
+
+export enum EDeadlineUrgency {
+  OVERDUE = "OVERDUE",
+  URGENT = "URGENT",
+  UPCOMING = "UPCOMING",
+  LATER = "LATER",
+}
+
+export type TContractEditorTemplate = IFindTemplate & {
+  isTemplate: true;
+};
+
+export type TContractEditorContract = Omit<
+  IFindContractResponse,
+  "content" | "version"
+> & {
+  isTemplate: false;
+  body: object;
+};
+
+export type TContractEditorDocument =
+  TContractEditorTemplate | TContractEditorContract;
+
+export type TStakeholder = ICompany | IParticularStakeholder;

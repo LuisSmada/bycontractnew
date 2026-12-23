@@ -7,7 +7,7 @@ import {
 export const PAYMENT_FAILED_CODE = "PAYMENT_FAILED";
 export const PAYMENT_METHOD_NOT_OWNED_CODE = "PAYMENT_METHOD_NOT_OWNED";
 
-export interface IPaymentMethodError {
+interface IPaymentMethodError {
   message: string;
   // true: le SetupIntent est inutilisable, il faut repartir d'un nouveau formulaire.
   // false: la carte est confirmée côté Stripe, on peut rappeler le PUT telle quelle.

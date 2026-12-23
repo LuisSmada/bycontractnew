@@ -12,7 +12,7 @@ import { buildRecentActivity } from "@/src/helpers/recentActivity";
 import { useGetAllContractsQuery } from "@/src/store/api/contractsSlice";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
-import { EContractStatus } from "@/src/model/entities";
+import { EContractStatus, IDashboardTaskItem } from "@/src/model/entities";
 import { isContractArchived } from "@/src/utils/documentsUtils";
 import { currentUserSelector } from "@/src/store/api/authApiSlice";
 import { assertsNonNullable } from "@/src/helpers/generic";
@@ -21,10 +21,7 @@ import {
   isContractAtRisk,
   isDeadlineCritical,
 } from "@/src/helpers/deadlines";
-import {
-  buildDashboardTasks,
-  IDashboardTaskItem,
-} from "@/src/helpers/dashboardTasks";
+import { buildDashboardTasks } from "@/src/helpers/dashboardTasks";
 
 const MAX_DISPLAYED_TASKS = 6;
 

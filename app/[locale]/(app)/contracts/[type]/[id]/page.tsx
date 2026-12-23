@@ -5,8 +5,8 @@ import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { useGetContractByIdQuery } from "@/src/store/api/contractsSlice";
 import { useGetTemplateByIdQuery } from "@/src/store/api/templatesApiSlice";
-import { TContractEditorDocument } from "@/src/types/apiResponseType";
 import { useParams } from "next/navigation";
+import { TContractEditorDocument } from "@/src/model/entities";
 
 export default function ContractUnit() {
   const { id, type } = useParams<{

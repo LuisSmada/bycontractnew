@@ -31,6 +31,26 @@ export const PersonalDataSection: FC = () => {
         </Button>
       </div>
 
+      <p className="text-xs text-ui-textSubtle">
+        <Link
+          href="/fr/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ui-brand underline underline-offset-2"
+        >
+          Politique de confidentialité
+        </Link>{" "}
+        ·{" "}
+        <Link
+          href="/fr/legal-notice"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ui-brand underline underline-offset-2"
+        >
+          Mentions légales
+        </Link>
+      </p>
+
       {consent && (
         <p className="text-xs text-ui-textSubtle">
           {consent.termsAcceptedAt

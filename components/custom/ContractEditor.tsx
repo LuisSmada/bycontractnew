@@ -30,7 +30,6 @@ import {
   ICreateTemplateRequest,
   IUpdateContractRequest,
   IUpdateTemplateRequest,
-  TContractEditorDocument,
 } from "@/src/types/apiResponseType";
 import { ContractEditorContextBar } from "./ContractEditorContextBar";
 import { UnsavedChangesDialog } from "@/app/[locale]/(app)/contracts/components/UnsavedChangesDialog";
@@ -41,6 +40,8 @@ import {
   EUserRole,
   TDocumentStatus,
   TToastType,
+  ISignatureAction,
+  TContractEditorDocument,
 } from "@/src/model/entities";
 import { canModifyTemplate } from "@/src/helpers/templates";
 import {
@@ -60,7 +61,6 @@ import { getMediaUrl } from "@/src/helpers/media";
 import { getDefaultSigner } from "@/src/helpers/signature";
 import { useNavigationGuard } from "@/src/navigation/NavigationGuard";
 import { SendForSignatureDialog } from "@/app/[locale]/(app)/contracts/components/SendForSignatureDialog";
-import { ISignatureAction } from "./ContractEditorContextBar";
 import { useSubscriptionAccess } from "@/src/store/api/subscriptionsApiSlice";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import {

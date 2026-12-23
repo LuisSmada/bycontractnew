@@ -5,7 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input"; // Vérifie que ce chemin pointe bien vers ton input Shadcn
 import { cn } from "@/lib/utils";
 
-export type PasswordInputProps = React.InputHTMLAttributes<HTMLInputElement>;
+type PasswordInputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ className, ...props }, ref) => {
