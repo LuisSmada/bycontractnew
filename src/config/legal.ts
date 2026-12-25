@@ -17,23 +17,26 @@ export const LEGAL = {
 
   company: {
     name: todo("raison sociale"),
-    legalForm: todo("forme juridique, ex. SAS"),
-    shareCapital: todo("capital social"),
+    legalForm: "micro-entreprise",
+    // Une micro-entreprise n'a pas de capital social: la mention est omise
+    shareCapital: null as string | null,
     address: todo("adresse du siège social"),
     registration: todo("numéro SIREN et ville du RCS"),
-    vatNumber: todo("numéro de TVA intracommunautaire"),
-    publicationDirector: todo("nom du directeur de la publication"),
+    vatNumber: todo(
+      "numéro de TVA intracommunautaire, ou mention de franchise en base de TVA",
+    ),
+    publicationDirector: "Adams AYO",
   },
 
   host: {
-    name: todo("nom de l'hébergeur de l'application"),
-    address: todo("adresse de l'hébergeur"),
+    name: "Railway",
+    address: todo("adresse de l'hébergeur Railway et région utilisée"),
   },
 
   // Conditions commerciales
   offer: {
-    trialDuration: todo("durée de l'essai gratuit, ou « aucun »"),
-    monthlyPrice: todo("prix mensuel hors taxes"),
+    trialDuration: "30 jours",
+    monthlyPrice: "19,90 € hors taxes par mois",
     refundPolicy: todo("règle de remboursement et droit de rétractation"),
     liabilityCap: todo("plafond de responsabilité, à valider par un juriste"),
     competentCourt: todo("tribunal compétent"),
@@ -45,7 +48,7 @@ export const LEGAL = {
   // Durées de conservation
   retention: {
     supportMessages: "12 mois",
-    technicalLogs: todo("durée de conservation des journaux techniques"),
+    technicalLogs: "12 mois",
     invoices: "10 ans (obligation comptable)",
   },
 
@@ -60,18 +63,18 @@ export const LEGAL = {
     {
       name: "DocuSeal",
       purpose: "Signature électronique des contrats, lettres et avenants",
-      location: todo("lieu d'hébergement de DocuSeal"),
+      location: "Service cloud de DocuSeal",
     },
     {
       name: "Amazon Web Services (Amazon S3)",
       purpose: "Stockage des documents signés et des images des documents",
-      location: todo("région AWS utilisée, ex. eu-west-3 (Paris)"),
+      location: "Suède (région AWS eu-north-1, Union européenne)",
     },
     {
       name: "Sentry (Functional Software, Inc.)",
       purpose:
         "Suivi des erreurs techniques, sans contenu de contrat ni adresse e-mail",
-      location: todo("région Sentry utilisée, idéalement l'Union européenne"),
+      location: "Union européenne",
     },
     {
       name: todo("prestataire d'envoi des e-mails"),
@@ -80,9 +83,9 @@ export const LEGAL = {
       location: todo("localisation du prestataire"),
     },
     {
-      name: todo("hébergeur de l'application et de la base de données"),
-      purpose: "Hébergement de l'application et des données",
-      location: todo("localisation de l'hébergeur"),
+      name: "Railway",
+      purpose: "Hébergement de l'application et de la base de données",
+      location: todo("région Railway utilisée"),
     },
   ],
 };

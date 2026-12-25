@@ -84,6 +84,17 @@ export const validatePhone = (phone: string): string | null => {
   return null;
 };
 
+const POSTAL_CODE_RULES: Record<string, RegExp> = {
+  FR: /^\d{5}$/,
+  ES: /^\d{5}$/,
+  BE: /^\d{4}$/,
+  CH: /^\d{4}$/,
+  LU: /^\d{4}$/,
+  US: /^\d{5}(-\d{4})?$/,
+  CA: /^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/,
+  GB: /^[A-Za-z]{1,2}\d[A-Za-z\d]? ?\d[A-Za-z]{2}$/,
+};
+
 export const validatePostalCode = (
   postalCode: string,
   country: string,
@@ -92,8 +103,9 @@ export const validatePostalCode = (
   if (value === "") {
     return "Le code postal est requis.";
   }
-  if (country === "FR" && !/^\d{5}$/.test(value)) {
-    return "Le code postal français doit contenir 5 chiffres.";
+  const rule = POSTAL_CODE_RULES[country];
+  if (rule && !rule.test(value)) {
+    return `Le code postal n'est pas valide pour le pays ${country}.`;
   }
   if (value.length > 12) {
     return "Code postal invalide.";

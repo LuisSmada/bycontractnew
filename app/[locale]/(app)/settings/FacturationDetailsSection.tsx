@@ -8,9 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import {
   useGetFacturationInformationsQuery,
+  useGetSubscriptionStatusQuery,
   useUpdateFacturationInformationsMutation,
 } from "@/src/store/api/subscriptionsApiSlice";
-import { IFacturationInformations } from "@/src/types/apiResponseType";
+import {
+  ESubscriptionStatus,
+  IFacturationInformations,
+} from "@/src/types/apiResponseType";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { emailSchema, validatePostalCode } from "@/src/helpers/validation";
@@ -37,6 +41,48 @@ const COUNTRIES = [
 
 export const FacturationDetailsSection = () => {
   const { data, isLoading, isError } = useGetFacturationInformationsQuery();
+  const { data: subscription, isLoading: isLoadingSubscription } =
+    useGetSubscriptionStatusQuery();
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Avant le premier paiement, aucune facture n'est émise: la saisie est facultative
+  const isOptional =
+    subscription?.status === ESubscriptionStatus.TRIALING ||
+    subscription?.status === ESubscriptionStatus.INACTIVE;
+  const hasInformations = Boolean(data?.line1?.trim());
+
+  if (isLoadingSubscription) {
+    return null;
+  }
+
+  if (isOptional && !hasInformations && !isExpanded) {
+    return (
+      <div className="bg-white rounded-2xl border border-ui-separator shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 shrink-0 bg-ui-brand/5 rounded-full flex items-center justify-center border border-ui-brand/10">
+            <Building2 className="w-5 h-5 text-ui-brand" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-ui-text">
+              Informations de facturation
+            </h2>
+            <p className="text-xs text-ui-textSubtle mt-1">
+              Facultatif pour le moment. Vous pouvez les renseigner dès
+              maintenant, elles apparaîtront sur votre première facture.
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setIsExpanded(true)}
+          className="shrink-0"
+        >
+          Ajouter mes informations de facturation
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-ui-separator shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -47,7 +93,9 @@ export const FacturationDetailsSection = () => {
             Informations de facturation
           </h2>
           <p className="text-xs text-ui-textSubtle mt-1">
-            Ces coordonnées apparaîtront sur vos prochaines factures PDF.
+            {isOptional
+              ? "Facultatif pour le moment. Ces coordonnées apparaîtront sur votre première facture PDF."
+              : "Ces coordonnées apparaîtront sur vos prochaines factures PDF."}
           </p>
         </div>
         <div className="w-10 h-10 bg-ui-brand/5 rounded-full flex items-center justify-center border border-ui-brand/10">
@@ -109,6 +157,11 @@ const FacturationDetailsForm = ({
     formData.country !== (initialData.country || "FR");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Le checkout Stripe peut enregistrer un pays absent de la liste: on l'affiche tel quel
+  const countryOptions = COUNTRIES.some((c) => c.code === formData.country)
+    ? COUNTRIES
+    : [...COUNTRIES, { code: formData.country, label: formData.country }];
 
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
@@ -306,7 +359,7 @@ const FacturationDetailsForm = ({
                 <SelectValue placeholder="Sélectionner un pays" />
               </SelectTrigger>
               <SelectContent>
-                {COUNTRIES.map((c) => (
+                {countryOptions.map((c) => (
                   <SelectItem key={c.code} value={c.code}>
                     {c.label}
                   </SelectItem>

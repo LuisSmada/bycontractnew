@@ -15,7 +15,11 @@ export default function LegalNoticePage() {
         {
           title: "Éditeur du service",
           blocks: [
-            `${LEGAL.productName} est édité par ${company.name}, ${company.legalForm} au capital de ${company.shareCapital}.`,
+            `${LEGAL.productName} est édité par ${company.name}, ${company.legalForm}${
+              company.shareCapital
+                ? ` au capital de ${company.shareCapital}`
+                : ""
+            }.`,
             [
               `Siège social : ${company.address}`,
               `Immatriculation : ${company.registration}`,

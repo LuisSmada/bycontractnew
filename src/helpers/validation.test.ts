@@ -30,10 +30,14 @@ describe("validatePhone", () => {
 });
 
 describe("validatePostalCode", () => {
-  it("exige 5 chiffres pour la France seulement", () => {
+  it("applique le format du pays", () => {
     expect(validatePostalCode("75002", "FR")).toBeNull();
     expect(validatePostalCode("7500", "FR")).not.toBeNull();
     expect(validatePostalCode("SW1A 1AA", "GB")).toBeNull();
+    expect(validatePostalCode("1000", "BE")).toBeNull();
+    expect(validatePostalCode("12345-6789", "US")).toBeNull();
+    expect(validatePostalCode("K1A 0B1", "CA")).toBeNull();
+    expect(validatePostalCode("75002", "CH")).not.toBeNull();
   });
 });
 
