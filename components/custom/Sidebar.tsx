@@ -81,7 +81,7 @@ export const Sidebar = () => {
   ];
 
   return (
-    <div className="fixed top-14 bottom-0 left-0 z-30 w-20 bg-[#0a0e1a] border-r border-ui-text flex flex-col justify-between md:flex shadow-2xl">
+    <div className="fixed top-14 bottom-0 left-0 z-30 w-20 bg-[#0a0e1a] border-r border-ui-text hidden flex-col justify-between md:flex shadow-2xl">
       <div className="p-2 py-4 flex flex-col items-center space-y-5 w-full">
         <div className="text-center text-[9px] font-extrabold text-ui-textSubtle uppercase tracking-widest mb-1">
           Espaces

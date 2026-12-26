@@ -22,6 +22,7 @@ import { AmendmentTermsDialog } from "../amendments/components/AmendmentTermsDia
 import { ConfirmLetterSentDialog } from "../letters/components/ConfirmLetterSentDialog";
 import { ESendingMethod } from "@/src/types/deadlineLetterTypes";
 import { TCloseMode } from "@/src/model/entities";
+import { useIsDesktop } from "@/src/helpers/useIsDesktop";
 
 // Page ouverte depuis un email de rappel: /fr/deadlines/{id}
 //   ?action=letter -> ouvre la préparation de la lettre
@@ -31,6 +32,7 @@ export const DeadlineDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const action = useSearchParams().get("action");
   const { isReadOnly } = useSubscriptionAccess();
+  const isDesktop = useIsDesktop();
 
   // Ouvertes et clôturées: le lien d'un email peut viser une échéance déjà traitée
   const {
@@ -83,22 +85,25 @@ export const DeadlineDetailPage = () => {
   const canLetter = !isReadOnly && isOpen && canPrepareDocuments(deadline);
   const canClose = !isReadOnly && isOpen;
 
+  // La lettre se prépare sur un grand écran: son éditeur n'existe pas sur mobile
   const shouldOpenLetter =
-    action === "letter" && !isActionDismissed && canLetter;
+    action === "letter" && !isActionDismissed && canLetter && isDesktop;
   const shouldOpenClose = action === "done" && !isActionDismissed && canClose;
 
   // L'action demandée par le lien n'est plus possible: on l'explique
   const unavailableMessage = isActionDismissed
     ? null
-    : action === "letter" && !canLetter
-      ? isReadOnly
-        ? "Votre abonnement ne permet pas de préparer une lettre."
-        : "Aucune lettre à préparer : l'échéance est traitée ou un document est déjà en cours."
-      : action === "done" && !canClose
+    : action === "letter" && canLetter && !isDesktop
+      ? "La lettre se prépare sur ordinateur. Rouvrez ce lien depuis un écran plus large."
+      : action === "letter" && !canLetter
         ? isReadOnly
-          ? "Votre abonnement ne permet pas de modifier cette échéance."
-          : "Cette échéance est déjà clôturée."
-        : null;
+          ? "Votre abonnement ne permet pas de préparer une lettre."
+          : "Aucune lettre à préparer : l'échéance est traitée ou un document est déjà en cours."
+        : action === "done" && !canClose
+          ? isReadOnly
+            ? "Votre abonnement ne permet pas de modifier cette échéance."
+            : "Cette échéance est déjà clôturée."
+          : null;
 
   const handleReopen = async (target: IDeadlineResponse) => {
     try {
@@ -113,7 +118,7 @@ export const DeadlineDetailPage = () => {
   };
 
   return (
-    <div className="p-8 w-full mx-auto space-y-6 flex-1 bg-ui-bg/50">
+    <div className="p-4 sm:p-8 w-full mx-auto space-y-6 flex-1 bg-ui-bg/50">
       <Link
         href="/fr/deadlines"
         className="inline-flex items-center gap-2 text-sm font-semibold text-ui-textSubtle hover:text-ui-brand transition-colors"

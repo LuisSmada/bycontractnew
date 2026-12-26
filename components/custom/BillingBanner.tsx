@@ -120,7 +120,7 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
         >
           <div
             className={cn(
-              "w-full border-b px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all",
+              "w-full border-b px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all",
               bannerConfig.color,
             )}
           >

@@ -176,11 +176,11 @@ export const DeadlinesPage = () => {
   return (
     <div
       id="view-deadlines"
-      className="p-8 w-full mx-auto space-y-8 flex-1 overflow-y-auto custom-scrollbar bg-ui-bg/50"
+      className="p-4 sm:p-8 w-full mx-auto space-y-6 sm:space-y-8 flex-1 overflow-y-auto custom-scrollbar bg-ui-bg/50"
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight font-display text-ui-text">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight font-display text-ui-text">
             Échéances
           </h1>
           <p className="text-sm text-ui-textSubtle mt-1">
@@ -188,7 +188,7 @@ export const DeadlinesPage = () => {
             ou l&apos;avenant, puis marquez l&apos;échéance comme traitée.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={() => setIsCalendarOpen(true)}
             className="bg-white border border-ui-separator text-ui-text/80 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 hover:bg-ui-bg transition-colors"

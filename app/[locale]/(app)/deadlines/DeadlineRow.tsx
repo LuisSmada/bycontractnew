@@ -37,6 +37,7 @@ import {
   URGENCY_STYLES,
 } from "./deadlineDisplay";
 import { IRowMenuItem, TCloseMode } from "@/src/model/entities";
+import { useIsDesktop } from "@/src/helpers/useIsDesktop";
 
 interface IDeadlineRow {
   deadline: IDeadlineResponse;
@@ -63,6 +64,7 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
   onReopen,
 }) => {
   const router = useRouter();
+  const isDesktop = useIsDesktop();
   const isOpen = deadline.status === "OPEN";
   const styles = isOpen
     ? URGENCY_STYLES[deadline.urgency ?? "LATER"]
@@ -78,14 +80,16 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
   // Lettre envoyée hors délai: l'échéance reste ouverte, clôture manuelle
   const isReadyToClose = isLateSentLetter(deadline);
 
-  const menuItems: IRowMenuItem[] = [
-    {
+  const menuItems: IRowMenuItem[] = [];
+  // Le contrat, les lettres et les avenants s'ouvrent sur un grand écran seulement
+  if (isDesktop) {
+    menuItems.push({
       key: "contract",
       icon: Eye,
       label: "Ouvrir le contrat",
       onClick: openContract,
-    },
-  ];
+    });
+  }
   if (isOpen && canWrite) {
     if (!isReadyToClose) {
       menuItems.push({
@@ -117,7 +121,7 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
       : null;
 
   return (
-    <div className="p-5 flex items-center justify-between gap-4 transition-colors hover:bg-ui-bg/80">
+    <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-ui-bg/80">
       <div className="flex items-center gap-4 min-w-0">
         <div
           className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 border ${styles.badge}`}
@@ -190,8 +194,8 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-6 shrink-0">
-        <div className="text-right hidden sm:block">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 sm:shrink-0">
+        <div className="sm:text-right">
           {isOpen ? (
             <p className={`text-xs font-bold ${styles.text}`}>
               {describeDaysLeft(deadline.daysLeft)}
@@ -214,8 +218,8 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {isOpen && canWrite && canPrepareDocuments(deadline) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {isDesktop && isOpen && canWrite && canPrepareDocuments(deadline) && (
             <>
               <Button
                 onClick={() => onPrepareLetter(deadline)}
@@ -234,7 +238,7 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
             </>
           )}
 
-          {linkedDocument && (
+          {isDesktop && linkedDocument && (
             <Button
               onClick={() => router.push(linkedDocument.href)}
               className={`px-4 py-2 text-xs font-bold rounded-lg shadow-sm cursor-pointer ${
@@ -254,6 +258,16 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
             >
               <Send className="w-3.5 h-3.5" />
               Confirmer l&apos;envoi
+            </Button>
+          )}
+
+          {!isDesktop && isOpen && canWrite && !isReadyToClose && (
+            <Button
+              onClick={() => onClose(deadline, "done")}
+              className="px-4 py-2 text-xs font-bold rounded-lg shadow-sm cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Marquer comme traitée
             </Button>
           )}
 
@@ -278,20 +292,32 @@ export const DeadlineRow: FC<IDeadlineRow> = ({
             </Button>
           )}
 
-          {isOpen && !linkedDocument && !canPrepareDocuments(deadline) && (
-            <Button
-              onClick={openContract}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors shadow-sm cursor-pointer ${URGENCY_STYLES[deadline.urgency ?? "LATER"].action}`}
-            >
-              Ouvrir le contrat
-            </Button>
-          )}
+          {isDesktop &&
+            isOpen &&
+            !linkedDocument &&
+            !canPrepareDocuments(deadline) && (
+              <Button
+                onClick={openContract}
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors shadow-sm cursor-pointer ${URGENCY_STYLES[deadline.urgency ?? "LATER"].action}`}
+              >
+                Ouvrir le contrat
+              </Button>
+            )}
 
-          <RowActionsMenu
-            documentName={deadline.contractName}
-            items={menuItems}
-          />
+          {menuItems.length > 0 && (
+            <RowActionsMenu
+              documentName={deadline.contractName}
+              items={menuItems}
+            />
+          )}
         </div>
+
+        {!isDesktop && isOpen && (
+          <p className="text-[11px] text-ui-textSubtle leading-snug">
+            Pour ouvrir le contrat ou préparer une lettre ou un avenant,
+            utilisez un ordinateur.
+          </p>
+        )}
       </div>
     </div>
   );

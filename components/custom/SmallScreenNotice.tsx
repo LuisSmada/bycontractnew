@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 // Affiché sous 768 px à la place de l'espace connecté
 export const SmallScreenNotice = () => (
@@ -20,5 +21,11 @@ export const SmallScreenNotice = () => (
         lien depuis un écran plus large pour retrouver vos contrats.
       </p>
     </div>
+    <Link
+      href="/fr/deadlines"
+      className="primary-button w-full max-w-xs justify-center text-center py-2"
+    >
+      Voir mes échéances
+    </Link>
   </div>
 );

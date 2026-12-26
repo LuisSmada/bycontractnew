@@ -103,7 +103,7 @@ export const Topbar = () => {
   const badge = getBillingBadge();
 
   return (
-    <div className="fixed top-0 left-0 right-0 h-14 bg-[#0a0e1a] border-b border-ui-text flex items-center justify-between px-6 z-40 shadow-md">
+    <div className="fixed top-0 left-0 right-0 h-14 bg-[#0a0e1a] border-b border-ui-text flex items-center justify-between px-4 sm:px-6 z-40 shadow-md">
       <Image src={"/svg/BYC_white.svg"} alt="BYC Logo" width={53} height={53} />
 
       {/* <motion.div
@@ -137,7 +137,7 @@ export const Topbar = () => {
         </span>
       </motion.div> */}
 
-      <div className="flex space-x-5 justify-between items-center">
+      <div className="flex space-x-3 sm:space-x-5 justify-between items-center">
         <div
           className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold tracking-wide uppercase transition-colors cursor-default ${badge.style}`}
         >

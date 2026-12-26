@@ -8,12 +8,14 @@ import { Topbar } from "@/components/custom/Topbar";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { useAppDispatch } from "@/src/store/reduxHooks";
 import { setCurrentUser } from "@/src/store/slices/applicationSlice/applicationSlice";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
 import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
 import { buildLoginUrl } from "@/src/helpers/redirect";
 import { identifyUser } from "@/src/lib/monitoring";
+import { isMobileFriendlyPath } from "@/src/helpers/mobileRoutes";
+import { cn } from "@/lib/utils";
 import { GuidedTourProvider } from "@/components/custom/GuidedTour";
 import { SmallScreenNotice } from "@/components/custom/SmallScreenNotice";
 import { TermsGate } from "./TermsConsentDialog";
@@ -24,12 +26,14 @@ interface IAppLayoutContent {
 
 export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
   const router = useRouter();
+  const pathname = usePathname();
   const dispatch = useAppDispatch();
 
   const { data: user, isLoading, isError } = useGetCurrentUserQuery();
   const { data: subscriptionData } = useGetSubscriptionStatusQuery();
 
   const isSuperAdmin = user?.role === EUserRole.SUPER_ADMIN;
+  const isMobileFriendly = isMobileFriendlyPath(pathname);
 
   useEffect(() => {
     // Si la requête s'arrête et qu'elle est en erreur (ex: cookie expiré ou absent)
@@ -69,8 +73,8 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
           userId={user.id}
           canAutoStart={!isSuperAdmin && user.termsUpToDate !== false}
         >
-          <SmallScreenNotice />
-          <div className="hidden md:block">
+          {!isMobileFriendly && <SmallScreenNotice />}
+          <div className={cn(!isMobileFriendly && "hidden md:block")}>
             <div className="min-h-screen flex bg-ui-bg flex-col relative overflow-x-hidden">
               <Topbar />
               <Sidebar />
