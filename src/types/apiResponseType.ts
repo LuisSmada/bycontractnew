@@ -344,6 +344,27 @@ export interface INotificationPreferences {
   reminderOffsetsDays: number[];
 }
 
+// ------------------VISITE GUIDÉE (GET /auth/me et PUT /users/me/onboarding-tour)------------------------//
+export enum EOnboardingTourStatus {
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  SKIPPED = "SKIPPED",
+}
+
+export interface IOnboardingTour {
+  status: EOnboardingTourStatus;
+  // Date ISO sans fuseau, null tant que le statut est PENDING
+  completedAt: string | null;
+  // Dernière étape affichée (1 à 6), null si rien n'a été envoyé
+  lastStep: number | null;
+}
+
+export interface IUpdateOnboardingTourRequest {
+  status: EOnboardingTourStatus.COMPLETED | EOnboardingTourStatus.SKIPPED;
+  // Absent = l'ancienne étape est effacée
+  lastStep?: number;
+}
+
 // ------------------SUBSCRIPTION ------------------------//
 export interface ICheckoutPaymentRequest {
   idPrice: string;

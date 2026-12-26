@@ -3,7 +3,10 @@ import {
   computeCardPosition,
   isTourCompleted,
   markTourCompleted,
+  shouldAutoStartTour,
+  shouldReportTourResult,
 } from "./guidedTour";
+import { EOnboardingTourStatus } from "../types/apiResponseType";
 
 const card = { width: 300, height: 160 };
 const viewport = { width: 1200, height: 800 };
@@ -39,5 +42,34 @@ describe("suivi de la visite", () => {
     markTourCompleted("u1");
     expect(isTourCompleted("u1")).toBe(true);
     expect(isTourCompleted("u2")).toBe(false);
+  });
+});
+
+describe("statut de la visite côté compte", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("ne démarre que pour un compte en attente", () => {
+    expect(shouldAutoStartTour(EOnboardingTourStatus.PENDING, "u1")).toBe(true);
+    expect(shouldAutoStartTour(EOnboardingTourStatus.COMPLETED, "u1")).toBe(
+      false,
+    );
+    expect(shouldAutoStartTour(EOnboardingTourStatus.SKIPPED, "u1")).toBe(
+      false,
+    );
+  });
+
+  it("ne relance pas la visite si l'enregistrement a échoué", () => {
+    markTourCompleted("u1");
+    expect(shouldAutoStartTour(EOnboardingTourStatus.PENDING, "u1")).toBe(
+      false,
+    );
+  });
+
+  it("n'écrase pas un statut déjà enregistré par une visite relancée", () => {
+    const { COMPLETED, SKIPPED, PENDING } = EOnboardingTourStatus;
+    expect(shouldReportTourResult(PENDING, SKIPPED)).toBe(true);
+    expect(shouldReportTourResult(SKIPPED, COMPLETED)).toBe(true);
+    expect(shouldReportTourResult(COMPLETED, SKIPPED)).toBe(false);
+    expect(shouldReportTourResult(COMPLETED, COMPLETED)).toBe(false);
   });
 });

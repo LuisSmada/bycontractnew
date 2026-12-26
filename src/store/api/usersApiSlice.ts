@@ -1,8 +1,11 @@
 import { IUser } from "@/src/model/entities";
 import { apiSlice } from "./apiSlice";
+import { authApiSlice } from "./authApiSlice";
 import {
   IChangePasswordRequest,
   INotificationPreferences,
+  IOnboardingTour,
+  IUpdateOnboardingTourRequest,
   IUpdateUserRequest,
   IUserDetails,
 } from "@/src/types/apiResponseType";
@@ -66,6 +69,34 @@ export const userApiSlice = apiSlice.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    // Idempotent: la dernière valeur envoyée remplace la précédente. La réponse
+    // est rangée dans le cache de /auth/me pour ne pas relancer la visite.
+    updateOnboardingTour: builder.mutation<
+      IOnboardingTour,
+      IUpdateOnboardingTourRequest
+    >({
+      query: (request) => ({
+        url: "/users/me/onboarding-tour",
+        method: "PUT",
+        body: request,
+      }),
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            authApiSlice.util.updateQueryData(
+              "getCurrentUser",
+              undefined,
+              (user) => {
+                user.onboardingTour = data;
+              },
+            ),
+          );
+        } catch {
+          // Le suivi local de la visite prend le relais
+        }
+      },
+    }),
   }),
   overrideExisting: true,
 });
@@ -79,4 +110,5 @@ export const {
   useUpdateUserMutation,
   useChangePasswordMutation,
   useDeleteUserMutation,
+  useUpdateOnboardingTourMutation,
 } = userApiSlice;

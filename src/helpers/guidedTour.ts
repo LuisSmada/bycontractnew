@@ -1,4 +1,5 @@
 import { IGuidedTourStep, TTourPlacement } from "../model/entities";
+import { EOnboardingTourStatus } from "../types/apiResponseType";
 
 interface IBox {
   top: number;
@@ -81,6 +82,24 @@ export const markTourCompleted = (userId: string): void => {
     // Sans stockage, la visite restera disponible via le bouton Visite
   }
 };
+
+// Le statut du compte fait foi; le suivi local évite de relancer la visite si l'enregistrement a échoué
+export const shouldAutoStartTour = (
+  status: EOnboardingTourStatus | undefined,
+  userId: string,
+): boolean =>
+  (status === undefined || status === EOnboardingTourStatus.PENDING) &&
+  !isTourCompleted(userId);
+
+// Une visite relancée à la main ne doit pas écraser un statut déjà enregistré
+export const shouldReportTourResult = (
+  current: EOnboardingTourStatus | undefined,
+  result: EOnboardingTourStatus.COMPLETED | EOnboardingTourStatus.SKIPPED,
+): boolean =>
+  current === undefined ||
+  current === EOnboardingTourStatus.PENDING ||
+  (current === EOnboardingTourStatus.SKIPPED &&
+    result === EOnboardingTourStatus.COMPLETED);
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), Math.max(min, max));

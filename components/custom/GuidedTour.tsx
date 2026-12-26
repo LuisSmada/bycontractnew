@@ -19,9 +19,12 @@ import {
   TOUR_ORIGIN_PATH,
   TOUR_STEPS,
   computeCardPosition,
-  isTourCompleted,
   markTourCompleted,
+  shouldAutoStartTour,
+  shouldReportTourResult,
 } from "@/src/helpers/guidedTour";
+import { useUpdateOnboardingTourMutation } from "@/src/store/api/usersApiSlice";
+import { EOnboardingTourStatus } from "@/src/types/apiResponseType";
 
 interface IBox {
   top: number;
@@ -36,6 +39,7 @@ interface IGuidedTourContext {
 
 interface IGuidedTourProvider {
   userId: string;
+  onboardingStatus: EOnboardingTourStatus | undefined;
   canAutoStart: boolean;
   children: ReactNode;
 }
@@ -302,10 +306,12 @@ const TourOverlay: FC<ITourOverlay> = ({
 
 export const GuidedTourProvider: FC<IGuidedTourProvider> = ({
   userId,
+  onboardingStatus,
   canAutoStart,
   children,
 }) => {
   const router = useRouter();
+  const [updateOnboardingTour] = useUpdateOnboardingTourMutation();
   const pathname = usePathname();
   const [stepIndex, setStepIndex] = useState<number | null>(null);
   const originPath = useRef(TOUR_ORIGIN_PATH);
@@ -319,21 +325,47 @@ export const GuidedTourProvider: FC<IGuidedTourProvider> = ({
     setStepIndex(0);
   }, [pathname]);
 
-  const finish = useCallback(() => {
-    markTourCompleted(userId);
-    setStepIndex(null);
-    lastOpenedStepId.current = null;
-    if (pathname !== originPath.current) {
-      router.push(originPath.current);
-    }
-  }, [pathname, router, userId]);
+  const finish = useCallback(
+    (
+      result: EOnboardingTourStatus.COMPLETED | EOnboardingTourStatus.SKIPPED,
+    ) => {
+      markTourCompleted(userId);
+      if (
+        stepIndex !== null &&
+        shouldReportTourResult(onboardingStatus, result)
+      ) {
+        // Un échec n'est pas bloquant: le suivi local évite de relancer la visite
+        updateOnboardingTour({ status: result, lastStep: stepIndex + 1 })
+          .unwrap()
+          .catch(() => undefined);
+      }
+      setStepIndex(null);
+      lastOpenedStepId.current = null;
+      if (pathname !== originPath.current) {
+        router.push(originPath.current);
+      }
+    },
+    [
+      onboardingStatus,
+      pathname,
+      router,
+      stepIndex,
+      updateOnboardingTour,
+      userId,
+    ],
+  );
+
+  const skip = useCallback(
+    () => finish(EOnboardingTourStatus.SKIPPED),
+    [finish],
+  );
 
   const next = useCallback(() => {
     if (stepIndex === null) {
       return;
     }
     if (stepIndex >= TOUR_STEPS.length - 1) {
-      finish();
+      finish(EOnboardingTourStatus.COMPLETED);
     } else {
       setStepIndex(stepIndex + 1);
     }
@@ -353,7 +385,7 @@ export const GuidedTourProvider: FC<IGuidedTourProvider> = ({
       pathname !== TOUR_ORIGIN_PATH ||
       // L'application est masquée sous 768 px: inutile de lancer la visite
       !window.matchMedia("(min-width: 768px)").matches ||
-      isTourCompleted(userId)
+      !shouldAutoStartTour(onboardingStatus, userId)
     ) {
       return;
     }
@@ -362,7 +394,7 @@ export const GuidedTourProvider: FC<IGuidedTourProvider> = ({
       setStepIndex(0);
     }, 800);
     return () => clearTimeout(timer);
-  }, [canAutoStart, pathname, stepIndex, userId]);
+  }, [canAutoStart, onboardingStatus, pathname, stepIndex, userId]);
 
   // Une seule ouverture par étape, pour ne pas boucler si la page redirige
   useEffect(() => {
@@ -392,7 +424,7 @@ export const GuidedTourProvider: FC<IGuidedTourProvider> = ({
             pathname={pathname}
             onNext={next}
             onPrevious={previous}
-            onClose={finish}
+            onClose={skip}
           />,
           document.body,
         )}

@@ -71,6 +71,7 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
       <NavigationGuardProvider>
         <GuidedTourProvider
           userId={user.id}
+          onboardingStatus={user.onboardingTour?.status}
           canAutoStart={!isSuperAdmin && user.termsUpToDate !== false}
         >
           {!isMobileFriendly && <SmallScreenNotice />}

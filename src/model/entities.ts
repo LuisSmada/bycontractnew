@@ -3,6 +3,7 @@ import type {
   ICompany,
   IFindContractResponse,
   IFindTemplate,
+  IOnboardingTour,
   IParticularStakeholder,
 } from "../types/apiResponseType";
 
@@ -58,6 +59,7 @@ export interface IUser {
   // Renvoyés par GET /auth/me: faux = les CGU ont changé depuis la dernière acceptation
   termsUpToDate?: boolean;
   currentTermsVersion?: string;
+  onboardingTour?: IOnboardingTour;
 }
 
 export interface IMainContactCompany {
