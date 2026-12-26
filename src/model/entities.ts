@@ -275,3 +275,18 @@ export type TContractEditorDocument =
   TContractEditorTemplate | TContractEditorContract;
 
 export type TStakeholder = ICompany | IParticularStakeholder;
+
+// ------------------VISITE GUIDÉE------------------------//
+
+export type TTourPlacement = "right" | "bottom" | "left" | "top" | "center";
+
+export interface IGuidedTourStep {
+  id: string;
+  title: string;
+  body: string;
+  // Valeur de l'attribut data-tour de l'élément à mettre en avant; absent = carte centrée
+  target?: string;
+  // Page à ouvrir avant d'afficher l'étape
+  path?: string;
+  placement: TTourPlacement;
+}

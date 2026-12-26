@@ -12,16 +12,19 @@ import {
   Settings,
   LayoutTemplate,
   LifeBuoy,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils"; // Utilitaire de fusion de classes standard Shadcn
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { SupportDialog } from "./SupportDialog";
+import { useGuidedTour } from "./GuidedTour";
 
 export const Sidebar = () => {
   const pathname = usePathname();
   const router = useGuardedRouter();
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const { start: startTour } = useGuidedTour();
 
   const entries = [
     {
@@ -92,6 +95,7 @@ export const Sidebar = () => {
             <div key={entry.id} className="relative group/tooltip w-full">
               <Tooltip>
                 <TooltipTrigger
+                  data-tour={`sidebar-${entry.id}`}
                   onClick={() => router.push(entry.path)}
                   className={cn(
                     "w-full flex flex-col items-center justify-center gap-1.5 p-3 h-auto rounded-xl transition-all duration-200 text-center cursor-pointer relative",
@@ -138,7 +142,25 @@ export const Sidebar = () => {
         })}
       </div>
 
-      <div className="p-2 pb-4 w-full">
+      <div className="p-2 pb-4 w-full space-y-1">
+        <Tooltip>
+          <TooltipTrigger
+            data-tour="sidebar-tour"
+            onClick={startTour}
+            className="w-full flex flex-col items-center justify-center gap-1.5 p-3 h-auto rounded-xl transition-all duration-200 text-center cursor-pointer bg-transparent text-ui-textSubtle/80 hover:text-white hover:bg-white/5"
+          >
+            <Compass className="w-5 h-5" />
+            <span className="text-[10px] font-medium tracking-wide leading-none">
+              Visite
+            </span>
+          </TooltipTrigger>
+          <TooltipContent
+            side="right"
+            className="bg-ui-text text-white text-xs px-2.5 py-1.5 left-5"
+          >
+            Revoir la visite guidée
+          </TooltipContent>
+        </Tooltip>
         <Tooltip>
           <TooltipTrigger
             onClick={() => setIsSupportOpen(true)}

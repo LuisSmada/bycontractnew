@@ -100,6 +100,7 @@ export const ContractEditorContextBar: FC<IContractEditorContextBar> = ({
 
         {!isLocked && (
           <Button
+            data-tour="editor-save"
             className="px-4 py-1.5 bg-ui-brand hover:bg-ui-brandHover text-white text-xs font-bold rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2"
             onClick={onRequestSave}
             disabled={

@@ -38,6 +38,7 @@ export const CreateDocumentDropdown: FC<ICreateDocumentDropdown> = ({
       {/* style button */}
       {/* shadow-lg shadow-ui-brand/10 hover:shadow-ui-brand/25 */}
       <DropdownMenuTrigger
+        data-tour="create-document"
         disabled={isReadOnly}
         title={
           isReadOnly
