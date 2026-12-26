@@ -15,6 +15,7 @@ import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
 import { buildLoginUrl } from "@/src/helpers/redirect";
 import { identifyUser } from "@/src/lib/monitoring";
 import { GuidedTourProvider } from "@/components/custom/GuidedTour";
+import { SmallScreenNotice } from "@/components/custom/SmallScreenNotice";
 import { TermsGate } from "./TermsConsentDialog";
 
 interface IAppLayoutContent {
@@ -68,15 +69,18 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
           userId={user.id}
           canAutoStart={!isSuperAdmin && user.termsUpToDate !== false}
         >
-          <div className="min-h-screen flex bg-ui-bg flex-col relative overflow-x-hidden">
-            <Topbar />
-            <Sidebar />
+          <SmallScreenNotice />
+          <div className="hidden md:block">
+            <div className="min-h-screen flex bg-ui-bg flex-col relative overflow-x-hidden">
+              <Topbar />
+              <Sidebar />
 
-            <div className="flex flex-1 flex-col w-full md:pl-20 pt-14">
-              {!isSuperAdmin && subscriptionData && (
-                <BillingBanner subscriptionData={subscriptionData} />
-              )}
-              <main className="flex-1 w-full">{children}</main>
+              <div className="flex flex-1 flex-col w-full md:pl-20 pt-14">
+                {!isSuperAdmin && subscriptionData && (
+                  <BillingBanner subscriptionData={subscriptionData} />
+                )}
+                <main className="flex-1 w-full">{children}</main>
+              </div>
             </div>
           </div>
         </GuidedTourProvider>

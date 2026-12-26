@@ -10,7 +10,7 @@ interface IPublicLayoutContent {
 
 export const PublicLayoutContent: FC<IPublicLayoutContent> = ({ children }) => {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-ui-bg">
+    <div className="flex h-dvh w-full overflow-hidden bg-ui-bg">
       <div className="hidden lg:flex flex-1 flex-col items-center justify-center pt-24 bg-ui-bg">
         <div className="mb-12">
           <Image

@@ -37,8 +37,8 @@ const LEGAL_LINKS = [
 
 // Page publique (hors espace connecté) pour pouvoir être lue avant l'inscription
 export const LegalLayout: FC<ILegalLayout> = ({ title, sections }) => (
-  <main className="min-h-screen bg-ui-bg px-6 py-12">
-    <article className="mx-auto max-w-3xl rounded-2xl border border-ui-separator bg-white p-8 shadow-sm space-y-6">
+  <main className="min-h-screen bg-ui-bg px-4 py-8 sm:px-6 sm:py-12">
+    <article className="mx-auto max-w-3xl rounded-2xl border border-ui-separator bg-white p-5 sm:p-8 shadow-sm space-y-6">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-ui-text">
           {title}

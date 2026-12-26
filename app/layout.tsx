@@ -49,13 +49,8 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <div className="flex items-center justify-center md:hidden w-screen h-screen text-ui-text font-bold text-2xl">
-          Allez sur un écran adapté !
-        </div>
         <Toaster />
-        <TooltipProvider>
-          <div className="hidden md:inline">{children}</div>
-        </TooltipProvider>
+        <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>
   );

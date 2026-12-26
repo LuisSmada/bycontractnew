@@ -76,7 +76,7 @@ export const ResetPasswordPage = () => {
 
   if (!token) {
     return (
-      <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-center relative">
+      <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-start md:justify-center relative overflow-y-auto">
         <div className="flex flex-col w-full max-w-sm">
           <h1 className="text-2xl font-bold text-ui-text mb-2">
             Lien invalide
@@ -97,7 +97,7 @@ export const ResetPasswordPage = () => {
   }
 
   return (
-    <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-center relative overflow-y-auto custom-scrollbar ">
+    <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-start md:justify-center relative overflow-y-auto custom-scrollbar ">
       <div className="mb-10">
         <Image
           src={"/svg/BYC.svg"}

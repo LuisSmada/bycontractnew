@@ -6,7 +6,7 @@ import Image from "next/image";
 
 export const LoginPageClient = () => {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-ui-bg">
+    <div className="flex h-dvh w-full overflow-hidden bg-ui-bg">
       <div className="hidden lg:flex w-2/3 flex-col items-center justify-center pt-24 bg-ui-bg">
         <div className="mb-12">
           <Image

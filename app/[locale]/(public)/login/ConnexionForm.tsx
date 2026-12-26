@@ -80,7 +80,7 @@ export const ConnexionForm = () => {
     hasError ? "border-red-500" : "";
 
   return (
-    <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-center relative overflow-y-auto custom-scrollbar">
+    <div className="flex w-full h-full flex-col px-8 py-12 md:px-16 md:py-10 justify-start md:justify-center relative overflow-y-auto custom-scrollbar">
       <div className="mb-10">
         <Image
           src={"/svg/BYC.svg"}
