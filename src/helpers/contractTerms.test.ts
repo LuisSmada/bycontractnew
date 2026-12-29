@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateContractTerms } from "./contractTerms";
+import {
+  getMissingRequiredFields,
+  hasStoredValue,
+  validateContractTerms,
+} from "./contractTerms";
+import { getContractFieldRules } from "./contractTypes";
+import { EContractType } from "../model/entities";
 
 describe("validateContractTerms", () => {
   it("accepte un contrat cohérent ou un brouillon sans dates ni montant", () => {
@@ -60,5 +66,45 @@ describe("validateContractTerms", () => {
     expect(validateContractTerms({ name: "x", noticePeriodDays: 0 })).toEqual(
       {},
     );
+  });
+});
+
+describe("règles selon le type de contrat", () => {
+  const nda = getContractFieldRules(EContractType.NDA);
+  const cdd = getContractFieldRules(EContractType.CDD);
+
+  it("ne contrôle pas un champ masqué", () => {
+    expect(
+      validateContractTerms({ name: "x", noticePeriodDays: 99999 }, nda),
+    ).toEqual({});
+    expect(
+      validateContractTerms({ name: "x", noticePeriodDays: 99999 })
+        .noticePeriodDays,
+    ).toBeDefined();
+  });
+
+  it("liste les champs obligatoires encore vides, avec leur libellé", () => {
+    expect(getMissingRequiredFields({ expirationDate: null }, cdd)).toEqual([
+      "Date de fin du CDD",
+    ]);
+    expect(
+      getMissingRequiredFields({ expirationDate: "2027-01-01" }, cdd),
+    ).toEqual([]);
+    expect(getMissingRequiredFields({}, nda)).toEqual([]);
+  });
+
+  it("repère une valeur conservée, sans compter zéro ni « non »", () => {
+    expect(hasStoredValue("noticePeriodDays", { noticePeriodDays: 30 })).toBe(
+      true,
+    );
+    expect(hasStoredValue("noticePeriodDays", { noticePeriodDays: 0 })).toBe(
+      false,
+    );
+    expect(hasStoredValue("value", { value: "0.00" })).toBe(false);
+    expect(hasStoredValue("value", { value: "1200" })).toBe(true);
+    expect(hasStoredValue("autoRenew", { autoRenew: false })).toBe(false);
+    expect(
+      hasStoredValue("expirationDate", { expirationDate: "2027-01-01" }),
+    ).toBe(true);
   });
 });

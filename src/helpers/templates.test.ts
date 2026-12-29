@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EUserRole } from "../model/entities";
-import { canModifyTemplate, isGlobalTemplate } from "./templates";
+import {
+  canModifyTemplate,
+  canSeeTemplateDates,
+  isGlobalTemplate,
+} from "./templates";
 
 describe("canModifyTemplate", () => {
   it("suit le champ editable calculé par le back", () => {
@@ -26,5 +30,17 @@ describe("isGlobalTemplate", () => {
     expect(isGlobalTemplate({ scope: "GLOBAL" })).toBe(true);
     expect(isGlobalTemplate({ scope: "USER" })).toBe(false);
     expect(isGlobalTemplate({})).toBe(false);
+  });
+});
+
+describe("canSeeTemplateDates", () => {
+  it("cache les dates d'un modèle BYCONTRACT aux utilisateurs", () => {
+    expect(canSeeTemplateDates({ scope: "GLOBAL" }, false)).toBe(false);
+    expect(canSeeTemplateDates({ scope: "GLOBAL" }, true)).toBe(true);
+  });
+
+  it("garde les dates des modèles personnels et non enregistrés", () => {
+    expect(canSeeTemplateDates({ scope: "USER" }, false)).toBe(true);
+    expect(canSeeTemplateDates({}, false)).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArchiveRestore, Ban, FileSignature, Send, Undo2 } from "lucide-react";
 import {
+  EContractFieldMode,
   EContractStatus,
   TTableDocumentType,
   IDocumentRowAction,
@@ -32,7 +33,11 @@ import { isContractAtRisk } from "@/src/helpers/deadlines";
 import { sanitizeDate } from "@/src/helpers/generic";
 import { formatMoney } from "@/src/helpers/currency";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
-import { operationSuccess } from "@/src/utils/operationsToasts";
+import {
+  operationSuccess,
+  operationWarning,
+} from "@/src/utils/operationsToasts";
+import { getMissingRequiredFields } from "@/src/helpers/contractTerms";
 import { CreateDocumentDropdown } from "./components/CreateDocumentDropdown";
 import { TemplateSelectionDialog } from "./components/TemplateSelectionDialog";
 import { MarkAsSignedDialog } from "./components/MarkAsSignedDialog";
@@ -40,7 +45,10 @@ import { SendForSignatureDialog } from "./components/SendForSignatureDialog";
 import { TerminateContractDialog } from "./components/TerminateContractDialog";
 import { CancelTerminationDialog } from "./components/CancelTerminationDialog";
 import { getDefaultSigner } from "@/src/helpers/signature";
-import { getContractTypeLabel } from "@/src/helpers/contractTypes";
+import {
+  getContractFieldRules,
+  getContractTypeLabel,
+} from "@/src/helpers/contractTypes";
 import { DocumentsListView } from "./components/DocumentsListView";
 import { downloadContractPdf } from "./downloadContractPdf";
 
@@ -272,6 +280,20 @@ export const ContractsPage = () => {
         icon: Send,
         title: isResend ? "Renvoyer en signature" : "Envoyer en signature",
         onClick: () => {
+          const listed = contracts?.find((c) => c.id === contract.id);
+          // La liste ne renvoie pas la date d'effet: le back contrôle ce champ
+          const missing = listed
+            ? getMissingRequiredFields(listed, {
+                ...getContractFieldRules(listed.type, contractTypes),
+                effectiveDate: { mode: EContractFieldMode.OPTIONAL },
+              })
+            : [];
+          if (missing.length > 0) {
+            operationWarning(
+              `Renseignez avant l'envoi en signature : ${missing.join(", ")}.`,
+            );
+            return;
+          }
           setContractToSend(contract);
           setIsSendModalOpened(true);
         },

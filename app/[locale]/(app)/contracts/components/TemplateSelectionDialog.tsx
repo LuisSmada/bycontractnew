@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { sanitizeDate } from "@/src/helpers/generic";
 import { getContractTypeLabel } from "@/src/helpers/contractTypes";
-import { isGlobalTemplate } from "@/src/helpers/templates";
-import { ETemplateStatus } from "@/src/model/entities";
+import { canSeeTemplateDates, isGlobalTemplate } from "@/src/helpers/templates";
+import { ETemplateStatus, EUserRole } from "@/src/model/entities";
+import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { useContractTypes } from "@/src/store/api/contractsSlice";
 import { useGetAllTemplatesQuery } from "@/src/store/api/templatesApiSlice";
 import {
@@ -51,6 +52,8 @@ export const TemplateSelectionDialog = ({
     refetch: refetchTemplates,
   } = useGetAllTemplatesQuery();
   const { types: contractTypes } = useContractTypes();
+  const { data: currentUser } = useGetCurrentUserQuery();
+  const isSuperAdmin = currentUser?.role === EUserRole.SUPER_ADMIN;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTab, setSelectedTab] = useState<TTemplatesTab | null>(null);
@@ -318,10 +321,12 @@ export const TemplateSelectionDialog = ({
                             </>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 -ml-1">
-                          <Clock className="w-3.5 h-3.5 text-ui-textSubtle/80" />
-                          {`Modifié le ${sanitizeDate(template.modifiedAt)}`}
-                        </div>
+                        {canSeeTemplateDates(template, isSuperAdmin) && (
+                          <div className="flex items-center gap-1.5 -ml-1">
+                            <Clock className="w-3.5 h-3.5 text-ui-textSubtle/80" />
+                            {`Modifié le ${sanitizeDate(template.modifiedAt)}`}
+                          </div>
+                        )}
                       </div>
 
                       <div className="w-7 h-7 rounded-full bg-ui-bg border border-ui-separator/60 group-hover:bg-ui-brand group-hover:border-ui-brand flex items-center justify-center transition-all duration-300">

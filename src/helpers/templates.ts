@@ -9,6 +9,13 @@ export const isGlobalTemplate = (template: {
   scope?: TTemplateScope;
 }): boolean => template.scope === "GLOBAL";
 
+// Les dates (création, modification) d'un modèle BYCONTRACT ne sont montrées
+// qu'aux SUPER_ADMIN; les utilisateurs voient seulement leurs modèles datés.
+export const canSeeTemplateDates = (
+  template: { scope?: TTemplateScope },
+  isSuperAdmin: boolean,
+): boolean => !isGlobalTemplate(template) || isSuperAdmin;
+
 // Le back calcule `editable` pour l'utilisateur courant. S'il est absent, un
 // modèle global n'est modifiable que par un SUPER_ADMIN; un modèle pas encore
 // enregistré (sans scope) est modifiable.

@@ -13,6 +13,7 @@ import Subscript from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";
 import { SaveContractDialog } from "@/app/[locale]/(app)/contracts/components/SaveContractDialog";
 import {
+  useContractTypes,
   useCreateContractMutation,
   useCurrentSignatureRequest,
   useUpdateContractMutation,
@@ -56,7 +57,11 @@ import {
   isContractArchived,
   canBeSentForSignature,
 } from "@/src/utils/documentsUtils";
-import { validateContractTerms } from "@/src/helpers/contractTerms";
+import {
+  getMissingRequiredFields,
+  validateContractTerms,
+} from "@/src/helpers/contractTerms";
+import { getContractFieldRules } from "@/src/helpers/contractTypes";
 import { getMediaUrl } from "@/src/helpers/media";
 import { getDefaultSigner } from "@/src/helpers/signature";
 import { useNavigationGuard } from "@/src/navigation/NavigationGuard";
@@ -169,6 +174,7 @@ const ContractEditor = (props: IContractEditor) => {
 
   const { data: currentUser } = useGetCurrentUserQuery();
   assertsNonNullable(currentUser);
+  const { types: contractTypes } = useContractTypes();
 
   const [createContract, { isLoading: isLoadingCreateContract }] =
     useCreateContractMutation();
@@ -316,8 +322,11 @@ const ContractEditor = (props: IContractEditor) => {
     }
     return workingDocument.isTemplate
       ? validateContractTerms({ name: workingDocument.name })
-      : validateContractTerms(workingDocument);
-  }, [workingDocument]);
+      : validateContractTerms(
+          workingDocument,
+          getContractFieldRules(workingDocument.contractType, contractTypes),
+        );
+  }, [workingDocument, contractTypes]);
   // Le nom n'est signalé qu'après une tentative d'enregistrement
   const visibleErrors = hasTriedSave
     ? validationErrors
@@ -458,6 +467,14 @@ const ContractEditor = (props: IContractEditor) => {
     }
   };
 
+  // Champs obligatoires pour ce type de contrat, exigés à l'envoi en signature
+  const missingRequiredFields = savedContract
+    ? getMissingRequiredFields(
+        savedContract,
+        getContractFieldRules(savedContract.contractType, contractTypes),
+      )
+    : [];
+
   const signatureAction: ISignatureAction | null =
     savedContract &&
     !savedContract.archived &&
@@ -472,7 +489,16 @@ const ContractEditor = (props: IContractEditor) => {
           title: isDocumentModified
             ? "Enregistrez vos modifications avant l'envoi : c'est la version enregistrée qui sera signée."
             : undefined,
-          onClick: () => setIsSignatureModalOpened(true),
+          // Un bouton inactif n'expliquerait rien: on avertit au clic
+          onClick: () => {
+            if (missingRequiredFields.length > 0) {
+              operationWarning(
+                `Renseignez avant l'envoi en signature : ${missingRequiredFields.join(", ")}.`,
+              );
+              return;
+            }
+            setIsSignatureModalOpened(true);
+          },
         }
       : null;
 
@@ -680,6 +706,11 @@ const ContractEditor = (props: IContractEditor) => {
             isTemplateLocked={isTemplateLocked}
             termsErrors={visibleErrors}
             hasUnsavedChanges={isDocumentModified}
+            savedContractType={
+              initialDocument && !initialDocument.isTemplate
+                ? initialDocument.contractType
+                : null
+            }
             isSuperAdmin={currentUser.role === EUserRole.SUPER_ADMIN}
             onInsertVariable={(key) =>
               editor?.chain().focus().insertContent(`{{${key}}}`).run()

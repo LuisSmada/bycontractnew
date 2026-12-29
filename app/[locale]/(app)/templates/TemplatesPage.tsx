@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import {
   ETemplateStatus,
+  EUserRole,
   TTableDocumentType,
   IInspectDetail,
 } from "@/src/model/entities";
@@ -15,13 +16,17 @@ import { sanitizeDate } from "@/src/helpers/generic";
 import { getContractTypeLabel } from "@/src/helpers/contractTypes";
 import {
   canModifyTemplate,
+  canSeeTemplateDates,
   isGlobalTemplate,
   TEMPLATE_NO_TYPE,
 } from "@/src/helpers/templates";
 import { CreateDocumentDropdown } from "../contracts/components/CreateDocumentDropdown";
 import { DocumentsListView } from "../contracts/components/DocumentsListView";
 
-const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
+const mapTemplate = (
+  t: ITemplateResponse,
+  isSuperAdmin: boolean,
+): TTableDocumentType => {
   const { tabClass } = sanitizeDocumentStatus(t.status);
 
   return {
@@ -33,7 +38,9 @@ const mapTemplate = (t: ITemplateResponse): TTableDocumentType => {
     archived: t.status === ETemplateStatus.ARCHIVED,
     isAtRisk: false,
     class: tabClass,
-    date: `Créé le ${sanitizeDate(t.createdAt)}`,
+    date: canSeeTemplateDates(t, isSuperAdmin)
+      ? `Créé le ${sanitizeDate(t.createdAt)}`
+      : "-",
     color: "bg-ui-brand/10 text-ui-brandHover",
     author: {
       id: t.author.id,
@@ -58,9 +65,11 @@ export const TemplatesPage = () => {
   const { types: contractTypes } = useContractTypes();
   const { data: currentUser } = useGetCurrentUserQuery();
 
+  const isSuperAdmin = currentUser?.role === EUserRole.SUPER_ADMIN;
+
   const documents = useMemo(
-    () => (templates ?? []).map(mapTemplate),
-    [templates],
+    () => (templates ?? []).map((t) => mapTemplate(t, isSuperAdmin)),
+    [templates, isSuperAdmin],
   );
 
   // Le back calcule `editable`: un modèle global se consulte et s'utilise,
@@ -105,8 +114,12 @@ export const TemplatesPage = () => {
         ? "BYCONTRACT"
         : `${document.author.firstName} ${document.author.lastName}`,
     },
-    { label: "Créé le", value: sanitizeDate(document.createdAt) },
-    { label: "Modifié le", value: sanitizeDate(document.modifiedAt) },
+    ...(document.isGlobal && !isSuperAdmin
+      ? []
+      : [
+          { label: "Créé le", value: sanitizeDate(document.createdAt) },
+          { label: "Modifié le", value: sanitizeDate(document.modifiedAt) },
+        ]),
   ];
 
   return (

@@ -13,6 +13,7 @@ import {
   TCompanyInfos,
 } from "@/src/types/apiResponseType";
 import {
+  EContractFieldMode,
   EContractStatus,
   EContractType,
   TContractEditorContract,
@@ -21,6 +22,8 @@ import {
 } from "@/src/model/entities";
 import { LettersPanel } from "./ContractEditing/LettersPanel";
 import { AmendmentsPanel } from "./ContractEditing/AmendmentsPanel";
+import { canSeeTemplateDates } from "@/src/helpers/templates";
+import { getContractFieldRules } from "@/src/helpers/contractTypes";
 import { TemplateVariablesPanel } from "./ContractEditing/TemplateVariablesPanel";
 import { ContractEndPanel } from "./ContractEditing/ContractEndPanel";
 import { CancelTerminationDialog } from "@/app/[locale]/(app)/contracts/components/CancelTerminationDialog";
@@ -41,6 +44,9 @@ interface IContractEditorSide {
   termsErrors?: Record<string, string>;
   // Modifications non enregistrées: elles bloquent les actions qui rechargent le contrat
   hasUnsavedChanges?: boolean;
+  // Type du contrat à l'ouverture: tant qu'il ne change pas, une valeur déjà
+  // enregistrée dans un champ masqué reste visible
+  savedContractType?: EContractType | null;
   isSuperAdmin: boolean;
   // Insère {{clé}} à la position du curseur dans le texte
   onInsertVariable: (key: string) => void;
@@ -59,6 +65,7 @@ export const ContractEditorSide = ({
   isTemplateLocked,
   termsErrors,
   hasUnsavedChanges = false,
+  savedContractType = null,
   isSuperAdmin,
   onInsertVariable,
 }: IContractEditorSide) => {
@@ -93,6 +100,11 @@ export const ContractEditorSide = ({
 
   const isDocumentContract = !document.isTemplate;
   const isDocumentTemplate = document.isTemplate;
+
+  const fieldRules = getContractFieldRules(
+    document.contractType,
+    contractTypes,
+  );
 
   const isReadOnly =
     isSubscriptionReadOnly ||
@@ -160,6 +172,25 @@ export const ContractEditorSide = ({
             }
             onContractTypeChange={(value: EContractType) => {
               updateContractField("contractType", value);
+              const nextRules = getContractFieldRules(value, contractTypes);
+              const { HIDDEN } = EContractFieldMode;
+              // Nouveau contrat uniquement: on retire les valeurs des champs masqués
+              // par ce type (le back les ignore, et il efface celles d'un contrat
+              // déjà enregistré dont le type change).
+              if (isDocumentContract && !document.id) {
+                if (nextRules.value.mode === HIDDEN) {
+                  updateContractField("value", "");
+                }
+                if (nextRules.expirationDate.mode === HIDDEN) {
+                  updateContractField("expirationDate", null);
+                }
+                if (nextRules.noticePeriodDays.mode === HIDDEN) {
+                  updateContractField("noticePeriodDays", null);
+                }
+                if (nextRules.autoRenew.mode === HIDDEN) {
+                  updateContractField("autoRenew", false);
+                }
+              }
               // Nouveau contrat uniquement: on propose la reconduction tacite
               // pour les types généralement reconduits (indication du back).
               const info = contractTypes.find((t) => t.code === value);
@@ -167,7 +198,8 @@ export const ContractEditorSide = ({
                 isDocumentContract &&
                 isFromServer &&
                 !document.id &&
-                info?.typicallyRenewable
+                info?.typicallyRenewable &&
+                nextRules.autoRenew.mode !== HIDDEN
               ) {
                 updateContractField("autoRenew", true);
               }
@@ -199,6 +231,10 @@ export const ContractEditorSide = ({
           {isDocumentContract && (
             <ContractModality
               document={document}
+              fields={fieldRules}
+              showStoredHidden={
+                !!document.id && document.contractType === savedContractType
+              }
               isReadOnly={isReadOnly}
               errors={termsErrors}
               onContractValueChange={(value: string) =>
@@ -323,6 +359,10 @@ export const ContractEditorSide = ({
 
           {document?.author && (
             <ContractSystemInformations
+              hideDates={
+                document.isTemplate &&
+                !canSeeTemplateDates(document, isSuperAdmin)
+              }
               document={document}
               templateName={templateName}
             />

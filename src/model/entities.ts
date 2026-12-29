@@ -98,12 +98,36 @@ export enum EContractCategory {
   OTHER = "OTHER",
 }
 
+// Comportement d'un champ de modalités selon le type de contrat
+export enum EContractFieldMode {
+  HIDDEN = "HIDDEN",
+  OPTIONAL = "OPTIONAL",
+  REQUIRED = "REQUIRED",
+}
+
+export type TContractFieldKey =
+  | "value"
+  | "effectiveDate"
+  | "expirationDate"
+  | "noticePeriodDays"
+  | "autoRenew";
+
+export interface IContractFieldRule {
+  mode: EContractFieldMode;
+  // Remplace le libellé par défaut du champ
+  label?: string;
+}
+
+export type TContractFieldRules = Record<TContractFieldKey, IContractFieldRule>;
+
 // Réponse de GET /contracts/types
 export interface IContractTypeInfo {
   code: EContractType;
   label: string;
   category: EContractCategory;
   typicallyRenewable: boolean;
+  // Absent sur un ancien back: tout est alors facultatif
+  fields?: Partial<TContractFieldRules>;
 }
 
 // Statut juridique d'un contrat. L'archivage est un booléen séparé (`archived`).

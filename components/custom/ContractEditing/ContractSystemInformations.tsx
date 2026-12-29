@@ -11,6 +11,8 @@ import React from "react";
 interface IContractSystemInformations {
   document: TContractEditorDocument | null;
   templateName?: string;
+  // Modèle BYCONTRACT vu par un utilisateur: ses dates ne sont pas montrées
+  hideDates?: boolean;
 }
 
 export const ContractSystemInformations = (
@@ -55,22 +57,26 @@ export const ContractSystemInformations = (
               </span>
               <span className="font-medium text-ui-text/90">{`${props.document?.author.firstName} ${props.document?.author.lastName}`}</span>
             </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-ui-textSubtle flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" /> Créé le
-              </span>
-              <span className="font-medium text-ui-text/90">
-                {sanitizeDate(props.document?.createdAt ?? "")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-ui-textSubtle flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" /> Modifié le
-              </span>
-              <span className="font-medium text-ui-text/90">
-                {sanitizeDate(props.document?.modifiedAt ?? "")}
-              </span>
-            </div>
+            {!props.hideDates && (
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-ui-textSubtle flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" /> Créé le
+                  </span>
+                  <span className="font-medium text-ui-text/90">
+                    {sanitizeDate(props.document?.createdAt ?? "")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-ui-textSubtle flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" /> Modifié le
+                  </span>
+                  <span className="font-medium text-ui-text/90">
+                    {sanitizeDate(props.document?.modifiedAt ?? "")}
+                  </span>
+                </div>
+              </>
+            )}
           </>
         )}
         <div className="flex items-center justify-between text-xs">
