@@ -143,6 +143,10 @@ export const DEADLINE_TYPE_LABELS: Record<EDeadlineType, string> = {
   [EDeadlineType.CUSTOM]: "Échéance personnalisée",
 };
 
+// Le type vient de l'API sous forme de chaîne; un type inconnu est affiché tel quel
+export const getDeadlineTypeLabel = (type: string): string =>
+  DEADLINE_TYPE_LABELS[type as EDeadlineType] ?? type;
+
 export const describeDaysLeft = (daysLeft: number): string => {
   if (daysLeft < 0) {
     return `En retard de ${Math.abs(daysLeft)} jour(s)`;

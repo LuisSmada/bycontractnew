@@ -1,27 +1,36 @@
 "use client";
 
+import Link from "next/link";
 import { useAppSelector } from "@/src/store/reduxHooks";
 import { CircleCheck, Pencil, TriangleAlert, Wallet } from "lucide-react";
-import { formatMoneyTotals, sumByCurrency } from "@/src/helpers/currency";
+import {
+  formatMoneyTotals,
+  getStakesByCurrency,
+  sumStakes,
+} from "@/src/helpers/currency";
 import { useRouter } from "next/navigation";
 import { DashboardCard } from "./DashboardCard";
 import { DashboardTask } from "./DashboardTask";
 import { DashboardStatusChart } from "./DashboardStatusChart";
 import { DashboardRecentActivity } from "./DashboardRecentActivity";
+import { DashboardEmptyState } from "./DashboardEmptyState";
+import { describeDaysLeft } from "../deadlines/deadlineDisplay";
 import { buildRecentActivity } from "@/src/helpers/recentActivity";
 import { useGetAllContractsQuery } from "@/src/store/api/contractsSlice";
+import {
+  useGetDeadlinesQuery,
+  useGetDeadlineSummaryQuery,
+} from "@/src/store/api/deadlinesApiSlice";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
-import { EContractStatus, IDashboardTaskItem } from "@/src/model/entities";
+import { EContractStatus } from "@/src/model/entities";
 import { isContractArchived } from "@/src/utils/documentsUtils";
 import { currentUserSelector } from "@/src/store/api/authApiSlice";
 import { assertsNonNullable } from "@/src/helpers/generic";
 import {
-  deriveDeadlines,
-  isContractAtRisk,
-  isDeadlineCritical,
-} from "@/src/helpers/deadlines";
-import { buildDashboardTasks } from "@/src/helpers/dashboardTasks";
+  buildDashboardTasks,
+  getAtRiskContractIds,
+} from "@/src/helpers/dashboardTasks";
 
 const MAX_DISPLAYED_TASKS = 6;
 
@@ -29,23 +38,48 @@ export default function DashboardPage() {
   const router = useRouter();
   const currentUser = useAppSelector(currentUserSelector);
   assertsNonNullable(currentUser);
-  const { data, isLoading, isError, refetch } = useGetAllContractsQuery();
+  const {
+    data,
+    isLoading: isLoadingContracts,
+    isError: isErrorContracts,
+    refetch: refetchContracts,
+  } = useGetAllContractsQuery();
+  // Les mêmes échéances que la page Échéances: celles déjà traitées n'y figurent plus
+  const {
+    data: deadlines,
+    isLoading: isLoadingDeadlines,
+    isError: isErrorDeadlines,
+    refetch: refetchDeadlines,
+  } = useGetDeadlinesQuery();
+  const {
+    data: summary,
+    isLoading: isLoadingSummary,
+    isError: isErrorSummary,
+    refetch: refetchSummary,
+  } = useGetDeadlineSummaryQuery();
 
-  if (isLoading) {
+  if (isLoadingContracts || isLoadingDeadlines || isLoadingSummary) {
     return <LoadingScreen />;
   }
 
-  if (isError) {
+  if (isErrorContracts || isErrorDeadlines || isErrorSummary) {
     return (
       <ErrorScreen
         title="Erreur de chargement"
         message="Certaines données n'ont pas pu être récupérées."
-        onRetry={refetch}
+        onRetry={() => {
+          refetchContracts();
+          refetchDeadlines();
+          refetchSummary();
+        }}
       />
     );
   }
 
-  const contracts = (data ?? []).filter(
+  const allContracts = data ?? [];
+  const openDeadlines = deadlines ?? [];
+
+  const contracts = allContracts.filter(
     (c) => !isContractArchived(c.status, c.archived),
   );
 
@@ -58,56 +92,81 @@ export default function DashboardPage() {
   const pendingContractsCount = contracts.filter(
     (c) => c.status === EContractStatus.AWAITING_SIGNATURE,
   ).length;
-  const atRiskContractsCount = activeContracts.filter((c) =>
-    isContractAtRisk(c),
+  const draftContractsCount = contracts.filter(
+    (c) => c.status === EContractStatus.DRAFT,
   ).length;
-  const criticalDeadlinesCount =
-    deriveDeadlines(contracts).filter(isDeadlineCritical).length;
+  const atRiskContractIds = getAtRiskContractIds(openDeadlines);
+  const atRiskContractsCount = activeContracts.filter((c) =>
+    atRiskContractIds.has(c.id),
+  ).length;
+  const criticalDeadlinesCount = summary ? summary.overdue + summary.urgent : 0;
 
-  // L'activité inclut aussi les contrats archivés
-  const recentActivities = buildRecentActivity(data ?? []);
-
-  // Le tableau de bord ne propose que des consultations: elles restent permises en lecture seule
-  const tasks = buildDashboardTasks(contracts);
-
-  const handleTaskAction = (task: IDashboardTaskItem) => {
-    if (task.kind === "SIGNATURE") {
-      router.push("/fr/contracts");
-      return;
-    }
-
-    router.push(`/fr/contracts/contract/${task.contractId}`);
-  };
-
-  // Un total par devise: on n'additionne jamais des euros et des livres
-  const walletValue = formatMoneyTotals(
-    sumByCurrency(
-      contracts
-        .filter(
-          (contract) =>
-            contract.status === EContractStatus.ACTIVE ||
-            contract.status === EContractStatus.SIGNED ||
-            contract.status === EContractStatus.AWAITING_SIGNATURE,
-        )
-        .map((contract) => ({
-          amount: contract.value,
-          currency: contract.currency,
-        })),
-    ),
+  // Un montant par devise: on n'additionne jamais des euros et des livres
+  const stakeValue = formatMoneyTotals(
+    sumStakes(summary ? getStakesByCurrency(summary) : [], ["total"]),
     0,
   );
+
+  // L'activité inclut aussi les contrats archivés
+  const recentActivities = buildRecentActivity(allContracts);
+
+  // Le tableau de bord ne propose que des consultations: elles restent permises en lecture seule
+  const tasks = buildDashboardTasks(openDeadlines, contracts);
 
   // Un contrat actif à surveiller n'est compté qu'une fois dans le graphique.
   const healthyContractsCount = activeContractsCount - atRiskContractsCount;
   const allContractsCount =
-    healthyContractsCount + pendingContractsCount + atRiskContractsCount;
+    healthyContractsCount +
+    pendingContractsCount +
+    atRiskContractsCount +
+    draftContractsCount;
 
   const contractPercentage = (count: number) => {
     if (allContractsCount === 0) {
       return 0;
     }
-    return (count / allContractsCount) * 100;
+    return Math.round((count / allContractsCount) * 100);
   };
+
+  const legend = [
+    {
+      id: "signed",
+      color: "bg-emerald-500",
+      label: "Actifs",
+      count: healthyContractsCount,
+    },
+    {
+      id: "pending",
+      color: "bg-amber-500",
+      label: "À signer",
+      count: pendingContractsCount,
+    },
+    {
+      id: "risk",
+      color: "bg-rose-500",
+      label: "À surveiller",
+      count: atRiskContractsCount,
+    },
+    {
+      id: "draft",
+      color: "bg-slate-400",
+      label: "Brouillons",
+      count: draftContractsCount,
+    },
+  ];
+
+  const nextDeadline = summary?.next ?? null;
+
+  if (allContracts.length === 0) {
+    return (
+      <div className="p-8 w-full mx-auto space-y-8 flex-1 pb-32 overflow-y-auto no-scrollbar">
+        <h1 className="text-3xl font-bold tracking-tight font-display text-ui-text">
+          Bienvenue, {currentUser.firstName} !
+        </h1>
+        <DashboardEmptyState />
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 w-full mx-auto space-y-8 flex-1 pb-32 overflow-y-auto no-scrollbar ">
@@ -127,14 +186,21 @@ export default function DashboardPage() {
               {tasks.length} action(s) à traiter
             </span>{" "}
             aujourd&apos;hui.
+            {nextDeadline && (
+              <>
+                {" "}
+                Prochaine échéance :{" "}
+                <Link
+                  href={`/fr/deadlines/${nextDeadline.id}`}
+                  className="font-semibold text-ui-text/80 hover:text-ui-brand hover:underline"
+                >
+                  {nextDeadline.contractName}
+                </Link>
+                , {describeDaysLeft(nextDeadline.daysLeft).toLowerCase()}.
+              </>
+            )}
           </p>
         </div>
-        {/* <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-ui-textSubtle/80 bg-ui-separator/60 px-3 py-1.5 rounded-lg border border-ui-separator/50 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              PROD ENVIRONMENT
-            </span>
-          </div> */}
       </div>
 
       {/* STATS ZONE */}
@@ -146,7 +212,6 @@ export default function DashboardPage() {
           textColor={"text-emerald-600"}
           bgColor={"bg-emerald-50/80"}
           statsNumber={activeContractsCount.toString()}
-          // statsDescription={"+0%"}
         />
 
         <DashboardCard
@@ -159,21 +224,20 @@ export default function DashboardPage() {
         />
 
         <DashboardCard
-          title={"Échéances sous 30 jours"}
+          title={"Échéances à traiter"}
           Icon={TriangleAlert}
           textColor={"text-rose-600"}
           bgColor={"bg-rose-50"}
           statsNumber={criticalDeadlinesCount.toString()}
-          statsDescription={"À traiter"}
+          statsDescription={"En retard ou sous 30 jours"}
         />
 
         <DashboardCard
-          title={"Valeur du portefeuille"}
+          title={"Montant en jeu"}
           Icon={Wallet}
           textColor={"text-ui-brand"}
           bgColor={"bg-ui-brand/10"}
-          statsNumber={walletValue}
-          // statsDescription={"+8.1%"}
+          statsNumber={stakeValue}
         />
       </div>
 
@@ -214,7 +278,7 @@ export default function DashboardPage() {
                 severity={task.severity}
                 description={task.description}
                 primaryActionLabel={task.actionLabel}
-                onPrimaryAction={() => handleTaskAction(task)}
+                onPrimaryAction={() => router.push(task.href)}
               />
             ))}
             {tasks.length > MAX_DISPLAYED_TASKS && (
@@ -223,6 +287,13 @@ export default function DashboardPage() {
               </p>
             )}
           </div>
+
+          <Link
+            href="/fr/deadlines"
+            className="self-start text-xs font-semibold text-ui-brand hover:underline"
+          >
+            Voir toutes les échéances
+          </Link>
         </div>
 
         <div className="space-y-6 lg:col-span-1">
@@ -241,6 +312,7 @@ export default function DashboardPage() {
                 signed={healthyContractsCount}
                 pending={pendingContractsCount}
                 risk={atRiskContractsCount}
+                drafts={draftContractsCount}
               />
 
               <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -257,36 +329,21 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-2 pt-3 border-t border-ui-bg">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  Actifs (
-                  <span id="legend-signed-pct">
-                    {contractPercentage(healthyContractsCount)}
+              {legend.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-2 text-xs font-medium text-ui-textSubtle"
+                >
+                  <span className={`w-2 h-2 rounded-full ${item.color}`}></span>
+                  <span>
+                    {item.label} (
+                    <span id={`legend-${item.id}-pct`}>
+                      {contractPercentage(item.count)}
+                    </span>{" "}
+                    %)
                   </span>
-                  %)
                 </div>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>À
-                  signer (
-                  <span id="legend-pending-pct">
-                    {contractPercentage(pendingContractsCount)}
-                  </span>
-                  %)
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 font-medium text-ui-textSubtle">
-                  <span className="w-2 h-2 rounded-full bg-rose-500"></span>À
-                  surveiller (
-                  <span id="legend-risk-pct">
-                    {contractPercentage(atRiskContractsCount)}
-                  </span>
-                  %)
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 

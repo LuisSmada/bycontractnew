@@ -254,6 +254,8 @@ export interface IDashboardTaskItem {
   description: string;
   severity: "critical" | "warning" | "info";
   actionLabel: string;
+  // Page où traiter la tâche (échéance ou contrat)
+  href: string;
 }
 
 export interface IAmendmentTermsForm {

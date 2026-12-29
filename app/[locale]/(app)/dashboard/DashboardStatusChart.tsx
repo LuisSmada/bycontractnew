@@ -16,21 +16,23 @@ interface IContractStatusChartProps {
   signed: number;
   pending: number;
   risk: number;
+  drafts: number;
 }
 
 export const DashboardStatusChart = ({
   signed,
   pending,
   risk,
+  drafts,
 }: IContractStatusChartProps) => {
   const data: ChartData<"doughnut"> = {
-    labels: ["Actifs", "En signature", "À surveiller"],
+    labels: ["Actifs", "En signature", "À surveiller", "Brouillons"],
     datasets: [
       {
-        data: [signed, pending, risk],
+        data: [signed, pending, risk, drafts],
 
-        // emerald-500, amber-500, rose-500
-        backgroundColor: ["#10b981", "#f59e0b", "#f43f5e"],
+        // emerald-500, amber-500, rose-500, slate-400
+        backgroundColor: ["#10b981", "#f59e0b", "#f43f5e", "#94a3b8"],
 
         borderWidth: 0,
         hoverOffset: 4,
@@ -57,7 +59,7 @@ export const DashboardStatusChart = ({
         callbacks: {
           label: (context) => {
             const value = context.raw as number;
-            return `${context.label} : ${value}%`;
+            return `${context.label} : ${value}`;
           },
         },
       },
