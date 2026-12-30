@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
   getMissingRequiredFields,
+  getNoticeDeadlineBeforeEffective,
   hasStoredValue,
   validateContractTerms,
 } from "./contractTerms";
 import { getContractFieldRules } from "./contractTypes";
 import { EContractType } from "../model/entities";
+
+describe("getNoticeDeadlineBeforeEffective", () => {
+  const terms = {
+    effectiveDate: "2026-12-30",
+    expirationDate: "2027-01-02",
+  };
+
+  it("donne la date limite quand elle précède la prise d'effet", () => {
+    expect(
+      getNoticeDeadlineBeforeEffective({ ...terms, noticePeriodDays: 30 }),
+    ).toBe("2026-12-03");
+  });
+
+  it("n'avertit pas pour un préavis qui tient dans la durée du contrat", () => {
+    expect(
+      getNoticeDeadlineBeforeEffective({ ...terms, noticePeriodDays: 3 }),
+    ).toBeNull();
+    expect(getNoticeDeadlineBeforeEffective(terms)).toBeNull();
+  });
+});
 
 describe("validateContractTerms", () => {
   it("accepte un contrat cohérent ou un brouillon sans dates ni montant", () => {

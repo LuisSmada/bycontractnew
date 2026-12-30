@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { formatForDateInput } from "@/src/helpers/generic";
+import { formatForDateInput, sanitizeDate } from "@/src/helpers/generic";
 import {
   getCurrencyInfo,
   getCurrencySymbol,
@@ -8,7 +8,10 @@ import {
   SUPPORTED_CURRENCIES,
 } from "@/src/helpers/currency";
 import { getFieldLabel } from "@/src/helpers/contractTypes";
-import { hasStoredValue } from "@/src/helpers/contractTerms";
+import {
+  getNoticeDeadlineBeforeEffective,
+  hasStoredValue,
+} from "@/src/helpers/contractTerms";
 import { BellRing, CalendarDays, RefreshCw } from "lucide-react";
 import { DatePicker } from "@/components/custom/DatePicker";
 import { SimpleSelect } from "@/components/custom/SimpleSelect";
@@ -114,6 +117,11 @@ export const ContractModality: FC<IContractModality> = ({
     document?.autoRenew && !isHidden("autoRenew")
       ? "Prochaine reconduction"
       : labelOf("expirationDate");
+
+  const earlyNoticeDeadline =
+    showEffective && showExpiration && showNotice
+      ? getNoticeDeadlineBeforeEffective(document ?? {})
+      : null;
 
   return (
     <div className="space-y-4">
@@ -264,6 +272,16 @@ export const ContractModality: FC<IContractModality> = ({
             className={`w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60 ${errors.noticePeriodDays ? FIELD_ERROR_CLASS : ""}`}
           />
           <FieldError message={errors.noticePeriodDays} />
+          {earlyNoticeDeadline && (
+            <p
+              role="status"
+              className="text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2"
+            >
+              Avec ce préavis, la date limite (
+              {sanitizeDate(earlyNoticeDeadline)}) tombe avant la prise
+              d&apos;effet : elle apparaîtra en retard dans les échéances.
+            </p>
+          )}
           <p className="text-[9px] text-ui-textSubtle">
             Vous serez alerté avant la date limite pour résilier ou
             s&apos;opposer à la reconduction.

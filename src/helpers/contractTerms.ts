@@ -70,6 +70,31 @@ export const validateContractTerms = (
   return errors;
 };
 
+// Date limite de préavis (YYYY-MM-DD) quand elle tombe avant la prise d'effet,
+// sinon null. Simple avertissement: un contrat signé tard reste enregistrable.
+export const getNoticeDeadlineBeforeEffective = (
+  terms: IContractTermsInput,
+): string | null => {
+  const effective = toDateOnly(terms.effectiveDate);
+  const expiration = toDateOnly(terms.expirationDate);
+  const notice = terms.noticePeriodDays ?? 0;
+  if (
+    !effective ||
+    !expiration ||
+    expiration < effective ||
+    !Number.isInteger(notice) ||
+    notice <= 0 ||
+    notice > MAX_NOTICE_PERIOD_DAYS
+  ) {
+    return null;
+  }
+
+  const deadline = new Date(expiration);
+  deadline.setUTCDate(deadline.getUTCDate() - notice);
+  const limit = deadline.toISOString().slice(0, 10);
+  return limit < effective ? limit : null;
+};
+
 const isFilled = (
   key: TContractFieldKey,
   terms: IContractTermsInput,
