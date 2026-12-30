@@ -1,20 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { FC } from "react";
 
 interface ISubscriptionTrialing {
   planName: string;
   trialEndDate?: string;
   handleSubscribe: VoidFunction;
-  isCreatingCheckoutSession: boolean;
 }
 
 export const SubscriptionTrialing: FC<ISubscriptionTrialing> = ({
   planName,
   handleSubscribe,
-  isCreatingCheckoutSession,
   trialEndDate,
 }) => {
   return (
@@ -46,16 +43,8 @@ export const SubscriptionTrialing: FC<ISubscriptionTrialing> = ({
         </div>
       </div>
       <div className="p-4 border-t border-ui-separator/60 bg-ui-bg flex justify-end">
-        <Button
-          onClick={handleSubscribe}
-          disabled={isCreatingCheckoutSession}
-          className="primary-button"
-        >
-          {isCreatingCheckoutSession ? (
-            <Spinner className="size-4" />
-          ) : (
-            "S'abonner maintenant"
-          )}
+        <Button onClick={handleSubscribe} className="primary-button">
+          S&apos;abonner maintenant
         </Button>
       </div>
     </>

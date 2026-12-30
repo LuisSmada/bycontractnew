@@ -1,4 +1,5 @@
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { TCardOutcome } from "../model/entities";
 import {
   getApiErrorCode,
   getApiErrorMessage,
@@ -66,4 +67,13 @@ export const resolvePaymentMethodError = (e: unknown): IPaymentMethodError => {
         restart: false,
       };
   }
+};
+
+// Suite à donner au formulaire de carte après une erreur du back
+export const toCardOutcome = (e: unknown): TCardOutcome => {
+  const { message, restart, requiresLogin } = resolvePaymentMethodError(e);
+  if (requiresLogin) {
+    return { kind: "login", message };
+  }
+  return restart ? { kind: "restart", message } : { kind: "error", message };
 };

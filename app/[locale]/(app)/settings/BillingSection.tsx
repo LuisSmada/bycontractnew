@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   CreditCard,
   Clock,
@@ -8,22 +9,24 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
+import {
+  getEffectiveSubscriptionStatus,
+  getSubscriptionLabel,
+} from "@/src/helpers/subscription";
 import { cn } from "@/lib/utils";
 import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import {
   useCancelSubscriptionMutation,
-  useCreateCheckoutMutation,
   useGetSubscriptionStatusQuery,
   useReactivateSubscriptionMutation,
 } from "@/src/store/api/subscriptionsApiSlice";
 import { sanitizeDate } from "@/src/helpers/generic";
-import { usePathname } from "next/navigation";
-import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { SubscriptionTrialing } from "./SubscriptionTrialing";
 import { SubscriptionActive } from "./SubscriptionActive";
 import { SubscriptionEnd } from "./SubscriptionEnd";
+import { SubscribeDialog } from "./SubscribeDialog";
 
 interface IBillingData {
   status: ESubscriptionStatus;
@@ -37,10 +40,7 @@ interface IBillingData {
 }
 
 export const BillingSection = () => {
-  const pathname = usePathname();
-
-  const [createCheckoutSession, { isLoading: isCreatingCheckoutSession }] =
-    useCreateCheckoutMutation();
+  const [isSubscribeOpen, setIsSubscribeOpen] = useState(false);
   const [cancelSubscription, { isLoading: isCancelingSubscription }] =
     useCancelSubscriptionMutation();
   const [reactivateSubscription, { isLoading: isReactivatingSubscription }] =
@@ -53,23 +53,29 @@ export const BillingSection = () => {
     refetch: refetchSubscription,
   } = useGetSubscriptionStatusQuery();
 
+  // Une résiliation dont la période payée court encore n'est pas un accès expiré
+  const effectiveStatus = subscriptionStatusData
+    ? getEffectiveSubscriptionStatus(subscriptionStatusData)
+    : undefined;
+
   const displayPlan = () => {
-    switch (subscriptionStatusData?.status) {
+    switch (effectiveStatus) {
       case ESubscriptionStatus.TRIALING:
         return "Essai gratuit";
       case ESubscriptionStatus.ACTIVE:
       case ESubscriptionStatus.CANCEL_AT_THE_END:
-        return subscriptionStatusData?.planName;
+        return subscriptionStatusData?.planName ?? "";
       default:
         return "Aucun plan en cours";
     }
   };
 
   const getHeaderBadgeConfig = (status: ESubscriptionStatus) => {
+    const { label } = getSubscriptionLabel(status);
     switch (status) {
       case ESubscriptionStatus.ACTIVE:
         return {
-          label: "Actif",
+          label,
           badgeClass: "bg-emerald-100 text-emerald-700",
           iconBoxClass: "bg-emerald-50 border-emerald-100",
           iconClass: "text-emerald-600",
@@ -77,7 +83,7 @@ export const BillingSection = () => {
         };
       case ESubscriptionStatus.CANCEL_AT_THE_END:
         return {
-          label: "Résiliation programmée",
+          label,
           badgeClass: "bg-amber-100 text-amber-700",
           iconBoxClass: "bg-amber-50 border-amber-100",
           iconClass: "text-amber-600",
@@ -85,7 +91,7 @@ export const BillingSection = () => {
         };
       case ESubscriptionStatus.TRIALING:
         return {
-          label: "Essai gratuit",
+          label,
           badgeClass: "bg-amber-100 text-amber-700",
           iconBoxClass: "bg-amber-50 border-amber-100",
           iconClass: "text-amber-600",
@@ -96,7 +102,7 @@ export const BillingSection = () => {
       case ESubscriptionStatus.INACTIVE:
       default:
         return {
-          label: "Expiré",
+          label,
           badgeClass: "bg-rose-100 text-rose-700",
           iconBoxClass: "bg-rose-50 border-rose-100",
           iconClass: "text-rose-600",
@@ -106,7 +112,7 @@ export const BillingSection = () => {
   };
 
   const isCancelAtPeriodEnd =
-    subscriptionStatusData?.status === ESubscriptionStatus.CANCEL_AT_THE_END;
+    effectiveStatus === ESubscriptionStatus.CANCEL_AT_THE_END;
 
   // Statut inconnu: on n'affiche surtout pas la vue d'essai (et son CTA d'abonnement)
   if (isLoadingSubscription) {
@@ -118,7 +124,7 @@ export const BillingSection = () => {
     );
   }
 
-  if (isSubscriptionError || !subscriptionStatusData) {
+  if (isSubscriptionError || !subscriptionStatusData || !effectiveStatus) {
     return (
       <div className="bg-white rounded-2xl border border-rose-200 shadow-sm p-6 flex items-center justify-between gap-4">
         <div className="flex items-start gap-3">
@@ -138,7 +144,7 @@ export const BillingSection = () => {
   }
 
   const billingData: IBillingData = {
-    status: subscriptionStatusData.status,
+    status: effectiveStatus,
     cancelAtPeriodEnd: isCancelAtPeriodEnd,
     planName: displayPlan(),
     planPrice: subscriptionStatusData.planPrice
@@ -153,21 +159,8 @@ export const BillingSection = () => {
   };
 
   // --- ACTIONS ---
-  const handleSubscribe = async () => {
-    try {
-      const origin = window.location.origin;
-      const response = await createCheckoutSession({
-        idPrice: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID as string,
-        successUrl: `${origin}/fr/billing/success`,
-        cancelUrl: `${origin}${pathname}`,
-      }).unwrap();
-      window.open(response.url);
-      // Redirection : window.location.href = res.url;
-    } catch (error) {
-      responseErrorApi(error);
-      operationError("Erreur lors de la redirection vers Stripe.");
-    }
-  };
+  // L'abonnement se fait dans l'application: plus de redirection vers Stripe
+  const handleSubscribe = () => setIsSubscribeOpen(true);
 
   const handleCancelSubscription = async () => {
     try {
@@ -239,7 +232,6 @@ export const BillingSection = () => {
           planName={billingData.planName}
           trialEndDate={billingData.trialEndsAt}
           handleSubscribe={handleSubscribe}
-          isCreatingCheckoutSession={isCreatingCheckoutSession}
         />
       )}
 
@@ -264,9 +256,13 @@ export const BillingSection = () => {
         <SubscriptionEnd
           isPastDue={billingData.status === ESubscriptionStatus.PAST_DUE}
           handleSubscribe={handleSubscribe}
-          isCreatingCheckoutSession={isCreatingCheckoutSession}
         />
       )}
+
+      <SubscribeDialog
+        isOpen={isSubscribeOpen}
+        onClose={() => setIsSubscribeOpen(false)}
+      />
     </div>
   );
 };

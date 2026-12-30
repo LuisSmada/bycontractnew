@@ -405,6 +405,28 @@ export interface ISubscriptionStatusResponse {
   readOnly: boolean;
 }
 
+// GET /subscriptions/plans: offres proposées dans l'application
+export interface ISubscriptionPlan {
+  priceId: string;
+  name: string;
+  // Montant hors taxes, en unités (19.90), pour une période
+  amount: number;
+  currency: string;
+  interval: "month" | "year";
+  description?: string | null;
+}
+
+// POST /subscriptions: abonnement créé avec la carte confirmée dans l'application
+export interface ICreateSubscriptionRequest {
+  priceId: string;
+  paymentMethodId: string;
+}
+
+export interface ICreateSubscriptionResponse extends ISubscriptionStatusResponse {
+  // Présent quand la banque exige une authentification (3D Secure) du premier paiement
+  paymentClientSecret?: string | null;
+}
+
 export enum EInvoiceStatus {
   PAID = "paid",
   OPEN = "open",

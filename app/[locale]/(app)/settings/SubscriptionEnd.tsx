@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { AlertCircle } from "lucide-react";
 import { FC, useState } from "react";
 import { UpdatePaymentMethodDialog } from "./UpdatePaymentMethodDialog";
@@ -10,13 +9,11 @@ interface ISubscriptionEnd {
   // Impayé: l'abonnement existe encore, il faut changer de carte (pas se réabonner)
   isPastDue: boolean;
   handleSubscribe: VoidFunction;
-  isCreatingCheckoutSession: boolean;
 }
 
 export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
   isPastDue,
   handleSubscribe,
-  isCreatingCheckoutSession,
 }) => {
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
 
@@ -32,7 +29,7 @@ export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
             <p className="text-xs text-rose-700 mt-1">
               {isPastDue
                 ? "Votre dernier paiement a échoué. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées jusqu'à la régularisation."
-                : "Votre abonnement ou période d'essai a expiré. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées."}
+                : "Vous n'avez plus d'abonnement en cours. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées jusqu'à votre nouvel abonnement."}
             </p>
           </div>
         </div>
@@ -48,14 +45,9 @@ export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
         ) : (
           <Button
             onClick={handleSubscribe}
-            disabled={isCreatingCheckoutSession}
             className="bg-ui-text hover:bg-ui-text/90 text-white"
           >
-            {isCreatingCheckoutSession ? (
-              <Spinner className="size-4" />
-            ) : (
-              "Réactiver mon abonnement"
-            )}
+            Choisir mon abonnement
           </Button>
         )}
       </div>

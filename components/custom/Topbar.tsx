@@ -25,6 +25,7 @@ import {
 } from "@/src/helpers/generic";
 import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import { EUserRole } from "@/src/model/entities";
+import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 
 export const Topbar = () => {
   const guardedRouter = useGuardedRouter();
@@ -42,7 +43,9 @@ export const Topbar = () => {
     return `${firstName.charAt(0).toUpperCase()}${lastName.charAt(0).toUpperCase()}`;
   }, [currentUser]);
 
-  const billingStatus = subscriptionStatusData?.status;
+  const billingStatus = subscriptionStatusData
+    ? getEffectiveSubscriptionStatus(subscriptionStatusData)
+    : undefined;
   const trialDaysLeft = calculateSubscriptionDaysLeft(
     subscriptionStatusData?.trialEndDate,
   );
@@ -66,9 +69,14 @@ export const Topbar = () => {
 
     switch (billingStatus) {
       case ESubscriptionStatus.ACTIVE:
-      case ESubscriptionStatus.CANCEL_AT_THE_END:
         return {
           text: "Pro",
+          style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+          dot: "bg-emerald-400",
+        };
+      case ESubscriptionStatus.CANCEL_AT_THE_END:
+        return {
+          text: "Pro · résiliation programmée",
           style: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
           dot: "bg-emerald-400",
         };
@@ -78,12 +86,22 @@ export const Topbar = () => {
           style: "bg-amber-500/10 text-amber-400 border-amber-500/20",
           dot: "bg-amber-400",
         };
-      case ESubscriptionStatus.CANCELED:
-      case ESubscriptionStatus.INACTIVE:
       case ESubscriptionStatus.PAST_DUE:
+        return {
+          text: "Paiement en échec",
+          style: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+          dot: "bg-rose-500",
+        };
+      case ESubscriptionStatus.CANCELED:
+        return {
+          text: "Abonnement résilié",
+          style: "bg-rose-500/10 text-rose-400 border-rose-500/20",
+          dot: "bg-rose-500",
+        };
+      case ESubscriptionStatus.INACTIVE:
       default:
         return {
-          text: "Expiré",
+          text: "Sans abonnement",
           style: "bg-rose-500/10 text-rose-400 border-rose-500/20",
           dot: "bg-rose-500",
         };

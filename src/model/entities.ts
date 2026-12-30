@@ -318,3 +318,15 @@ export interface IGuidedTourStep {
   path?: string;
   placement: TTourPlacement;
 }
+
+// ------------------SAISIE DE CARTE (STRIPE)------------------------//
+
+// Suite donnée à une carte confirmée par Stripe
+export type TCardOutcome =
+  | { kind: "done" }
+  // Message affiché sous le formulaire; la même carte peut être réessayée
+  | { kind: "error"; message: string }
+  // Le formulaire repart d'une nouvelle saisie
+  | { kind: "restart"; message: string }
+  // Session expirée: retour à la connexion
+  | { kind: "login"; message: string };

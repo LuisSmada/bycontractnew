@@ -1,6 +1,9 @@
 import {
   ESubscriptionStatus,
   ICheckoutPaymentRequest,
+  ICreateSubscriptionRequest,
+  ICreateSubscriptionResponse,
+  ISubscriptionPlan,
   IFacturationInformations,
   IOpenCustomerPortalRequest,
   ISetDefaultPaymentMethodRequest,
@@ -14,6 +17,7 @@ import { EUserRole } from "@/src/model/entities";
 import { useGetCurrentUserQuery } from "./authApiSlice";
 import { getApiErrorCode } from "@/src/utils/responseErrorApi";
 import { PAYMENT_FAILED_CODE } from "@/src/helpers/paymentMethodErrors";
+import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 
 export const subscriptionsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -86,6 +90,24 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
       },
     }),
 
+    getSubscriptionPlans: builder.query<ISubscriptionPlan[], void>({
+      query: () => "/subscriptions/plans",
+      keepUnusedDataFor: 3600,
+    }),
+
+    // Le statut renvoyé est rangé dans le cache; un 3D Secure éventuel est confirmé
+    // ensuite par le front, puis le statut est relu.
+    createSubscription: builder.mutation<
+      ICreateSubscriptionResponse,
+      ICreateSubscriptionRequest
+    >({
+      query: (body) => ({ url: "/subscriptions", method: "POST", body }),
+      invalidatesTags: (result, error) =>
+        result || getApiErrorCode(error) === PAYMENT_FAILED_CODE
+          ? ["Subscription", "User"]
+          : [],
+    }),
+
     getInvoices: builder.query<ISubscriptionInvoiceResponse[], void>({
       query: () => "/subscriptions/me/invoices",
       providesTags: ["Subscription", "User"],
@@ -134,6 +156,8 @@ export const {
   useSetDefaultPaymentMethodMutation,
   useCancelSubscriptionMutation,
   useReactivateSubscriptionMutation,
+  useGetSubscriptionPlansQuery,
+  useCreateSubscriptionMutation,
   useGetFacturationInformationsQuery,
   useUpdateFacturationInformationsMutation,
 } = subscriptionsApiSlice;
@@ -168,5 +192,10 @@ export const useSubscriptionAccess = (): { isReadOnly: boolean } => {
   if (user?.role === EUserRole.SUPER_ADMIN || !data) {
     return { isReadOnly: false };
   }
-  return { isReadOnly: isSubscriptionReadOnly(data.status, data.readOnly) };
+  return {
+    isReadOnly: isSubscriptionReadOnly(
+      getEffectiveSubscriptionStatus(data),
+      data.readOnly,
+    ),
+  };
 };

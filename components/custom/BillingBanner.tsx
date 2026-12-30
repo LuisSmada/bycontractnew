@@ -3,16 +3,11 @@
 import { FC, useState } from "react";
 import { AlertTriangle, Clock, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import {
-  isSubscriptionReadOnly,
-  useCreateCheckoutMutation,
-} from "@/src/store/api/subscriptionsApiSlice";
+import { isSubscriptionReadOnly } from "@/src/store/api/subscriptionsApiSlice";
 import { UpdatePaymentMethodDialog } from "@/app/[locale]/(app)/settings/UpdatePaymentMethodDialog";
-import { operationError } from "@/src/utils/operationsToasts";
-import { responseErrorApi } from "@/src/utils/responseErrorApi";
-import { usePathname } from "next/navigation";
+import { SubscribeDialog } from "@/app/[locale]/(app)/settings/SubscribeDialog";
+import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ESubscriptionStatus,
@@ -25,13 +20,13 @@ interface IBillingBanner {
 }
 
 export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
-  const pathname = usePathname();
-
-  const { status, trialEndDate } = subscriptionData;
+  const { trialEndDate } = subscriptionData;
+  // Une résiliation dont la période payée court encore garde l'accès
+  const status = getEffectiveSubscriptionStatus(subscriptionData);
   const trialDaysLeft = calculateSubscriptionDaysLeft(trialEndDate);
 
-  const [createCheckout, { isLoading }] = useCreateCheckoutMutation();
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
+  const [isSubscribeOpen, setIsSubscribeOpen] = useState(false);
 
   const isReadOnly = isSubscriptionReadOnly(status, subscriptionData.readOnly);
 
@@ -45,26 +40,14 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
     return null;
   }
 
-  const handleSubscribe = async () => {
-    // Un abonné impayé a déjà un abonnement: il change de carte dans l'application.
+  // Tout se fait dans l'application: un abonné impayé change de carte, les autres
+  // choisissent leur abonnement, sans redirection vers une page Stripe.
+  const handleSubscribe = () => {
     if (status === ESubscriptionStatus.PAST_DUE) {
       setIsCardDialogOpen(true);
       return;
     }
-
-    try {
-      const origin = window.location.origin;
-      const response = await createCheckout({
-        idPrice: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID as string,
-        successUrl: `${origin}/fr/checkout-success`,
-        cancelUrl: `${origin}${pathname}`,
-      }).unwrap();
-      //   window.location.href = response.url;
-      window.open(response.url);
-    } catch (error) {
-      responseErrorApi(error);
-      operationError("Impossible d'initialiser le paiement.");
-    }
+    setIsSubscribeOpen(true);
   };
 
   // --- CONFIGURATION DE L'AFFICHAGE SELON LE STATUT ---
@@ -93,7 +76,7 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
       message: "Votre abonnement n'est plus actif. L'édition est désactivée.",
       subMessage:
         "Vos contrats restent consultables et exportables. Souscrivez pour créer et modifier à nouveau.",
-      buttonText: "Réactiver mon accès",
+      buttonText: "Choisir mon abonnement",
     };
   } else if (status === ESubscriptionStatus.TRIALING) {
     bannerConfig = {
@@ -136,17 +119,9 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
 
             <Button
               onClick={handleSubscribe}
-              disabled={isLoading}
               className="shrink-0 bg-ui-text hover:bg-ui-text/90 text-white border-0 text-xs font-semibold px-4 h-9 shadow-sm"
             >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <Spinner className="size-3.5 text-white" />
-                  Redirection...
-                </span>
-              ) : (
-                bannerConfig.buttonText
-              )}
+              {bannerConfig.buttonText}
             </Button>
           </div>
         </motion.div>
@@ -156,6 +131,10 @@ export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
         isOpen={isCardDialogOpen}
         onClose={() => setIsCardDialogOpen(false)}
         isPastDue
+      />
+      <SubscribeDialog
+        isOpen={isSubscribeOpen}
+        onClose={() => setIsSubscribeOpen(false)}
       />
     </>
   );
