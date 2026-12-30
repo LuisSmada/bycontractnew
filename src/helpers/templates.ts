@@ -1,4 +1,4 @@
-import { EUserRole } from "../model/entities";
+import { ETemplateStatus, EUserRole } from "../model/entities";
 import { TTemplateScope } from "../types/apiResponseType";
 
 // Valeur de `type` (tableau, filtres) d'un modèle qui vaut pour tous les types de contrat
@@ -16,15 +16,25 @@ export const canSeeTemplateDates = (
   isSuperAdmin: boolean,
 ): boolean => !isGlobalTemplate(template) || isSuperAdmin;
 
-// Le back calcule `editable` pour l'utilisateur courant. S'il est absent, un
-// modèle global n'est modifiable que par un SUPER_ADMIN; un modèle pas encore
-// enregistré (sans scope) est modifiable.
+// Un modèle BYCONTRACT (global) ne se modifie, ne s'archive et ne se supprime que
+// par un SUPER_ADMIN, quoi que dise `editable`. Pour les autres modèles, le back
+// calcule `editable`; s'il est absent, le modèle est modifiable (dont un modèle
+// pas encore enregistré, sans scope).
 export const canModifyTemplate = (
   template: { scope?: TTemplateScope; editable?: boolean },
   role?: EUserRole,
 ): boolean => {
-  if (template.editable !== undefined) {
-    return template.editable;
+  if (isGlobalTemplate(template) && role !== EUserRole.SUPER_ADMIN) {
+    return false;
   }
-  return !isGlobalTemplate(template) || role === EUserRole.SUPER_ADMIN;
+  return template.editable ?? true;
 };
+
+// Les utilisateurs ne voient que les modèles BYCONTRACT publiés (actifs)
+export const isTemplateVisibleTo = (
+  template: { scope?: TTemplateScope; status: ETemplateStatus },
+  isSuperAdmin: boolean,
+): boolean =>
+  isSuperAdmin ||
+  !isGlobalTemplate(template) ||
+  template.status === ETemplateStatus.ACTIVE;

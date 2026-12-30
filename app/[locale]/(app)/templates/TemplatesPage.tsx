@@ -18,6 +18,7 @@ import {
   canModifyTemplate,
   canSeeTemplateDates,
   isGlobalTemplate,
+  isTemplateVisibleTo,
   TEMPLATE_NO_TYPE,
 } from "@/src/helpers/templates";
 import { CreateDocumentDropdown } from "../contracts/components/CreateDocumentDropdown";
@@ -68,7 +69,10 @@ export const TemplatesPage = () => {
   const isSuperAdmin = currentUser?.role === EUserRole.SUPER_ADMIN;
 
   const documents = useMemo(
-    () => (templates ?? []).map((t) => mapTemplate(t, isSuperAdmin)),
+    () =>
+      (templates ?? [])
+        .filter((t) => isTemplateVisibleTo(t, isSuperAdmin))
+        .map((t) => mapTemplate(t, isSuperAdmin)),
     [templates, isSuperAdmin],
   );
 
