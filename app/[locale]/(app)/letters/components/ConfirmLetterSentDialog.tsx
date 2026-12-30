@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import { useMarkLetterSentMutation } from "@/src/store/api/lettersApiSlice";
 import { ESendingMethod } from "@/src/types/deadlineLetterTypes";
 import { getTodayDateInputValue } from "@/src/helpers/generic";
@@ -25,9 +27,6 @@ interface IConfirmLetterSentDialog {
   // Mode proposé par défaut
   defaultMethod?: ESendingMethod;
 }
-
-const FIELD_CLASS =
-  "w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none text-ui-text/80";
 
 // Monté seulement quand le dialogue est ouvert: le formulaire repart de zéro
 const DialogBody: FC<Omit<IConfirmLetterSentDialog, "isOpen">> = ({
@@ -75,14 +74,13 @@ const DialogBody: FC<Omit<IConfirmLetterSentDialog, "isOpen">> = ({
           >
             Date d&apos;envoi
           </label>
-          <input
+          <DatePicker
             id="letter-sent-at"
-            type="date"
             value={sentAt}
             max={today}
             disabled={isLoading}
-            onChange={(e) => setSentAt(e.target.value)}
-            className={FIELD_CLASS}
+            onChange={setSentAt}
+            clearable={false}
           />
         </div>
         <div className="space-y-1.5">
@@ -92,19 +90,16 @@ const DialogBody: FC<Omit<IConfirmLetterSentDialog, "isOpen">> = ({
           >
             Mode d&apos;envoi
           </label>
-          <select
+          <SimpleSelect
             id="letter-sent-method"
             value={sentMethod}
             disabled={isLoading}
-            onChange={(e) => setSentMethod(e.target.value as ESendingMethod)}
-            className={FIELD_CLASS}
-          >
-            {Object.values(ESendingMethod).map((method) => (
-              <option key={method} value={method}>
-                {SENDING_METHOD_LABELS[method]}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setSentMethod(value as ESendingMethod)}
+            options={Object.values(ESendingMethod).map((method) => ({
+              value: method,
+              label: SENDING_METHOD_LABELS[method],
+            }))}
+          />
         </div>
       </div>
 

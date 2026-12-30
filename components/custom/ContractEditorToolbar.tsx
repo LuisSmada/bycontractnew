@@ -97,7 +97,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         isSuperscript: editor.isActive("superscript"),
         isSubscript: editor.isActive("subscript"),
         isBulletList: editor.isActive("bulletList"),
-        isOrderedList: editor.isActive("orderedLits"),
+        isOrderedList: editor.isActive("orderedList"),
         isTable: editor.isActive("table"),
         tableHasBorders: editor.getAttributes("table").borders !== false,
         isHeading: editor.isActive("heading"),
@@ -176,7 +176,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
       <div className="flex items-center gap-x-1">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className={`flex items-center justify-center contract-toolbar-button transition-colors  ${editorState?.isHeading ? "bg-ui-separator text-ui-text hover:bg-ui-separator" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
+            className={`flex items-center justify-center contract-toolbar-button transition-colors  ${editorState?.isHeading ? "bg-ui-brand/10 text-ui-brand ring-1 ring-ui-brand/25 hover:bg-ui-brand/15" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
           >
             <Heading className="w-4 h-4" />
             <ChevronDown className="w-3 h-3 ml-0.5 text-ui-textSubtle" />
@@ -324,7 +324,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
       <div className="flex items-center gap-x-1">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className={`flex items-center justify-center contract-toolbar-button transition-colors ${editorState?.isTable ? "bg-ui-separator text-ui-text hover:bg-ui-separator" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
+            className={`flex items-center justify-center contract-toolbar-button transition-colors ${editorState?.isTable ? "bg-ui-brand/10 text-ui-brand ring-1 ring-ui-brand/25 hover:bg-ui-brand/15" : "hover:bg-ui-separator/60 text-ui-textSubtle/80 hover:text-ui-text/90"}`}
           >
             <TableIcon className="w-4 h-4" />
             <ChevronDown className="w-3 h-3 ml-0.5 text-ui-textSubtle/80" />

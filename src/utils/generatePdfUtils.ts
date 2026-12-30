@@ -135,6 +135,9 @@ const PDF_PRINT_CSS = `
   .tiptap [data-type="page-break"] {
     break-before: page;
     page-break-before: always;
+    height: 0;
+    margin: 0;
+    border: 0;
   }
 `;
 

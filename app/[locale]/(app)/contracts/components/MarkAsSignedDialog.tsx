@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/custom/DatePicker";
 import {
   UploadCloud,
   FileText,
@@ -293,14 +294,13 @@ export const MarkAsSignedDialog = ({
                   <CalendarDays className="w-3 h-3 text-ui-textSubtle/80" />
                   Date de signature
                 </label>
-                <input
+                <DatePicker
                   id="signature-date"
-                  type="date"
                   value={signatureDate}
                   max={today}
                   disabled={isUploading}
-                  onChange={(e) => setSignatureDate(e.target.value)}
-                  className="w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-white focus:border-ui-brand outline-none text-ui-text/80"
+                  onChange={setSignatureDate}
+                  clearable={false}
                 />
                 {!isSignatureDateValid && (
                   <p className="text-[10px] text-rose-600 font-medium">

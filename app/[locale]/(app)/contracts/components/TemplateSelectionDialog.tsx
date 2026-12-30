@@ -2,6 +2,7 @@
 
 import { ErrorScreen } from "@/components/custom/ErrorScreen";
 import { LoadingScreen } from "@/components/custom/LoadingScreen";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,7 +37,8 @@ interface ITemplateSelectionDialog {
 
 type TTemplatesTab = "mine" | "global";
 
-const ALL_TYPES = "";
+// Valeur non vide: la liste déroulante gère mal ""
+const ALL_TYPES = "__all__";
 const NO_TYPE = "NONE";
 
 export const TemplateSelectionDialog = ({
@@ -167,19 +169,19 @@ export const TemplateSelectionDialog = ({
                 autoFocus
               />
             </div>
-            <select
+            <SimpleSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              aria-label="Filtrer par type de contrat"
-              className="bg-ui-bg border border-ui-separator rounded-xl px-4 py-4 text-sm outline-none focus:bg-white focus:border-ui-brand text-ui-text/80 font-medium sm:w-60"
-            >
-              <option value={ALL_TYPES}>Tous les types</option>
-              {typeOptions.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={setTypeFilter}
+              ariaLabel="Filtrer par type de contrat"
+              options={[
+                { value: ALL_TYPES, label: "Tous les types" },
+                ...typeOptions.map((option) => ({
+                  value: option.code,
+                  label: option.label,
+                })),
+              ]}
+              className="h-auto! sm:w-60"
+            />
           </div>
 
           {/* ONGLETS : MODÈLES PERSONNELS / MODÈLES DE L'APPLICATION */}

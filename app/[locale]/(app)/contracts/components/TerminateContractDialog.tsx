@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/custom/DatePicker";
 import { useTerminateContractMutation } from "@/src/store/api/contractsSlice";
 import { isFutureDate, sanitizeDate } from "@/src/helpers/generic";
 import {
@@ -29,9 +30,6 @@ interface ITerminateContractDialog {
   // Fin déjà programmée (le contrat est encore en vigueur): la valider la remplace
   scheduledDate?: string | null;
 }
-
-const FIELD_CLASS =
-  "w-full rounded-lg border border-ui-separator bg-white px-3 py-2 text-xs text-ui-text focus:outline-none focus:ring-2 focus:ring-ui-brand/30";
 
 // Monté seulement quand le dialogue est ouvert: la saisie repart de zéro.
 const DialogBody: FC<Omit<ITerminateContractDialog, "isOpen">> = ({
@@ -96,13 +94,11 @@ const DialogBody: FC<Omit<ITerminateContractDialog, "isOpen">> = ({
         >
           Date de fin du contrat (facultatif)
         </label>
-        <input
+        <DatePicker
           id="termination-date"
-          type="date"
           value={terminationDate}
-          onChange={(e) => setTerminationDate(e.target.value)}
+          onChange={setTerminationDate}
           disabled={isLoading}
-          className={FIELD_CLASS}
         />
         <p className="text-[11px] text-ui-textSubtle leading-relaxed">
           {isScheduled

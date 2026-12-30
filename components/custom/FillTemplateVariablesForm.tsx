@@ -4,6 +4,8 @@ import { FC, useState } from "react";
 import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import { ITemplateVariable } from "@/src/types/apiResponseType";
 import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from "@/src/helpers/currency";
 import {
@@ -25,6 +27,9 @@ interface IFillTemplateVariablesForm {
 
 const FIELD_CLASS =
   "w-full text-sm border rounded-lg px-3 py-2 bg-ui-bg focus:bg-ui-surface focus:border-ui-brand outline-none text-ui-text";
+
+// Valeur interne de l'option vide (la liste déroulante gère mal "")
+const NO_VALUE = "__none__";
 
 export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
   templateName,
@@ -72,6 +77,7 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
     const id = `fill-${variable.key}`;
     const value = values[variable.key] ?? "";
     const className = `${FIELD_CLASS} ${errors[variable.key] ? "border-red-500" : "border-ui-border"}`;
+    const errorClass = errors[variable.key] ? "border-red-500" : undefined;
 
     switch (variable.type) {
       case "CURRENCY":
@@ -85,23 +91,21 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
               onChange={(e) => setValue(variable.key, e.target.value)}
               className={`text-sm flex-1 ${errors[variable.key] ? "border-red-500" : ""}`}
             />
-            <select
-              aria-label={`Devise de ${variable.label || variable.key}`}
+            <SimpleSelect
+              ariaLabel={`Devise de ${variable.label || variable.key}`}
               value={currencies[variable.key] ?? DEFAULT_CURRENCY}
-              onChange={(e) =>
+              onChange={(next) =>
                 setCurrencies((prev) => ({
                   ...prev,
-                  [variable.key]: e.target.value,
+                  [variable.key]: next,
                 }))
               }
-              className="w-24 text-sm font-semibold border border-ui-border rounded-lg px-2 bg-ui-bg focus:bg-ui-surface focus:border-ui-brand outline-none text-ui-text"
-            >
-              {SUPPORTED_CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.code}
-                </option>
-              ))}
-            </select>
+              options={SUPPORTED_CURRENCIES.map((item) => ({
+                value: item.code,
+                label: item.code,
+              }))}
+              className="w-24"
+            />
           </div>
         );
       case "LONG_TEXT":
@@ -116,41 +120,45 @@ export const FillTemplateVariablesForm: FC<IFillTemplateVariablesForm> = ({
         );
       case "BOOLEAN":
         return (
-          <select
+          <SimpleSelect
             id={id}
-            value={value}
-            onChange={(e) => setValue(variable.key, e.target.value)}
-            className={className}
-          >
-            <option value="">Non renseigné</option>
-            <option value="true">Oui</option>
-            <option value="false">Non</option>
-          </select>
+            value={value || NO_VALUE}
+            onChange={(next) =>
+              setValue(variable.key, next === NO_VALUE ? "" : next)
+            }
+            options={[
+              { value: NO_VALUE, label: "Non renseigné" },
+              { value: "true", label: "Oui" },
+              { value: "false", label: "Non" },
+            ]}
+            className={errorClass}
+          />
         );
       case "SELECT":
         return (
-          <select
+          <SimpleSelect
             id={id}
-            value={value}
-            onChange={(e) => setValue(variable.key, e.target.value)}
-            className={className}
-          >
-            <option value="">Choisir...</option>
-            {(variable.options ?? []).map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+            value={value || NO_VALUE}
+            onChange={(next) =>
+              setValue(variable.key, next === NO_VALUE ? "" : next)
+            }
+            options={[
+              { value: NO_VALUE, label: "Choisir..." },
+              ...(variable.options ?? []).map((option) => ({
+                value: option,
+                label: option,
+              })),
+            ]}
+            className={errorClass}
+          />
         );
       case "DATE":
         return (
-          <input
+          <DatePicker
             id={id}
-            type="date"
             value={value}
-            onChange={(e) => setValue(variable.key, e.target.value)}
-            className={className}
+            onChange={(next) => setValue(variable.key, next)}
+            className={errorClass}
           />
         );
       default:

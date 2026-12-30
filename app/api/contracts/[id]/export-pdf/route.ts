@@ -10,6 +10,8 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import FontFamily from "@tiptap/extension-font-family";
 import { ResizableImageBase } from "@/components/custom/ResizableImageBase";
 import { TableWithBorders } from "@/components/editor/extensions/TableWithBorders";
+import { PageBreak } from "@/components/editor/extensions/PageBreak";
+import { Indent } from "@/components/editor/extensions/Indent";
 import { createPdfHtml } from "@/src/utils/generatePdfUtils";
 import {
   createConcurrencyGate,
@@ -128,6 +130,9 @@ export async function POST(
       TableWithBorders,
       TextStyle, // Obligatoire pour utiliser FontFamily
       FontFamily,
+      // Mêmes nœuds que l'éditeur: sans eux, un saut de page rend le document invalide
+      PageBreak,
+      Indent,
     ]);
   } catch {
     return failure(422, "Le contenu du document est invalide.");

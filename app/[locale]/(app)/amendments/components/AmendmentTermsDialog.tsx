@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import {
   useCreateAmendmentMutation,
   useUpdateAmendmentMutation,
@@ -46,6 +48,9 @@ const FIELD_CLASS =
 
 const fieldBorder = (hasError: boolean) =>
   hasError ? "border-red-500" : "border-ui-separator";
+
+// Valeur interne de l'option « Inchangée » (la liste déroulante gère mal "")
+const UNCHANGED = "__none__";
 
 // Monté seulement quand le dialogue est ouvert: le formulaire repart de zéro
 const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
@@ -153,13 +158,12 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
           >
             Date d&apos;effet
           </label>
-          <input
+          <DatePicker
             id="amendment-effective"
-            type="date"
             value={form.effectiveDate}
-            onChange={(e) => setField("effectiveDate", e.target.value)}
+            onChange={(value) => setField("effectiveDate", value)}
             disabled={isLoading}
-            className={`${FIELD_CLASS} ${fieldBorder(!!errors.effectiveDate)}`}
+            className={errors.effectiveDate ? "border-red-500" : undefined}
           />
           {renderError("effectiveDate")}
         </div>
@@ -170,13 +174,12 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
           >
             Nouvelle date de fin
           </label>
-          <input
+          <DatePicker
             id="amendment-expiration"
-            type="date"
             value={form.expirationDate}
-            onChange={(e) => setField("expirationDate", e.target.value)}
+            onChange={(value) => setField("expirationDate", value)}
             disabled={isLoading}
-            className={`${FIELD_CLASS} ${fieldBorder(!!errors.expirationDate)}`}
+            className={errors.expirationDate ? "border-red-500" : undefined}
           />
           {renderError("expirationDate")}
         </div>
@@ -229,19 +232,23 @@ const DialogBody: FC<Omit<IAmendmentTermsDialog, "isOpen">> = ({
           >
             Reconduction tacite
           </label>
-          <select
+          <SimpleSelect
             id="amendment-autorenew"
-            value={form.autoRenew}
-            onChange={(e) =>
-              setField("autoRenew", e.target.value as "" | "true" | "false")
+            value={form.autoRenew || UNCHANGED}
+            onChange={(value) =>
+              setField(
+                "autoRenew",
+                (value === UNCHANGED ? "" : value) as "" | "true" | "false",
+              )
             }
+            options={[
+              { value: UNCHANGED, label: "Inchangée" },
+              { value: "true", label: "Oui" },
+              { value: "false", label: "Non" },
+            ]}
             disabled={isLoading}
-            className={`${FIELD_CLASS} ${fieldBorder(!!errors.autoRenew)}`}
-          >
-            <option value="">Inchangée</option>
-            <option value="true">Oui</option>
-            <option value="false">Non</option>
-          </select>
+            className={errors.autoRenew ? "border-red-500" : undefined}
+          />
         </div>
         <div className="space-y-1.5">
           <label

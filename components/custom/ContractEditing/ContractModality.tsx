@@ -10,6 +10,8 @@ import {
 import { getFieldLabel } from "@/src/helpers/contractTypes";
 import { hasStoredValue } from "@/src/helpers/contractTerms";
 import { BellRing, CalendarDays, RefreshCw } from "lucide-react";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import React, { FC } from "react";
 import {
   EContractFieldMode,
@@ -37,6 +39,11 @@ interface IContractModality {
 }
 
 const FIELD_ERROR_CLASS = "border-red-500";
+
+const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((item) => ({
+  value: item.code,
+  label: item.code,
+}));
 
 const FieldError: FC<{ message?: string }> = ({ message }) =>
   message ? (
@@ -108,9 +115,6 @@ export const ContractModality: FC<IContractModality> = ({
       ? "Prochaine reconduction"
       : labelOf("expirationDate");
 
-  const dateColumns =
-    showEffective && showExpiration ? "grid-cols-2" : "grid-cols-1";
-
   return (
     <div className="space-y-4">
       <h4 className="text-[10px] font-extrabold text-ui-textSubtle/80 uppercase tracking-widest border-t border-ui-separator/60 pt-6">
@@ -157,40 +161,59 @@ export const ContractModality: FC<IContractModality> = ({
                 className={`w-full text-xs font-medium border border-ui-separator rounded-lg ${symbol.length > 1 ? "pl-12" : "pl-8"} pr-3 py-2 bg-ui-bg focus:bg-white focus-visible:ring-1 focus-visible:ring-ui-brand outline-none transition-all disabled:opacity-60 ${errors.value ? FIELD_ERROR_CLASS : ""}`}
               />
             </div>
-            <select
-              aria-label="Devise du contrat"
+            <SimpleSelect
+              ariaLabel="Devise du contrat"
               value={currency}
-              onChange={(e) => onContractCurrencyChange(e.target.value)}
+              onChange={onContractCurrencyChange}
               disabled={isLocked("value")}
-              className="w-20 text-xs font-bold border border-ui-separator rounded-lg px-2 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none text-ui-textSubtle disabled:opacity-60"
-            >
-              {SUPPORTED_CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.code}
-                </option>
-              ))}
-            </select>
+              options={CURRENCY_OPTIONS}
+              className="w-22 h-auto! py-2 font-bold"
+            />
           </div>
           <p className="text-[9px] text-ui-textSubtle">{valueHint}</p>
           <FieldError message={errors.value} />
         </div>
       )}
 
+      {/* Tacite reconduction: avant les dates, elle change le libellé de l'échéance */}
+      {showAutoRenew && (
+        <div className="flex items-center justify-between p-3 bg-ui-bg border border-ui-separator rounded-xl">
+          <div className="flex items-center gap-2">
+            <RefreshCw
+              className={`w-4 h-4 ${document?.autoRenew ? "text-ui-brand" : "text-ui-textSubtle/80"}`}
+            />
+            <div>
+              <p className="text-xs font-semibold text-ui-text/90">
+                {labelOf("autoRenew")}
+              </p>
+              <p className="text-[9px] text-ui-textSubtle mt-0.5">
+                Renouvellement automatique
+              </p>
+            </div>
+          </div>
+          {/* Toggle Button stylisé Tailwind */}
+          <Switch
+            checked={document?.autoRenew ?? false}
+            onClick={() => onContractAutoRenewChange(!document?.autoRenew)}
+            disabled={isLocked("autoRenew")}
+            className={`shrink-0 cursor-pointer  ${document?.autoRenew ? "data-checked:bg-ui-brand" : "data-checked:bg-ui-border"} `}
+          />
+        </div>
+      )}
       {/* Dates d'Effet et Expiration */}
       {(showEffective || showExpiration) && (
-        <div className={`grid ${dateColumns} gap-3`}>
+        <div className="space-y-3">
           {showEffective && (
             <div className="space-y-1.5">
               <label className="text-[11px] font-semibold text-ui-text/80 flex items-center gap-1">
                 <CalendarDays className="w-3 h-3 text-ui-textSubtle/80" />
                 {labelOf("effectiveDate")}
               </label>
-              <input
-                type="date"
-                onChange={(e) => onContractEffectiveDateChange(e.target.value)}
-                disabled={isLocked("effectiveDate")}
+              <DatePicker
+                ariaLabel={labelOf("effectiveDate")}
                 value={formatForDateInput(document?.effectiveDate ?? "")}
-                className="w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none transition-all disabled:opacity-60 text-ui-text/80"
+                onChange={onContractEffectiveDateChange}
+                disabled={isLocked("effectiveDate")}
               />
             </div>
           )}
@@ -200,15 +223,15 @@ export const ContractModality: FC<IContractModality> = ({
                 <CalendarDays className="w-3 h-3 text-ui-textSubtle/80" />
                 {expirationLabel}
               </label>
-              <input
-                type="date"
+              <DatePicker
+                ariaLabel={expirationLabel}
+                value={formatForDateInput(document?.expirationDate ?? "")}
                 min={
                   formatForDateInput(document?.effectiveDate ?? "") || undefined
                 }
-                onChange={(e) => onContractExpirationDateChange(e.target.value)}
+                onChange={onContractExpirationDateChange}
                 disabled={isLocked("expirationDate")}
-                value={formatForDateInput(document?.expirationDate ?? "")}
-                className={`w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none transition-all disabled:opacity-60 text-ui-text/80 ${errors.expirationDate ? FIELD_ERROR_CLASS : ""}`}
+                className={errors.expirationDate ? FIELD_ERROR_CLASS : ""}
               />
             </div>
           )}
@@ -245,32 +268,6 @@ export const ContractModality: FC<IContractModality> = ({
             Vous serez alerté avant la date limite pour résilier ou
             s&apos;opposer à la reconduction.
           </p>
-        </div>
-      )}
-
-      {/* Renouvellement Tacite (Toggle) */}
-      {showAutoRenew && (
-        <div className="flex items-center justify-between p-3 bg-ui-bg border border-ui-separator rounded-xl">
-          <div className="flex items-center gap-2">
-            <RefreshCw
-              className={`w-4 h-4 ${document?.autoRenew ? "text-ui-brand" : "text-ui-textSubtle/80"}`}
-            />
-            <div>
-              <p className="text-xs font-semibold text-ui-text/90">
-                {labelOf("autoRenew")}
-              </p>
-              <p className="text-[9px] text-ui-textSubtle mt-0.5">
-                Renouvellement automatique
-              </p>
-            </div>
-          </div>
-          {/* Toggle Button stylisé Tailwind */}
-          <Switch
-            checked={document?.autoRenew ?? false}
-            onClick={() => onContractAutoRenewChange(!document?.autoRenew)}
-            disabled={isLocked("autoRenew")}
-            className={`shrink-0 cursor-pointer  ${document?.autoRenew ? "data-checked:bg-ui-brand" : "data-checked:bg-ui-border"} `}
-          />
         </div>
       )}
     </div>

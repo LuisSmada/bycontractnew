@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import { useGetCurrentUserQuery } from "@/src/store/api/authApiSlice";
 import { useSendSupportMessageMutation } from "@/src/store/api/supportApiSlice";
 import {
@@ -114,19 +115,13 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         >
           Votre demande concerne
         </label>
-        <select
+        <SimpleSelect
           id="support-category"
           value={category}
-          onChange={(e) => setCategory(e.target.value as TSupportCategory)}
+          onChange={(value) => setCategory(value as TSupportCategory)}
           disabled={isLoading}
-          className={FIELD_CLASS}
-        >
-          {SUPPORT_CATEGORIES.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+          options={SUPPORT_CATEGORIES}
+        />
       </div>
 
       <div className="space-y-1.5">
@@ -169,21 +164,24 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         jointe ; aucun contenu de contrat ne l&apos;est.
       </p>
 
-      <div className="rounded-lg bg-ui-bg border border-ui-separator px-3 py-2 flex items-center justify-between gap-2">
-        <p className="text-[11px] text-ui-textSubtle">
-          Ou écrivez-nous directement :{" "}
-          <span className="font-semibold text-ui-text">{SUPPORT_EMAIL}</span>
-        </p>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={handleCopy}
-          className="h-7 px-2 gap-1.5 text-[11px] font-semibold text-ui-brand shrink-0"
-        >
-          <Copy className="w-3.5 h-3.5" />
-          Copier
-        </Button>
-      </div>
+      {/* L'adresse n'est utile que si l'envoi depuis l'application est impossible */}
+      {useMailFallback && (
+        <div className="rounded-lg bg-ui-bg border border-ui-separator px-3 py-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] text-ui-textSubtle">
+            Ou écrivez-nous directement :{" "}
+            <span className="font-semibold text-ui-text">{SUPPORT_EMAIL}</span>
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleCopy}
+            className="h-7 px-2 gap-1.5 text-[11px] font-semibold text-ui-brand shrink-0"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            Copier
+          </Button>
+        </div>
+      )}
 
       <div className="flex items-center justify-between pt-1">
         <Button

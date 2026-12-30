@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import {
   ITemplateVariable,
   TTemplateVariableType,
@@ -40,6 +42,9 @@ interface ITemplateVariableDialog {
 
 const FIELD_CLASS =
   "w-full text-xs font-medium border rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-ui-surface focus:border-ui-brand outline-none text-ui-text";
+
+// Valeur interne de l'option « Aucune » (la liste déroulante gère mal "")
+const NO_VALUE = "__none__";
 
 const fieldBorder = (hasError: boolean) =>
   hasError ? "border-red-500" : "border-ui-border";
@@ -153,43 +158,42 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
     const value = draft.defaultValue ?? "";
     const className = `${FIELD_CLASS} ${fieldBorder(!!errors.defaultValue)}`;
 
-    if (draft.type === "BOOLEAN") {
+    if (draft.type === "BOOLEAN" || draft.type === "SELECT") {
+      const choices =
+        draft.type === "BOOLEAN"
+          ? [
+              { value: "true", label: "Oui" },
+              { value: "false", label: "Non" },
+            ]
+          : (draft.options ?? [])
+              .filter((o) => o.trim())
+              .map((option) => ({ value: option, label: option }));
       return (
-        <select
+        <SimpleSelect
           id="variable-default"
-          value={value}
-          onChange={(e) => setField("defaultValue", e.target.value || null)}
-          className={className}
-        >
-          <option value="">Aucune</option>
-          <option value="true">Oui</option>
-          <option value="false">Non</option>
-        </select>
+          value={value || NO_VALUE}
+          onChange={(next) =>
+            setField("defaultValue", next === NO_VALUE ? null : next)
+          }
+          options={[{ value: NO_VALUE, label: "Aucune" }, ...choices]}
+          className={errors.defaultValue ? "border-red-500" : undefined}
+        />
       );
     }
-    if (draft.type === "SELECT") {
+    if (draft.type === "DATE") {
       return (
-        <select
+        <DatePicker
           id="variable-default"
           value={value}
-          onChange={(e) => setField("defaultValue", e.target.value || null)}
-          className={className}
-        >
-          <option value="">Aucune</option>
-          {(draft.options ?? [])
-            .filter((o) => o.trim())
-            .map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-        </select>
+          onChange={(next) => setField("defaultValue", next || null)}
+          className={errors.defaultValue ? "border-red-500" : undefined}
+        />
       );
     }
     return (
       <input
         id="variable-default"
-        type={draft.type === "DATE" ? "date" : "text"}
+        type="text"
         inputMode={
           draft.type === "NUMBER" || draft.type === "CURRENCY"
             ? "decimal"
@@ -256,20 +260,15 @@ const DialogBody: FC<Omit<ITemplateVariableDialog, "isOpen">> = ({
           >
             Type de réponse
           </label>
-          <select
+          <SimpleSelect
             id="variable-type"
             value={draft.type}
-            onChange={(e) =>
-              changeType(e.target.value as TTemplateVariableType)
-            }
-            className={`${FIELD_CLASS} border-ui-border`}
-          >
-            {VARIABLE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {VARIABLE_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => changeType(value as TTemplateVariableType)}
+            options={VARIABLE_TYPES.map((type) => ({
+              value: type,
+              label: VARIABLE_TYPE_LABELS[type],
+            }))}
+          />
           <HelpText>{TYPE_HINTS[draft.type]}</HelpText>
         </div>
 

@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { DatePicker } from "@/components/custom/DatePicker";
+import { SimpleSelect } from "@/components/custom/SimpleSelect";
 import { useCreateLetterMutation } from "@/src/store/api/lettersApiSlice";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 import {
@@ -32,9 +34,6 @@ interface ICreateLetterDialog {
   // Échéance à laquelle répond la lettre
   deadlineId?: string;
 }
-
-const FIELD_CLASS =
-  "w-full text-xs font-medium border border-ui-separator rounded-lg px-2.5 py-2 bg-ui-bg focus:bg-white focus:border-ui-brand outline-none text-ui-text/80";
 
 // Les champs facultatifs vides ne sont pas envoyés: le back applique ses valeurs par défaut
 const compact = (request: ICreateLetterRequest): ICreateLetterRequest =>
@@ -134,14 +133,12 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
           >
             Date de la lettre
           </label>
-          <input
+          <DatePicker
             id="letter-date"
-            type="date"
             min={today}
             value={letterDate}
-            onChange={(e) => setLetterDate(e.target.value)}
+            onChange={setLetterDate}
             disabled={isLoading}
-            className={FIELD_CLASS}
           />
         </div>
 
@@ -153,14 +150,12 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
             >
               Date de résiliation
             </label>
-            <input
+            <DatePicker
               id="termination-date"
-              type="date"
               min={today}
               value={terminationDate}
-              onChange={(e) => setTerminationDate(e.target.value)}
+              onChange={setTerminationDate}
               disabled={isLoading}
-              className={FIELD_CLASS}
             />
           </div>
         )}
@@ -173,19 +168,16 @@ const DialogBody: FC<Omit<ICreateLetterDialog, "isOpen">> = ({
         >
           Mode d&apos;envoi prévu
         </label>
-        <select
+        <SimpleSelect
           id="sending-method"
           value={sendingMethod}
-          onChange={(e) => setSendingMethod(e.target.value as ESendingMethod)}
+          onChange={(value) => setSendingMethod(value as ESendingMethod)}
+          options={Object.values(ESendingMethod).map((value) => ({
+            value,
+            label: SENDING_METHOD_LABELS[value],
+          }))}
           disabled={isLoading}
-          className={FIELD_CLASS}
-        >
-          {Object.values(ESendingMethod).map((value) => (
-            <option key={value} value={value}>
-              {SENDING_METHOD_LABELS[value]}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <details className="rounded-lg border border-ui-separator p-3">

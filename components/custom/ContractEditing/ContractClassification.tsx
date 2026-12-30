@@ -153,7 +153,7 @@ export const ContractClassification: FC<IContractClassification> = ({
           disabled={isReadOnly}
         >
           <ComboboxInput
-            className="mt-1 h-8.5 w-full rounded-lg font-medium placeholder:text-ui-textSubtle/80 disabled:opacity-60 bg-ui-bg focus:bg-white focus:ring-2 focus:ring-ui-brand/10 focus:border-ui-brand outline-none appearance-none"
+            className="mt-1 h-8.5 w-full rounded-lg font-medium placeholder:text-ui-textSubtle/80 disabled:opacity-60 bg-ui-bg border-ui-brand focus-within:bg-white focus-within:ring-2 focus-within:ring-ui-brand/15 has-[[data-slot=input-group-control]:focus-visible]:border-ui-brand has-[[data-slot=input-group-control]:focus-visible]:ring-ui-brand/15 outline-none appearance-none"
             placeholder="Type de document"
           />
           <ComboboxContent>
@@ -162,11 +162,7 @@ export const ContractClassification: FC<IContractClassification> = ({
             </ComboboxEmpty>
             <ComboboxList>
               {(item: IContractTypeInfo, idx: number) => (
-                <ComboboxItem
-                  key={idx}
-                  value={item}
-                  className="text-xs data-highlighted:bg-ui-brand data-highlighted:text-white"
-                >
+                <ComboboxItem key={idx} value={item} className="text-xs">
                   <span className="flex w-full items-center justify-between gap-3">
                     <span>{item.label}</span>
                     <span className="text-[10px] opacity-60">
