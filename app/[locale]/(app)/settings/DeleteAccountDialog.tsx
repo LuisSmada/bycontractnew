@@ -1,8 +1,6 @@
 "use client";
 
 import { FC, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
 import { AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -14,8 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { apiSlice } from "@/src/store/api/apiSlice";
-import { useLogoutMutation } from "@/src/store/api/authApiSlice";
+import { useSignOut } from "@/src/helpers/useSignOut";
 import { useDeleteUserMutation } from "@/src/store/api/usersApiSlice";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 
@@ -31,10 +28,8 @@ type TDialogBodyProps = Omit<IDeleteAccountDialog, "isOpen">;
 
 // Monté seulement quand le dialogue est ouvert: la saisie repart de zéro.
 const DialogBody: FC<TDialogBodyProps> = ({ onClose, userId }) => {
-  const router = useRouter();
-  const dispatch = useDispatch();
   const [deleteUser, { isLoading }] = useDeleteUserMutation();
-  const [logout] = useLogoutMutation();
+  const { signOut } = useSignOut();
   const [confirmation, setConfirmation] = useState("");
 
   const isConfirmed = confirmation.trim() === CONFIRMATION_WORD;
@@ -53,11 +48,7 @@ const DialogBody: FC<TDialogBodyProps> = ({ onClose, userId }) => {
     }
 
     // Le compte n'existe plus: déconnexion (échec sans importance) puis retour au login
-    await logout()
-      .unwrap()
-      .catch(() => undefined);
-    dispatch(apiSlice.util.resetApiState());
-    router.replace("/fr/login");
+    await signOut({ ignoreFailure: true });
   };
 
   return (

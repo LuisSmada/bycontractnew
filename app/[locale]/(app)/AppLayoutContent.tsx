@@ -13,6 +13,7 @@ import { EUserRole } from "@/src/model/entities";
 import { useGetSubscriptionStatusQuery } from "@/src/store/api/subscriptionsApiSlice";
 import { NavigationGuardProvider } from "@/src/navigation/NavigationGuard";
 import { buildLoginUrl } from "@/src/helpers/redirect";
+import { endSignOut, isSigningOut } from "@/src/navigation/signOutState";
 import { identifyUser } from "@/src/lib/monitoring";
 import { isMobileFriendlyPath } from "@/src/helpers/mobileRoutes";
 import { cn } from "@/lib/utils";
@@ -39,12 +40,21 @@ export const AppLayoutContent: FC<IAppLayoutContent> = ({ children }) => {
     // Si la requête s'arrête et qu'elle est en erreur (ex: cookie expiré ou absent)
     // On redirige immédiatement vers la page de connexion
     if (!isLoading && isError) {
-      // On mémorise la page demandée (ex: lien d'un email de rappel) pour y revenir après la connexion
+      // Après une déconnexion voulue, aucune page n'est mémorisée: un autre compte
+      // ne doit pas retrouver celle-ci. Sinon (session expirée, lien d'un email de
+      // rappel), on la mémorise pour y revenir après la connexion.
+      if (isSigningOut()) {
+        router.replace("/fr/login");
+        return;
+      }
       router.push(
         buildLoginUrl(`${window.location.pathname}${window.location.search}`),
       );
     }
   }, [isLoading, isError, router]);
+
+  // Quitter l'espace connecté termine la déconnexion en cours
+  useEffect(() => endSignOut, []);
 
   useEffect(() => {
     if (user) {

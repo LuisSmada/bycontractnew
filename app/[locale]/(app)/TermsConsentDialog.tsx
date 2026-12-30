@@ -2,8 +2,6 @@
 
 import { FC, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
 import { ScrollText } from "lucide-react";
 import {
   Dialog,
@@ -15,8 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
-import { apiSlice } from "@/src/store/api/apiSlice";
-import { useLogoutMutation } from "@/src/store/api/authApiSlice";
+import { useSignOut } from "@/src/helpers/useSignOut";
 import { useAcceptConsentMutation } from "@/src/store/api/usersApiSlice";
 import { operationSuccess } from "@/src/utils/operationsToasts";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
@@ -80,10 +77,8 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({
   version,
   onAccepted,
 }) => {
-  const router = useRouter();
-  const dispatch = useDispatch();
   const [acceptConsent, { isLoading }] = useAcceptConsentMutation();
-  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const { signOut, isLoading: isLoggingOut } = useSignOut();
   const [isChecked, setIsChecked] = useState(false);
 
   const handleAccept = async () => {
@@ -97,11 +92,7 @@ export const TermsConsentDialog: FC<ITermsConsentDialog> = ({
   };
 
   const handleLogout = async () => {
-    await logout()
-      .unwrap()
-      .catch(() => undefined);
-    dispatch(apiSlice.util.resetApiState());
-    router.replace("/fr/login");
+    await signOut({ ignoreFailure: true });
   };
 
   return (

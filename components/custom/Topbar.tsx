@@ -13,15 +13,10 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { SettingsIcon, LogOutIcon, ChevronDown } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useGuardedRouter } from "@/src/navigation/NavigationGuard";
 
-import {
-  currentUserSelector,
-  useLogoutMutation,
-} from "@/src/store/api/authApiSlice";
-import { useDispatch } from "react-redux";
-import { apiSlice } from "@/src/store/api/apiSlice";
+import { currentUserSelector } from "@/src/store/api/authApiSlice";
+import { useSignOut } from "@/src/helpers/useSignOut";
 import { responseErrorApi } from "@/src/utils/responseErrorApi";
 import { subscriptionStatusDataSelector } from "@/src/store/api/subscriptionsApiSlice";
 import {
@@ -32,15 +27,12 @@ import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import { EUserRole } from "@/src/model/entities";
 
 export const Topbar = () => {
-  const router = useRouter();
   const guardedRouter = useGuardedRouter();
   const currentUser = useAppSelector(currentUserSelector);
   assertsNonNullable(currentUser);
   const subscriptionStatusData = useAppSelector(subscriptionStatusDataSelector);
 
-  const dispatch = useDispatch();
-
-  const [logout, { isLoading }] = useLogoutMutation();
+  const { signOut, isLoading } = useSignOut();
 
   // const [isSearchFocused, setIsSearchFocused] = useState(false);
 
@@ -57,9 +49,7 @@ export const Topbar = () => {
 
   const handleLogout = async () => {
     try {
-      await logout().unwrap();
-      dispatch(apiSlice.util.resetApiState());
-      router.replace("/fr/login");
+      await signOut();
     } catch (err: unknown) {
       responseErrorApi(err);
     }
