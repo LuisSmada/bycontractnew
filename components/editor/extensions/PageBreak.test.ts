@@ -36,6 +36,23 @@ describe("PageBreak", () => {
     expect(current.state.doc.child(2).textContent).toBe("Page 2");
   });
 
+  it("refuse un saut qui ne ferait qu'ajouter une page blanche", () => {
+    const empty = createEditor("");
+    expect(empty.commands.setPageBreak()).toBe(false);
+
+    empty.commands.insertContent("Page 1");
+    expect(empty.commands.setPageBreak()).toBe(true);
+    // Le curseur est juste après le saut: un second saut serait une page vide
+    expect(empty.commands.setPageBreak()).toBe(false);
+    expect(blockTypes(empty)).toEqual(["paragraph", "pageBreak", "paragraph"]);
+  });
+
+  it("refuse un saut à l'intérieur d'une liste", () => {
+    const current = createEditor("Article");
+    current.commands.toggleBulletList();
+    expect(current.commands.setPageBreak()).toBe(false);
+  });
+
   it("laisse le paragraphe comme bloc par défaut d'un document vide", () => {
     const current = createEditor("");
     current.commands.clearContent();

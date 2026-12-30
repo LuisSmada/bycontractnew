@@ -38,6 +38,7 @@ import {
   SeparatorHorizontal,
 } from "lucide-react";
 import { ContractToolbarButton } from "./ContractToolbarButton";
+import { canInsertPageBreak } from "../editor/extensions/PageBreak";
 import { useEditorState } from "@tiptap/react";
 import {
   DropdownMenu,
@@ -78,6 +79,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
           isItalic: false,
           isOrderedList: false,
           isPageBreak: false,
+          canPageBreak: false,
           isStrike: false,
           isSuperscript: false,
           isSubscript: false,
@@ -102,6 +104,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         tableHasBorders: editor.getAttributes("table").borders !== false,
         isHeading: editor.isActive("heading"),
         isPageBreak: editor.isActive("pageBreak"),
+        canPageBreak: canInsertPageBreak(editor.state),
 
         isAlignLeft: imageSelected
           ? editor.isActive("image", { align: "left" })
@@ -507,6 +510,7 @@ export const ContractEditorToolbar: FC<IContractEditorToolbarProps> = ({
         <ContractToolbarButton
           onClick={() => editor.chain().focus().setPageBreak().run()}
           isActive={editorState?.isPageBreak ?? false}
+          disabled={!editorState?.canPageBreak}
         >
           <SeparatorHorizontal className="w-4 h-4" />
         </ContractToolbarButton>

@@ -32,7 +32,7 @@ export const ContractActor = ({ editor, onInsertImage }: IContractActor) => {
           {/* Conteneur avec Scroll (c'est le fond gris qui scrolle) */}
           <div className="flex-1 overflow-y-auto custom-scrollbar flex items-start justify-center py-8 px-4 bg-ui-bg/50">
             {/* Le "Papier A4" (qui garde ses 21cm stricts et s'allonge avec le texte) */}
-            <div className="w-full max-w-[21cm] min-h-[29.7cm] h-fit shrink-0 bg-white border border-ui-separator/60 shadow-lg rounded-xl p-12 mb-8">
+            <div className="w-full max-w-[21cm] min-h-[29.7cm] h-fit shrink-0 bg-white border border-ui-separator/60 shadow-lg rounded-xl p-[20mm] mb-8">
               <EditorContent editor={editor} className="tiptap" />
             </div>
           </div>

@@ -330,3 +330,19 @@ export type TCardOutcome =
   | { kind: "restart"; message: string }
   // Session expirée: retour à la connexion
   | { kind: "login"; message: string };
+
+// ------------------PAGINATION DE L'ÉDITEUR------------------------//
+
+export interface IPageBlock {
+  height: number;
+  marginTop: number;
+  marginBottom: number;
+  isPageBreak: boolean;
+}
+
+export interface IPageLayout {
+  // Avant le bloc `index` (ou sur le saut de page lui-même s'il est manuel),
+  // `fill` est la place restée libre en bas de la page qui se termine
+  breaks: { index: number; fill: number; manual: boolean }[];
+  lastPageFill: number;
+}

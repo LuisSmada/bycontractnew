@@ -31,6 +31,15 @@ const PDF_PRINT_CSS = `
 
   /* Évite les coupures disgracieuses */
 
+  .tiptap > p,
+  .tiptap > h1,
+  .tiptap > h2,
+  .tiptap > h3,
+  .tiptap > ul,
+  .tiptap > ol,
+  .tiptap > table,
+  .tiptap > .tableWrapper,
+  .tiptap > blockquote,
   .tiptap img,
   .tiptap li {
     break-inside: avoid;

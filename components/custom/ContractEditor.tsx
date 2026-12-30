@@ -81,6 +81,7 @@ import {
 import { LoadingScreen } from "./LoadingScreen";
 import { Indent } from "../editor/extensions/Indent";
 import { PageBreak } from "../editor/extensions/PageBreak";
+import { Pagination } from "../editor/extensions/Pagination";
 import { TemplateVariableHighlight } from "../editor/extensions/TemplateVariableHighlight";
 import { TableWithBorders } from "../editor/extensions/TableWithBorders";
 import { useUploadMediaMutation } from "@/src/store/api/mediaApiSlice";
@@ -379,6 +380,7 @@ const ContractEditor = (props: IContractEditor) => {
       Superscript,
       Indent,
       PageBreak,
+      Pagination,
       // Surbrillance des repères {{clé}}: uniquement dans les modèles (création et consultation)
       ...(workingDocument?.isTemplate ? [TemplateVariableHighlight] : []),
       StarterKit.configure({

@@ -1,5 +1,5 @@
 import { Node, isNodeSelection, mergeAttributes } from "@tiptap/core";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 
 // Permet à TypeScript de connaître la nouvelle commande
 declare module "@tiptap/core" {
@@ -9,6 +9,38 @@ declare module "@tiptap/core" {
     };
   }
 }
+
+// Un saut n'a de sens que dans le corps du texte (ni tableau, ni liste) et entre
+// deux contenus: sinon il ne ferait qu'ajouter une page blanche.
+export const canInsertPageBreak = ({
+  doc,
+  selection,
+}: EditorState): boolean => {
+  const { $from, $to } = selection;
+  if ($from.depth !== 1 || $to.depth !== 1) {
+    return false;
+  }
+
+  let hasContentSinceBreak = false;
+  doc.nodesBetween(0, $from.pos, (node, pos) => {
+    if (node.type.name === "pageBreak") {
+      hasContentSinceBreak = false;
+    } else if (
+      (node.isText && pos < $from.pos) ||
+      (node.isLeaf && !node.isText && pos < $from.pos)
+    ) {
+      hasContentSinceBreak = true;
+    }
+    return true;
+  });
+
+  const index = $from.index(0);
+  const isAtBlockEnd = $to.parentOffset === $to.parent.content.size;
+  const isBeforeBreak =
+    isAtBlockEnd && doc.maybeChild(index + 1)?.type.name === "pageBreak";
+
+  return hasContentSinceBreak && !isBeforeBreak;
+};
 
 export const PageBreak = Node.create({
   name: "pageBreak",
@@ -42,6 +74,9 @@ export const PageBreak = Node.create({
       setPageBreak:
         () =>
         ({ chain, state }) => {
+          if (!canInsertPageBreak(state)) {
+            return false;
+          }
           const { selection } = state;
           const { $from, $to } = selection;
           const current = chain();
