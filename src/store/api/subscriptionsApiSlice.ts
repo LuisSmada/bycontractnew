@@ -79,6 +79,24 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
         result || getApiErrorCode(error) === PAYMENT_FAILED_CODE
           ? ["Subscription", "User"]
           : [],
+      // L'écran suit sans attendre la relecture du statut
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          const { paymentClientSecret, ...status } = data;
+          if (!paymentClientSecret) {
+            dispatch(
+              subscriptionsApiSlice.util.updateQueryData(
+                "getSubscriptionStatus",
+                undefined,
+                () => status,
+              ),
+            );
+          }
+        } catch {
+          // Erreur gérée par l'appelant
+        }
+      },
     }),
 
     getInvoices: builder.query<ISubscriptionInvoiceResponse[], void>({

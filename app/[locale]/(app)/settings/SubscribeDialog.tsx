@@ -22,7 +22,6 @@ import {
 import { toCardOutcome } from "@/src/helpers/paymentMethodErrors";
 import { isBillingComplete } from "@/src/helpers/subscription";
 import { formatMoney, getCurrencyInfo } from "@/src/helpers/currency";
-import { sanitizeDate } from "@/src/helpers/generic";
 import {
   operationSuccess,
   operationWarning,
@@ -54,8 +53,6 @@ const formatPlanPrice = (plan: ISubscriptionPlan): string =>
   `${formatMoney(plan.amount, plan.currency)} ${getCurrencyInfo(plan.currency).tax.short} / ${INTERVAL_LABELS[plan.interval] ?? plan.interval}`;
 
 const BILLING_INFO_REQUIRED_CODE = "BILLING_INFO_REQUIRED";
-// Le back programme le prélèvement à la fin de l'essai s'il reste plus d'une heure
-const MIN_DEFERRED_TRIAL_MS = 60 * 60 * 1000;
 
 const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
   const {
@@ -77,7 +74,6 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
   const [isEditingBilling, setIsEditingBilling] = useState(false);
   // Adresse refusée par le back au moment de l'abonnement
   const [billingError, setBillingError] = useState<string | null>(null);
-  const [openedAt] = useState(() => Date.now());
 
   if (isLoading || isLoadingBilling) {
     return (
@@ -116,11 +112,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const plan =
     plans.find((item) => item.priceId === selectedPriceId) ?? plans[0];
-  const trialEndDate = subscription?.trialEndDate ?? "";
-  const isTrialing =
-    subscription?.status === ESubscriptionStatus.TRIALING &&
-    new Date(trialEndDate).getTime() - openedAt > MIN_DEFERRED_TRIAL_MS;
-  const trialEnd = sanitizeDate(trialEndDate);
+  const isTrialing = subscription?.status === ESubscriptionStatus.TRIALING;
   const needsBilling =
     isEditingBilling || billingError !== null || !isBillingComplete(billing);
 
@@ -133,6 +125,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         priceId: plan.priceId,
         paymentMethodId,
       }).unwrap();
+      let status = result.status;
 
       // La banque demande une authentification du premier paiement (3D Secure)
       if (result.paymentClientSecret) {
@@ -140,7 +133,8 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           result.paymentClientSecret,
         );
         // Le back relit Stripe: le statut est à jour sans attendre le webhook
-        await refetchStatus();
+        const refreshed = await refetchStatus();
+        status = refreshed.data?.status ?? status;
         if (error) {
           // Nouvelle saisie: la personne peut changer de carte
           return {
@@ -152,10 +146,11 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         }
       }
 
+      // On n'annonce « actif » que si le back le confirme
       operationSuccess(
-        isTrialing
-          ? "Abonnement enregistré : il prendra le relais à la fin de votre essai."
-          : "Votre abonnement est actif.",
+        status === ESubscriptionStatus.ACTIVE
+          ? "Votre abonnement est actif."
+          : "Votre abonnement est enregistré.",
       );
       return { kind: "done" };
     } catch (e) {
@@ -226,9 +221,8 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
         })}
       </div>
       <p className="text-[11px] text-ui-textSubtle leading-relaxed">
-        {isTrialing && trialEnd
-          ? `Aucun prélèvement avant la fin de votre essai, le ${trialEnd}. Ensuite ${formatPlanPrice(plan)}, sans engagement : résiliable à tout moment depuis cette page.`
-          : `Premier prélèvement aujourd'hui, puis ${formatPlanPrice(plan)}, sans engagement : résiliable à tout moment depuis cette page.`}
+        {isTrialing && "Votre essai gratuit prend fin dès la confirmation. "}
+        {`Premier prélèvement aujourd'hui, puis ${formatPlanPrice(plan)}, sans engagement : résiliable à tout moment depuis cette page.`}
       </p>
     </div>
   );
@@ -287,11 +281,7 @@ const DialogBody: FC<{ onClose: () => void }> = ({ onClose }) => {
           </p>
         </div>
       }
-      submitLabel={
-        isTrialing
-          ? "Confirmer l'abonnement"
-          : `S'abonner — ${formatPlanPrice(plan)}`
-      }
+      submitLabel={`S'abonner — ${formatPlanPrice(plan)}`}
       onConfirmed={subscribe}
       onDone={onClose}
       onCancel={onClose}
@@ -315,8 +305,7 @@ export const SubscribeDialog: FC<ISubscribeDialog> = ({ isOpen, onClose }) => (
           Choisir mon abonnement
         </DialogTitle>
         <DialogDescription className="text-xs text-ui-textSubtle">
-          Choisissez votre offre puis saisissez votre carte. Tout se fait ici,
-          sans quitter BYCONTRACT.
+          Choisissez votre offre puis saisissez votre carte.
         </DialogDescription>
       </DialogHeader>
 

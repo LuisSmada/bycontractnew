@@ -32,6 +32,7 @@ export default function TermsPage() {
           title: "3. Abonnement et paiement",
           blocks: [
             `Le service est accessible sur abonnement mensuel, au prix de ${offer.monthlyPrice}. Essai gratuit : ${offer.trialDuration}. Le paiement est assuré par notre prestataire Stripe. L'abonnement se renouvelle automatiquement chaque mois jusqu'à sa résiliation.`,
+            "Si vous vous abonnez pendant l'essai gratuit, l'essai prend fin immédiatement et le premier prélèvement a lieu le jour même.",
             "Vous pouvez résilier à tout moment depuis les paramètres de votre compte ; la résiliation prend effet à la fin de la période en cours.",
             "En cas d'abonnement terminé ou de paiement échoué, le compte passe en lecture seule : vous pouvez consulter et exporter vos données, mais plus créer ni modifier de documents. Vous pouvez régulariser votre paiement à tout moment.",
             `Remboursement et rétractation : ${offer.refundPolicy}.`,
