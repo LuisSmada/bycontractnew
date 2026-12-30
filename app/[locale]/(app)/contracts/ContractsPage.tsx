@@ -50,6 +50,7 @@ import {
   getContractTypeLabel,
 } from "@/src/helpers/contractTypes";
 import { DocumentsListView } from "./components/DocumentsListView";
+import { ContractEffectiveDate } from "./components/ContractEffectiveDate";
 import { downloadContractPdf } from "./downloadContractPdf";
 
 const displayTier = (contract: IListContractResponse): string => {
@@ -183,6 +184,10 @@ export const ContractsPage = () => {
       {
         label: "Valeur",
         value: formatMoney(contract.value ?? 0, contract.currency),
+      },
+      {
+        label: "Prise d'effet",
+        value: <ContractEffectiveDate id={contract.id} />,
       },
       {
         label: "Échéance",

@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import type {
   ICompany,
   IFindContractResponse,
@@ -206,7 +207,7 @@ export interface IDocumentRowAction {
 
 export interface IInspectDetail {
   label: string;
-  value: string;
+  value: ReactNode;
 }
 
 export interface IRowMenuItem {
