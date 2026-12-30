@@ -9,11 +9,15 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
-import { getSubscriptionLabel } from "@/src/helpers/subscription";
+import {
+  formatSubscribedPrice,
+  getSubscriptionLabel,
+} from "@/src/helpers/subscription";
 import { cn } from "@/lib/utils";
 import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import {
   useCancelSubscriptionMutation,
+  useGetSubscriptionPlansQuery,
   useGetSubscriptionStatusQuery,
   useReactivateSubscriptionMutation,
 } from "@/src/store/api/subscriptionsApiSlice";
@@ -49,6 +53,10 @@ export const BillingSection = () => {
     isError: isSubscriptionError,
     refetch: refetchSubscription,
   } = useGetSubscriptionStatusQuery();
+  // Pour la périodicité du prix, que le statut ne fournit pas
+  const { data: plans } = useGetSubscriptionPlansQuery(undefined, {
+    skip: !subscriptionStatusData?.planPrice,
+  });
 
   const displayPlan = () => {
     switch (subscriptionStatusData?.status) {
@@ -140,7 +148,11 @@ export const BillingSection = () => {
     cancelAtPeriodEnd: isCancelAtPeriodEnd,
     planName: displayPlan(),
     planPrice: subscriptionStatusData.planPrice
-      ? `${subscriptionStatusData.planPrice} € HT / mois`
+      ? formatSubscribedPrice(
+          subscriptionStatusData.planPrice,
+          subscriptionStatusData.planName,
+          plans,
+        )
       : undefined,
     trialEndsAt: sanitizeDate(subscriptionStatusData.trialEndDate ?? ""),
     nextBillingDate: sanitizeDate(

@@ -20,8 +20,7 @@ import {
   useGetSubscriptionStatusQuery,
 } from "@/src/store/api/subscriptionsApiSlice";
 import { toCardOutcome } from "@/src/helpers/paymentMethodErrors";
-import { isBillingComplete } from "@/src/helpers/subscription";
-import { formatMoney, getCurrencyInfo } from "@/src/helpers/currency";
+import { formatPlanPrice, isBillingComplete } from "@/src/helpers/subscription";
 import {
   operationSuccess,
   operationWarning,
@@ -32,10 +31,7 @@ import {
 } from "@/src/utils/responseErrorApi";
 import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { TCardOutcome } from "@/src/model/entities";
-import {
-  ESubscriptionStatus,
-  ISubscriptionPlan,
-} from "@/src/types/apiResponseType";
+import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import { StripeCardForm } from "./StripeCardForm";
 import { FacturationDetailsForm } from "./FacturationDetailsForm";
 
@@ -43,14 +39,6 @@ interface ISubscribeDialog {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const INTERVAL_LABELS: Record<ISubscriptionPlan["interval"], string> = {
-  month: "mois",
-  year: "an",
-};
-
-const formatPlanPrice = (plan: ISubscriptionPlan): string =>
-  `${formatMoney(plan.amount, plan.currency)} ${getCurrencyInfo(plan.currency).tax.short} / ${INTERVAL_LABELS[plan.interval] ?? plan.interval}`;
 
 const BILLING_INFO_REQUIRED_CODE = "BILLING_INFO_REQUIRED";
 

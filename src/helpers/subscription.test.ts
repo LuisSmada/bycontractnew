@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ESubscriptionStatus } from "../types/apiResponseType";
-import { getSubscriptionLabel, isBillingComplete } from "./subscription";
+import {
+  formatPlanPrice,
+  formatSubscribedPrice,
+  getSubscriptionLabel,
+  isBillingComplete,
+} from "./subscription";
 
 describe("statuts renvoyés par le back", () => {
   it("reconnaît une résiliation programmée et un paiement à confirmer", () => {
@@ -40,5 +45,37 @@ describe("getSubscriptionLabel", () => {
     expect(getSubscriptionLabel(ESubscriptionStatus.CANCELED).label).toBe(
       "Résilié",
     );
+  });
+});
+
+describe("prix et périodicité", () => {
+  const daily = {
+    priceId: "price_d",
+    name: "Test",
+    amount: 1,
+    currency: "EUR",
+    interval: "day" as const,
+    intervalCount: 1,
+  };
+  const monthly = {
+    ...daily,
+    priceId: "price_m",
+    amount: 19.9,
+    interval: "month" as const,
+  };
+
+  it("écrit la période en français", () => {
+    expect(formatPlanPrice(daily)).toMatch(/HT \/ jour$/);
+    expect(formatPlanPrice({ ...daily, intervalCount: 2 })).toMatch(
+      /HT tous les 2 jours$/,
+    );
+    expect(formatPlanPrice(monthly)).toMatch(/HT \/ mois$/);
+  });
+
+  it("retrouve la période de l'offre souscrite, sans l'inventer", () => {
+    expect(formatSubscribedPrice("1.0", "Test", [daily, monthly])).toMatch(
+      /HT \/ jour$/,
+    );
+    expect(formatSubscribedPrice("5", "Test", [daily, monthly])).toMatch(/HT$/);
   });
 });

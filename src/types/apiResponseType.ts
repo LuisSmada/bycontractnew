@@ -404,7 +404,10 @@ export interface ISubscriptionPlan {
   // Montant hors taxes, en unités (19.90), pour une période
   amount: number;
   currency: string;
-  interval: "month" | "year";
+  // day et week: offres de test
+  interval: "day" | "week" | "month" | "year";
+  // Nombre d'intervalles entre deux prélèvements (absent = 1)
+  intervalCount?: number;
   description?: string | null;
 }
 

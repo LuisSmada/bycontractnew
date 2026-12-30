@@ -1,7 +1,9 @@
 import {
   ESubscriptionStatus,
   IFacturationInformations,
+  ISubscriptionPlan,
 } from "../types/apiResponseType";
+import { formatMoney, getCurrencyInfo } from "./currency";
 
 interface ISubscriptionLabel {
   label: string;
@@ -49,3 +51,43 @@ export const getSubscriptionLabel = (
 ): ISubscriptionLabel =>
   SUBSCRIPTION_LABELS[status] ??
   SUBSCRIPTION_LABELS[ESubscriptionStatus.INACTIVE];
+
+const INTERVALS: Record<
+  ISubscriptionPlan["interval"],
+  { one: string; many: string }
+> = {
+  day: { one: "jour", many: "tous les # jours" },
+  week: { one: "semaine", many: "toutes les # semaines" },
+  month: { one: "mois", many: "tous les # mois" },
+  year: { one: "an", many: "tous les # ans" },
+};
+
+// « 19,90 € HT / mois », « 1,00 € HT tous les 2 jours »
+export const formatPlanPrice = (plan: ISubscriptionPlan): string => {
+  const price = `${formatMoney(plan.amount, plan.currency)} ${getCurrencyInfo(plan.currency).tax.short}`;
+  const interval = INTERVALS[plan.interval];
+  if (!interval) {
+    return price;
+  }
+  const count = plan.intervalCount ?? 1;
+  return count > 1
+    ? `${price} ${interval.many.replace("#", String(count))}`
+    : `${price} / ${interval.one}`;
+};
+
+// Le statut ne donne pas la périodicité: on la retrouve dans les offres. Sans
+// correspondance certaine, le prix est affiché seul plutôt qu'avec une période fausse.
+export const formatSubscribedPrice = (
+  planPrice: string | number,
+  planName: string,
+  plans: ISubscriptionPlan[] = [],
+): string => {
+  const amount = Number(planPrice);
+  let matches = plans.filter((p) => Math.abs(p.amount - amount) < 0.001);
+  if (matches.length > 1) {
+    matches = matches.filter((p) => p.name === planName);
+  }
+  return matches.length === 1
+    ? formatPlanPrice(matches[0])
+    : `${formatMoney(amount, "EUR")} HT`;
+};
