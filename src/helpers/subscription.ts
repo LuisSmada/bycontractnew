@@ -1,34 +1,25 @@
-import { ESubscriptionStatus } from "../types/apiResponseType";
-
-interface ISubscriptionSnapshot {
-  status: ESubscriptionStatus;
-  currentPeriodEnd?: string | null;
-  readOnly?: boolean;
-}
+import {
+  ESubscriptionStatus,
+  IFacturationInformations,
+} from "../types/apiResponseType";
 
 interface ISubscriptionLabel {
   label: string;
   tone: "success" | "warning" | "danger";
 }
 
-// Un abonnement résilié dont la période payée court encore donne toujours accès:
-// on l'affiche comme une résiliation programmée, pas comme un accès expiré.
-export const getEffectiveSubscriptionStatus = (
-  subscription: ISubscriptionSnapshot,
-  now: Date = new Date(),
-): ESubscriptionStatus => {
-  const periodEnd = subscription.currentPeriodEnd
-    ? new Date(subscription.currentPeriodEnd).getTime()
-    : Number.NaN;
-  if (
-    subscription.status === ESubscriptionStatus.CANCELED &&
-    subscription.readOnly !== true &&
-    periodEnd > now.getTime()
-  ) {
-    return ESubscriptionStatus.CANCEL_AT_THE_END;
-  }
-  return subscription.status;
-};
+// L'adresse de facturation est exigée par le back avant tout abonnement
+export const isBillingComplete = (
+  billing: IFacturationInformations | undefined,
+): boolean =>
+  !!billing &&
+  [
+    billing.name,
+    billing.line1,
+    billing.city,
+    billing.postalCode,
+    billing.country,
+  ].every((value) => !!value?.trim());
 
 export const SUBSCRIPTION_LABELS: Record<
   ESubscriptionStatus,
@@ -38,6 +29,10 @@ export const SUBSCRIPTION_LABELS: Record<
   [ESubscriptionStatus.TRIALING]: { label: "Essai gratuit", tone: "warning" },
   [ESubscriptionStatus.CANCEL_AT_THE_END]: {
     label: "Résiliation programmée",
+    tone: "warning",
+  },
+  [ESubscriptionStatus.INCOMPLETE]: {
+    label: "Paiement à confirmer",
     tone: "warning",
   },
   [ESubscriptionStatus.CANCELED]: { label: "Résilié", tone: "danger" },

@@ -366,16 +366,6 @@ export interface IUpdateOnboardingTourRequest {
 }
 
 // ------------------SUBSCRIPTION ------------------------//
-export interface ICheckoutPaymentRequest {
-  idPrice: string;
-  successUrl: string;
-  cancelUrl: string;
-}
-
-export interface IOpenCustomerPortalRequest {
-  returnUrl: string;
-}
-
 export interface ISetupIntentResponse {
   clientSecret: string;
 }
@@ -390,7 +380,9 @@ export enum ESubscriptionStatus {
   CANCELED = "canceled",
   PAST_DUE = "past_due",
   INACTIVE = "inactive",
-  CANCEL_AT_THE_END = "cancel_at_the_end",
+  CANCEL_AT_THE_END = "cancel_at_period_end",
+  // Premier paiement en attente d'authentification (3D Secure)
+  INCOMPLETE = "incomplete",
 }
 
 export interface ISubscriptionStatusResponse {

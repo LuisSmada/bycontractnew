@@ -8,11 +8,14 @@ import { UpdatePaymentMethodDialog } from "./UpdatePaymentMethodDialog";
 interface ISubscriptionEnd {
   // Impayé: l'abonnement existe encore, il faut changer de carte (pas se réabonner)
   isPastDue: boolean;
+  // Premier paiement pas encore authentifié (3D Secure): on peut réessayer
+  isIncomplete: boolean;
   handleSubscribe: VoidFunction;
 }
 
 export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
   isPastDue,
+  isIncomplete,
   handleSubscribe,
 }) => {
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
@@ -24,12 +27,18 @@ export const SubscriptionEnd: FC<ISubscriptionEnd> = ({
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-bold text-rose-900">
-              {isPastDue ? "Paiement en échec" : "Accès restreint"}
+              {isPastDue
+                ? "Paiement en échec"
+                : isIncomplete
+                  ? "Paiement à confirmer"
+                  : "Accès restreint"}
             </p>
             <p className="text-xs text-rose-700 mt-1">
               {isPastDue
                 ? "Votre dernier paiement a échoué. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées jusqu'à la régularisation."
-                : "Vous n'avez plus d'abonnement en cours. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées jusqu'à votre nouvel abonnement."}
+                : isIncomplete
+                  ? "Le premier paiement n'a pas été confirmé par votre banque. Choisissez à nouveau votre abonnement pour le finaliser."
+                  : "Vous n'avez plus d'abonnement en cours. Vous pouvez consulter vos contrats existants, mais la création et l'édition sont bloquées jusqu'à votre nouvel abonnement."}
             </p>
           </div>
         </div>

@@ -25,7 +25,6 @@ import {
 } from "@/src/helpers/generic";
 import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import { EUserRole } from "@/src/model/entities";
-import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 
 export const Topbar = () => {
   const guardedRouter = useGuardedRouter();
@@ -43,9 +42,7 @@ export const Topbar = () => {
     return `${firstName.charAt(0).toUpperCase()}${lastName.charAt(0).toUpperCase()}`;
   }, [currentUser]);
 
-  const billingStatus = subscriptionStatusData
-    ? getEffectiveSubscriptionStatus(subscriptionStatusData)
-    : undefined;
+  const billingStatus = subscriptionStatusData?.status;
   const trialDaysLeft = calculateSubscriptionDaysLeft(
     subscriptionStatusData?.trialEndDate,
   );
@@ -83,6 +80,12 @@ export const Topbar = () => {
       case ESubscriptionStatus.TRIALING:
         return {
           text: `Essai : ${trialDaysLeft}j restants`,
+          style: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+          dot: "bg-amber-400",
+        };
+      case ESubscriptionStatus.INCOMPLETE:
+        return {
+          text: "Paiement à confirmer",
           style: "bg-amber-500/10 text-amber-400 border-amber-500/20",
           dot: "bg-amber-400",
         };

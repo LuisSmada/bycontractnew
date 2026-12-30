@@ -9,10 +9,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { operationError, operationSuccess } from "@/src/utils/operationsToasts";
-import {
-  getEffectiveSubscriptionStatus,
-  getSubscriptionLabel,
-} from "@/src/helpers/subscription";
+import { getSubscriptionLabel } from "@/src/helpers/subscription";
 import { cn } from "@/lib/utils";
 import { ESubscriptionStatus } from "@/src/types/apiResponseType";
 import {
@@ -53,13 +50,8 @@ export const BillingSection = () => {
     refetch: refetchSubscription,
   } = useGetSubscriptionStatusQuery();
 
-  // Une résiliation dont la période payée court encore n'est pas un accès expiré
-  const effectiveStatus = subscriptionStatusData
-    ? getEffectiveSubscriptionStatus(subscriptionStatusData)
-    : undefined;
-
   const displayPlan = () => {
-    switch (effectiveStatus) {
+    switch (subscriptionStatusData?.status) {
       case ESubscriptionStatus.TRIALING:
         return "Essai gratuit";
       case ESubscriptionStatus.ACTIVE:
@@ -112,7 +104,7 @@ export const BillingSection = () => {
   };
 
   const isCancelAtPeriodEnd =
-    effectiveStatus === ESubscriptionStatus.CANCEL_AT_THE_END;
+    subscriptionStatusData?.status === ESubscriptionStatus.CANCEL_AT_THE_END;
 
   // Statut inconnu: on n'affiche surtout pas la vue d'essai (et son CTA d'abonnement)
   if (isLoadingSubscription) {
@@ -124,7 +116,7 @@ export const BillingSection = () => {
     );
   }
 
-  if (isSubscriptionError || !subscriptionStatusData || !effectiveStatus) {
+  if (isSubscriptionError || !subscriptionStatusData) {
     return (
       <div className="bg-white rounded-2xl border border-rose-200 shadow-sm p-6 flex items-center justify-between gap-4">
         <div className="flex items-start gap-3">
@@ -144,7 +136,7 @@ export const BillingSection = () => {
   }
 
   const billingData: IBillingData = {
-    status: effectiveStatus,
+    status: subscriptionStatusData.status,
     cancelAtPeriodEnd: isCancelAtPeriodEnd,
     planName: displayPlan(),
     planPrice: subscriptionStatusData.planPrice
@@ -189,6 +181,7 @@ export const BillingSection = () => {
   const isSubscriptionTrialEndOrCanceled =
     billingData.status === ESubscriptionStatus.PAST_DUE ||
     billingData.status === ESubscriptionStatus.CANCELED ||
+    billingData.status === ESubscriptionStatus.INCOMPLETE ||
     billingData.status === ESubscriptionStatus.INACTIVE;
 
   const headerConfig = getHeaderBadgeConfig(billingData.status);
@@ -255,6 +248,7 @@ export const BillingSection = () => {
       {isSubscriptionTrialEndOrCanceled && (
         <SubscriptionEnd
           isPastDue={billingData.status === ESubscriptionStatus.PAST_DUE}
+          isIncomplete={billingData.status === ESubscriptionStatus.INCOMPLETE}
           handleSubscribe={handleSubscribe}
         />
       )}

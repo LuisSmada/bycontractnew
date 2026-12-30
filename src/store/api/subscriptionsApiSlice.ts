@@ -1,11 +1,9 @@
 import {
   ESubscriptionStatus,
-  ICheckoutPaymentRequest,
   ICreateSubscriptionRequest,
   ICreateSubscriptionResponse,
   ISubscriptionPlan,
   IFacturationInformations,
-  IOpenCustomerPortalRequest,
   ISetDefaultPaymentMethodRequest,
   ISetupIntentResponse,
   ISubscriptionInvoiceResponse,
@@ -17,34 +15,9 @@ import { EUserRole } from "@/src/model/entities";
 import { useGetCurrentUserQuery } from "./authApiSlice";
 import { getApiErrorCode } from "@/src/utils/responseErrorApi";
 import { PAYMENT_FAILED_CODE } from "@/src/helpers/paymentMethodErrors";
-import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 
 export const subscriptionsApiSlice = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    createCheckout: builder.mutation<
-      Record<"url", string>,
-      ICheckoutPaymentRequest
-    >({
-      query: (request) => ({
-        url: "/subscriptions/checkout",
-        method: "POST",
-        body: request,
-      }),
-      invalidatesTags: ["Subscription", "User"],
-    }),
-
-    createCustomerPortal: builder.mutation<
-      Record<"url", string>,
-      IOpenCustomerPortalRequest
-    >({
-      query: (request) => ({
-        url: "/subscriptions/customer-portal",
-        method: "POST",
-        body: request,
-      }),
-      invalidatesTags: ["Subscription", "User"],
-    }),
-
     getSubscriptionStatus: builder.query<ISubscriptionStatusResponse, void>({
       query: () => "/subscriptions/status",
       providesTags: ["Subscription", "User"],
@@ -148,10 +121,8 @@ export const subscriptionsApiSlice = apiSlice.injectEndpoints({
 });
 
 export const {
-  useCreateCheckoutMutation,
   useGetInvoicesQuery,
   useGetSubscriptionStatusQuery,
-  useCreateCustomerPortalMutation,
   useCreateSetupIntentMutation,
   useSetDefaultPaymentMethodMutation,
   useCancelSubscriptionMutation,
@@ -193,9 +164,6 @@ export const useSubscriptionAccess = (): { isReadOnly: boolean } => {
     return { isReadOnly: false };
   }
   return {
-    isReadOnly: isSubscriptionReadOnly(
-      getEffectiveSubscriptionStatus(data),
-      data.readOnly,
-    ),
+    isReadOnly: isSubscriptionReadOnly(data.status, data.readOnly),
   };
 };

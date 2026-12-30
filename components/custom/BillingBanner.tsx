@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { isSubscriptionReadOnly } from "@/src/store/api/subscriptionsApiSlice";
 import { UpdatePaymentMethodDialog } from "@/app/[locale]/(app)/settings/UpdatePaymentMethodDialog";
 import { SubscribeDialog } from "@/app/[locale]/(app)/settings/SubscribeDialog";
-import { getEffectiveSubscriptionStatus } from "@/src/helpers/subscription";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ESubscriptionStatus,
@@ -20,9 +19,7 @@ interface IBillingBanner {
 }
 
 export const BillingBanner: FC<IBillingBanner> = ({ subscriptionData }) => {
-  const { trialEndDate } = subscriptionData;
-  // Une résiliation dont la période payée court encore garde l'accès
-  const status = getEffectiveSubscriptionStatus(subscriptionData);
+  const { status, trialEndDate } = subscriptionData;
   const trialDaysLeft = calculateSubscriptionDaysLeft(trialEndDate);
 
   const [isCardDialogOpen, setIsCardDialogOpen] = useState(false);
